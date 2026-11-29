@@ -1474,8 +1474,8 @@ body.explorer-body {
     .ex-monitor-layout #dimension-filters label { min-height: 42px; padding-block: 8px; font-size: .95rem; }
     .ex-monitor-layout #dimension-filters input { width: 19px; height: 19px; }
     #view-dashboard.ex-monitor-layout .ex-chart-room {
-        height: auto; min-height: 0; padding: 16px 12px; border-radius: 22px;
-        --ex-mobile-chart-height: clamp(300px, 86vw, 460px);
+        height: auto; min-height: 0; padding: 16px 12px 60px; border-radius: 22px;
+        --ex-mobile-view-height: clamp(500px, 132vw, 680px);
     }
     #view-dashboard.ex-monitor-layout .chart-toolbar { flex-direction: column; align-items: stretch; gap: 12px; }
     #view-dashboard.ex-monitor-layout #chart-panel-title { padding: 0 2px; font-size: .95rem; overflow-wrap: anywhere; }
@@ -1490,16 +1490,21 @@ body.explorer-body {
     }
     #view-dashboard.ex-monitor-layout .chart-mode-icon { width: 15px; height: 15px; }
     #view-dashboard.ex-monitor-layout #canvas-reveal-wrapper {
-        flex: 0 0 auto; width: 100%; height: auto; min-height: 0; max-height: none;
+        flex: 0 0 auto; width: 100%; height: var(--ex-mobile-view-height); min-height: 0; max-height: none;
         margin: 12px 0 8px;
     }
-    #view-dashboard.ex-monitor-layout .chart-pane { position: relative; inset: auto; }
+    /* Every view occupies this same stage, including its own year controls.
+       Scrolling stays inside the table/year strip instead of moving metadata. */
+    #view-dashboard.ex-monitor-layout .chart-pane { position: absolute; inset: 0; height: 100%; min-height: 0; }
     #view-dashboard.ex-monitor-layout #trend-chart-wrap,
-    #view-dashboard.ex-monitor-layout #table-chart-wrap { height: var(--ex-mobile-chart-height); }
-    #view-dashboard.ex-monitor-layout .explorer-compare-canvas { flex: 0 0 auto; height: var(--ex-mobile-chart-height); }
+    #view-dashboard.ex-monitor-layout #table-chart-wrap { height: 100%; }
+    #view-dashboard.ex-monitor-layout .explorer-compare-canvas { flex: 1 1 0; height: auto; min-height: 0; }
     #view-dashboard.ex-monitor-layout .explorer-compare-controls { padding: 22px 0 0; }
     #view-dashboard.ex-monitor-layout #map-chart-wrap.is-active {
-        grid-template-rows: clamp(340px, 105vw, 520px) auto;
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
+    #view-dashboard.ex-monitor-layout .ex-chart-foot {
+        position: absolute; bottom: 16px; inset-inline: 12px; min-height: 32px; padding: 0;
     }
     .ex-monitor-layout .explorer-map-controls { gap: 12px 8px; padding: 16px 8px 12px; }
     .ex-monitor-layout .explorer-map-play { min-height: 40px; padding-inline: 10px; font-size: .75rem; }

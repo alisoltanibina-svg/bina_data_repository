@@ -760,7 +760,8 @@ function preserveExplorerFilterSelections(filters) {
     // Keep unavailable dimensions/values in memory so switching back restores them.
     filters.forEach(filter => {
         if (!Object.prototype.hasOwnProperty.call(explorerFilterSelection, filter.name)) {
-            explorerFilterSelection[filter.name] = new Set(filter.values.map(value => value.value));
+            explorerFilterSelection[filter.name] = new Set(filter.values.filter(value => filter.name !== 'province' ||
+                normalizeMapProvinceName(value.label) === NATIONAL_PROVINCE_KEY).map(value => value.value));
         }
     });
 }
@@ -892,7 +893,12 @@ function getComparisonPoints() {
         const value = Number(raw);
         if (Number.isFinite(value)) byProv.set(record.province_name, value);
     });
-    return provincesList.filter(name => normalizeMapProvinceName(name) !== NATIONAL_PROVINCE_KEY && byProv.has(name))
+    const names = [...provincesList];
+    // Honor the national filter in comparison view as well as trend/table.
+    for (const name of byProv.keys()) {
+        if (normalizeMapProvinceName(name) === NATIONAL_PROVINCE_KEY && !names.includes(name)) names.unshift(name);
+    }
+    return names.filter(name => byProv.has(name))
         .map(name => ({ name, value: byProv.get(name) }));
 }
 
