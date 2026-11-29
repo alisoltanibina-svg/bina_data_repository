@@ -20,11 +20,14 @@
     <link rel="stylesheet" href="../css/admin.css">
     <link rel="stylesheet" href="../css/support.css">
     <link rel="stylesheet" href="../css/treat-v1.css">
+    <link rel="stylesheet" href="../css/place-workspace.css">
     <script src="../js/config.js"></script>
     <script src="../js/shared.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="../js/ticket-attachments.js" defer></script>
  <script src="../js/admin-support.js" defer></script>
+    <script src="../js/place-ui.js" defer></script>
+    <script src="../js/place-reviews.js" defer></script>
     <script src="../js/admin.js" defer></script>
     <script src="../js/admin-poi.js" defer></script>
     <script src="../js/admin-poi-map.js" defer></script>
@@ -52,11 +55,12 @@
         </header>
 
         <section id="view-place-reviews" hidden aria-label="مشارکت‌های مکانی">
-            <article class="support-card">
-                <h2>بررسی مشارکت‌های مکانی</h2>
+            <div class="place-review-head admin-place-review-toolbar">
                 <p class="support-hint">مکان‌های پیشنهادی و تغییرات کاربران را پیش از انتشار بررسی کنید.</p>
-                <a class="support-button admin-review-entry" href="place-reviews.html">بررسی مشارکت‌های مکانی</a>
-            </article>
+                <button type="button" id="place-reviews-refresh" class="place-primary">تازه‌سازی</button>
+            </div>
+            <p id="place-reviews-status" role="status" aria-live="polite"></p>
+            <div id="place-reviews-list"></div>
         </section>
 
         <section id="view-poi" hidden aria-label="گردآوری مکان‌ها">

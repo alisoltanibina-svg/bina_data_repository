@@ -1,8 +1,13 @@
 onReady(async()=>{
     const {api,node,fact,text,page}=PlaceUI,el=id=>document.getElementById(id);let config,loading=false;
+    if(!el('place-reviews-list'))return;
     const labels={name:'نام',address:'نشانی',phoneNumber:'شماره تماس',website:'وبسایت یا صفحهٔ اجتماعی',latitude:'عرض جغرافیایی',longitude:'طول جغرافیایی'};
     async function load(){if(loading)return;loading=true;el('place-reviews-refresh').disabled=true;
-        try{const data=await api('/api/poi-explore/editor/revisions');const root=el('place-reviews-list');root.replaceChildren();
+        el('place-reviews-status').textContent='در حال دریافت پیشنهادها…';
+        try{
+            if(!config){const result=await api('/api/poi-explore/editor/config');
+                if(!result.permissions.can_review)throw new Error('دسترسی بررسی مشارکت‌ها ندارید.');config=result;}
+            const data=await api('/api/poi-explore/editor/revisions');const root=el('place-reviews-list');root.replaceChildren();
             for(const revision of data.revisions){const card=node('article',null,'place-review-card'),header=node('header');
                 header.append(node('h2',revision.after.name),node('p',revision.action==='added'?'افزودن مکان':'ویرایش مکان'));card.append(header,node('p',revision.actor_name||'کاربر '+revision.actor_id));
                 const photo=PlaceUI.photoUrl(revision.photo_url);if(photo){const image=node('img',null,'place-photo-preview');image.src=photo;image.alt='عکس پیشنهادی '+revision.after.name;card.append(image);}
@@ -26,7 +31,7 @@ onReady(async()=>{
                 actions.append(approveButton,rejectButton);card.append(dl,map,note,actions,feedback);root.append(card);}
             el('place-reviews-status').textContent=data.revisions.length?'':'پیشنهادی در انتظار بررسی نیست.';
         }catch(error){el('place-reviews-status').textContent=error.message;}finally{loading=false;el('place-reviews-refresh').disabled=false;}}
-    try{config=await api('/api/poi-explore/editor/config');if(!config.permissions.can_review)throw new Error('دسترسی بررسی مشارکت‌ها ندارید.');
-        el('place-reviews-refresh').hidden=false;el('place-reviews-refresh').addEventListener('click',load);await load();
-    }catch(error){el('place-reviews-status').textContent=error.message;}
+    el('place-reviews-refresh').hidden=false;el('place-reviews-refresh').addEventListener('click',load);
+    window.AdminPlaceReviews={load};
+    const panel=el('view-place-reviews');if(!panel||!panel.hidden)await load();
 });

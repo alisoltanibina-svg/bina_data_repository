@@ -360,7 +360,6 @@ body.admin-body {
     white-space: nowrap;
 }
 
-.admin-review-entry { text-decoration: none; }
 
 .admin-btn:disabled {
     opacity: 0.5;
@@ -741,7 +740,8 @@ body.admin-body {
 
 /* Long admin sections scroll inside the fixed-height workspace. */
 #view-support,
-#view-poi {
+#view-poi,
+#view-place-reviews {
     flex: 1 1 auto;
     min-height: 0;
     min-width: 0;
@@ -750,6 +750,11 @@ body.admin-body {
     scrollbar-gutter: stable;
     padding: 0 4px 16px;
 }
+
+#view-place-reviews[hidden], #view-place-reviews [hidden] { display:none !important; }
+.admin-place-review-toolbar { flex-wrap:wrap; margin-bottom:16px; }
+.admin-place-review-toolbar .place-primary { flex-shrink:0; }
+#view-place-reviews .place-review-card { overflow-wrap:anywhere; }
 
 #view-support .support-admin-detail h2 {
     overflow-wrap: anywhere;
@@ -773,6 +778,8 @@ body.admin-body {
 }
 
 @media (max-width: 767px) {
+    .admin-body #top-banner .top-nav { display:none; }
+    .admin-body #top-banner .project-texts { flex:1 1 auto; min-width:0; }
     .admin-workspace {
         padding: 40px 12px 16px;
         padding-top: max(40px, env(safe-area-inset-top));

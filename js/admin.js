@@ -941,6 +941,7 @@ function bind() {
             setAdminView(btn.dataset.view);
             if (btn.dataset.view === 'poi' && window.AdminPoi) await window.AdminPoi.load();
             if (btn.dataset.view === 'support' && window.AdminSupport) await window.AdminSupport.load();
+            if (btn.dataset.view === 'place-reviews' && window.AdminPlaceReviews) await window.AdminPlaceReviews.load();
             if (btn.dataset.view === 'users' && !usersState.rows.length) {
                 try { await loadUsers(); } catch (err) { showNotice('بارگذاری حساب‌ها ممکن نشد.'); }
             }
