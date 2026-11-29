@@ -23,15 +23,16 @@
     <div id="top-banner" data-page="explorer"></div>
     <script src="../js/banner.js"></script>
     <main class="locations-workspace">
-        <aside class="locations-sidebar" aria-labelledby="locations-title">
+        <aside id="locations-sidebar" class="locations-sidebar" aria-labelledby="locations-title">
             <a class="locations-back" href="explorer.html">ماژول‌های کاوشگر</a>
             <p class="locations-eyebrow">کاوشگر</p>
             <h1 id="locations-title">اطلاعات مکانی</h1>
             <p class="locations-intro">نوع مکان را انتخاب کنید؛ برای دیدن مکان‌های نزدیک، نقشه را بزرگ‌نمایی کنید.</p>
             <label class="locations-search-label" for="location-category-search">جستجوی نوع مکان</label>
-            <input id="location-category-search" type="search" placeholder="مثلاً مسجد یا کتابخانه" autocomplete="off">
+            <input id="location-category-search" type="search" placeholder="مثلاً مسجد یا کتابخانه" autocomplete="off" aria-label="جستجوی نوع مکان">
             <div id="location-categories" class="locations-categories" aria-label="انواع مکان"></div>
             <div class="locations-sidebar-actions">
+                <button type="button" id="locations-search-toggle" class="locations-search-toggle" aria-expanded="false" aria-controls="location-category-search" aria-label="جستجوی نوع مکان"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
                 <button type="button" id="locations-add" class="place-primary" hidden>افزودن مکان +</button>
             </div>
         </aside>

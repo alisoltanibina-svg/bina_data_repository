@@ -35,12 +35,17 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
     const state = {map: null, categories: [], selected: null, summary: null, counts: null,
         live: null, circle: null, config: null, store: null, timer: null, frame: null,
         rendered: new Map(), countsCache: new Map(), renderGeneration: 0, categoryGeneration: 0,
-        countController: null, inflight: null, nextAllowed: 0, queue: [], moving: false,
+        countController: null, inflight: null, nextAllowed: 0, queue: [], moving: false, viewportFrame: null,
         region: null, viewKey: '', viewCredits: 0, visibleCount: 0, manualCount: 0, initialized: false, editor: null};
     const number = new Intl.NumberFormat('fa-IR');
     const element = id => document.getElementById(id);
     const api = path => `${window.API_BASE_URL || ''}${path}`;
-    const setStatus = message => { element('locations-status').textContent = message; };
+    const compact = () => !!window.matchMedia?.('(max-width: 767px)').matches;
+    const now = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const setStatus = message => {
+        const status = element('locations-status');
+        if (status.textContent !== message) status.textContent = message;
+    };
     function showError(message) {
         element('locations-error-text').textContent = message;
         element('locations-error').hidden = false;
@@ -60,18 +65,25 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
         if (state.circle) { state.circle.remove(); state.circle = null; }
     }
     function viewBounds(padding = 0) {
-        const ne = state.map.getBounds().getNorthEast(), sw = state.map.getBounds().getSouthWest();
+        const bounds = state.map.getBounds(), ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
         const height = ne.lat - sw.lat, width = ne.lng - sw.lng;
         return {south: sw.lat - height * padding, north: ne.lat + height * padding,
             west: sw.lng - width * padding, east: ne.lng + width * padding};
     }
-    function protectedPoint(point) {
-        return state.selected && point.category === state.selected.category
-            && LocationDiscovery.inside(point.place, viewBounds(.12));
+    function protectVisiblePoints() {
+        // Leaflet bounds are identical for every point in this pass. Reading
+        // them per record adds thousands of map projections on a loaded view.
+        const bounds = viewBounds(.12), category = state.selected?.category;
+        return point => point.category === category && LocationDiscovery.inside(point.place, bounds);
     }
     function updateCircle() {
-        if (state.circle) { state.circle.remove(); state.circle = null; }
-        if (!state.region || state.map.getZoom() < state.config.min_zoom) return;
+        if (!state.region || state.map.getZoom() < state.config.min_zoom) {
+            if (state.circle) state.circle.remove(); state.circle = null; return;
+        }
+        if (state.circle) {
+            state.circle.setLatLng([state.region.latitude, state.region.longitude]).setRadius(state.region.radius);
+            return;
+        }
         state.circle = L.circle([state.region.latitude, state.region.longitude], {radius: state.region.radius,
             renderer: state.renderer, color: '#596315', weight: 1.5, dashArray: '5 5', fillOpacity: .02,
             interactive: false}).addTo(state.map);
@@ -99,12 +111,13 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
     }
     function groupMarker(group) {
         if (group.items.length === 1) return placeMarker(group.items[0].place,group.items[0].key);
+        const size = compact() ? 36 : 48;
         const node = document.createElement('div'); node.className = 'locations-cluster';
         const icon = document.createElement('img'); icon.src = state.selected.icon_url; icon.alt = '';
         const count = document.createElement('strong'); count.textContent = number.format(group.items.length);
         node.append(icon, count);
         return L.marker([group.latitude, group.longitude], {icon: L.divIcon({html: node,
-            className: 'locations-cluster-marker', iconSize: [48, 48], iconAnchor: [24, 24]}),
+            className: 'locations-cluster-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2]}),
             title: `${count.textContent} مکان یافت‌شده`, keyboard: true})
             .on('click', () => {
                 const latitudes = group.items.map(item => item.place.latitude), longitudes = group.items.map(item => item.place.longitude);
@@ -114,33 +127,38 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             });
     }
     function syncVisiblePoints(refreshOverlay = true) {
-        if (!state.selected || !state.store) return;
-        state.store.prune(protectedPoint);
+        if (!state.selected || !state.store || state.moving || document.hidden || state.map.getZoom() < state.config.min_zoom) return;
+        state.store.prune(protectVisiblePoints());
         const records = state.store.records(state.selected.category);
-        const merged = state.editor?.merge ? state.editor.merge(records, viewBounds(.08), state.map.getZoom()) : records;
-        const groups = LocationDiscovery.groups(merged, viewBounds(.08), state.map.getZoom());
+        const bounds = viewBounds(.08), zoom = state.map.getZoom();
+        const merged = state.editor?.merge ? state.editor.merge(records, bounds, zoom, state.region) : records;
+        const groups = LocationDiscovery.groups(merged, bounds, zoom, {maxMarkers: compact() ? 250 : Infinity});
         const desired = new Map(groups.map(group => [group.key, group]));
         state.visibleCount = groups.reduce((sum, group) => sum + group.items.length, 0);
         const pending = groups.filter(group => state.rendered.get(group.key)?.signature !== group.signature);
+        const obsolete = [...state.rendered].filter(([key]) => !desired.has(key));
         const generation = ++state.renderGeneration;
         if (state.frame != null) cancelAnimationFrame(state.frame);
-        let offset = 0;
+        let offset = 0, removed = 0;
         function drawBatch() {
             state.frame = null;
             if (generation !== state.renderGeneration || document.hidden) return;
-            for (const group of pending.slice(offset, offset + 50)) {
+            const started = now(), limit = compact() ? 16 : 50;
+            let drawn = 0;
+            while (offset < pending.length && drawn < limit) {
+                const group = pending[offset++];
                 const old = state.rendered.get(group.key);
                 const marker = groupMarker(group).addTo(state.live);
                 if (old) state.live.removeLayer(old.marker);
                 state.rendered.set(group.key, {marker, signature: group.signature});
+                ++drawn;
+                if (now() - started >= 6) break;
             }
-            offset += 50;
-            if (offset < pending.length) state.frame = requestAnimationFrame(drawBatch);
-            else {
-                for (const [key, entry] of state.rendered) if (!desired.has(key)) {
-                    state.live.removeLayer(entry.marker); state.rendered.delete(key);
-                }
+            while (offset === pending.length && removed < obsolete.length && drawn < limit && now() - started < 6) {
+                const [key, entry] = obsolete[removed++];
+                state.live.removeLayer(entry.marker); state.rendered.delete(key); ++drawn;
             }
+            if (offset < pending.length || removed < obsolete.length) state.frame = requestAnimationFrame(drawBatch);
         }
         // Keep current markers until the replacement scene has been drawn.
         state.frame = requestAnimationFrame(drawBatch);
@@ -186,7 +204,8 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
         state.summary.clearLayers();
         const maximum = Math.max(1, ...payload.provinces.map(province => province.count || 0));
         for (const province of payload.provinces) {
-            const size = locationMarkerSize(province.count, maximum);
+            const scale = compact() ? .75 : 1;
+            const size = Math.round(locationMarkerSize(province.count, maximum) * scale);
             const node = document.createElement('div');
             node.className = 'locations-summary-marker' + (province.count == null ? ' is-unknown' : '');
             const icon = document.createElement('img');
@@ -209,7 +228,6 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
         if (state.countController) state.countController.abort();
         state.countController = new AbortController();
         state.selected = category; state.counts = null;
-        if (state.editor) state.editor.schedule(category);
         state.summary.clearLayers(); renderCategories();
         element('locations-current-category').textContent = category.title;
         const cached = state.countsCache.get(category.category);
@@ -224,18 +242,19 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             const payload = await readResponse(response);
             state.countsCache.set(category.category, {payload, time: Date.now()});
             if (generation !== state.categoryGeneration) return;
-            state.counts = payload; renderSummary(payload); scheduleViewport();
+            state.counts = payload; renderSummary(payload);
+            if (state.map.getZoom() < state.config.min_zoom) scheduleViewport();
         } catch (error) {
             if (error.name === 'AbortError' || generation !== state.categoryGeneration) return;
             showError(error.message);
         }
     }
     function scheduleViewport() {
-        cancelLive(); state.moving = false;
+        cancelViewport(); cancelLive(); state.moving = false;
         if (!state.map || !state.selected || document.hidden) return;
-        if (state.editor) state.editor.schedule(state.selected);
         const zoom = state.map.getZoom(), detailed = zoom >= state.config.min_zoom;
         if (!detailed) {
+            if (state.editor) state.editor.schedule(state.selected);
             if (state.map.hasLayer(state.live)) state.map.removeLayer(state.live);
             if (!state.map.hasLayer(state.summary)) state.summary.addTo(state.map);
             updateCircle(); setStatus('آمار استانی'); return;
@@ -253,6 +272,19 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
         state.queue = state.store.plan(state.region).slice(0, state.viewCredits);
         if (!state.queue.length) { memoryStatus(); return; }
         requestNext();
+    }
+    function queueViewport() {
+        // Leaflet emits zoomend and moveend for the same gesture (and resize
+        // may follow). Process their final scene once, before the next paint.
+        if (state.viewportFrame != null) return;
+        state.viewportFrame = requestAnimationFrame(() => {
+            state.viewportFrame = null;
+            scheduleViewport();
+        });
+    }
+    function cancelViewport() {
+        if (state.viewportFrame != null) cancelAnimationFrame(state.viewportFrame);
+        state.viewportFrame = null;
     }
     function requestNext() {
         clearTimeout(state.timer); state.timer = null;
@@ -292,7 +324,7 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             }
             const payload = await readResponse(response);
             if (state.inflight !== token) return;
-            state.store.finish(cell, payload, protectedPoint);
+            state.store.finish(cell, payload, protectVisiblePoints());
             if (!document.hidden && !state.moving && state.map.getZoom() >= state.config.min_zoom && state.selected?.category === cell.category) {
                 clearError(); syncVisiblePoints();
             }
@@ -323,7 +355,8 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             state.categories = init.categories.map(category => ({...category, icon_url: locationCategoryIcon(category)}));
             state.store = new LocationDiscovery.Store(init.live.discovery);
             state.map = new L.Map('locations-map', {key: mapConfig.key, maptype: mapConfig.maptype,
-                minZoom: 4, maxZoom: 19, zoomControl: true, preferCanvas: true}).setView([32, 53.5], 5);
+                minZoom: 4, maxZoom: 19, zoomControl: true, preferCanvas: true,
+                zoomAnimation: !compact(), markerZoomAnimation: !compact(), fadeAnimation: !compact()}).setView([32, 53.5], 5);
             state.map.attributionControl.setPrefix(false);
             state.renderer = L.canvas({padding: .2, tolerance: 8});
             state.summary = L.layerGroup().addTo(state.map);
@@ -344,10 +377,14 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
                 }
 
             });
-            state.map.on('movestart', () => { state.moving = true; cancelLive(); });
-            state.map.on('moveend', scheduleViewport);
-            state.map.on('zoomend', scheduleViewport);
-            state.map.on('resize', scheduleViewport);
+            state.map.on('movestart', () => { state.moving = true; cancelViewport(); cancelLive(); });
+            state.map.on('moveend', queueViewport);
+            state.map.on('zoomend', queueViewport);
+            state.map.on('resize', queueViewport);
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => state.map.invalidateSize({animate: false, pan: false}))
+                    .observe(element('locations-map'));
+            }
             renderCategories();
             setStatus(state.categories.length ? 'نوع مکان را انتخاب کنید.' : 'نوع مکانی موجود نیست.');
             clearError();
@@ -360,6 +397,14 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
     }
     function start() {
         element('location-category-search').addEventListener('input', renderCategories);
+        const searchToggle = element('locations-search-toggle');
+        searchToggle.addEventListener('click', () => {
+            const open = searchToggle.getAttribute('aria-expanded') !== 'true';
+            searchToggle.setAttribute('aria-expanded', String(open));
+            element('locations-sidebar').classList.toggle('is-search-open', open);
+            if (open) element('location-category-search').focus();
+            else { element('location-category-search').value = ''; renderCategories(); }
+        });
         element('locations-home').addEventListener('click', () => state.map && state.map.setView([32, 53.5], 5));
         element('locations-retry').addEventListener('click', () => {
             clearError();
@@ -377,11 +422,11 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             }, () => showError('دسترسی به موقعیت فراهم نشد؛ نقشه را به محل مورد نظر ببرید.'), {timeout: 7000, maximumAge: 0});
         });
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) cancelLive();
+            if (document.hidden) { cancelViewport(); cancelLive(); }
             else { state.viewKey = ''; scheduleViewport(); }
         });
         window.addEventListener('pagehide', () => {
-            cancelLive();
+            cancelViewport(); cancelLive();
             if (state.inflight) {
                 state.inflight.controller.abort(); state.store.abandon(state.inflight.cell); state.inflight = null;
             }

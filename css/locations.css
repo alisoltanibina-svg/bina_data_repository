@@ -20,6 +20,7 @@ body.locations-body { margin: 0; height: 100dvh; overflow: hidden; background: v
 .locations-category.is-active { background: var(--location-olive); color: white; }
 .locations-category:disabled { opacity: .45; cursor: default; }
 .locations-sidebar-actions { border-top:1px solid #ded8c7; padding-top:15px; margin-top:6px; flex-shrink:0; }
+.locations-search-toggle { display:none; }
 .locations-map-room { position: relative; flex: 1; min-width: 0; overflow: hidden; border-radius: 24px; background: #eeeddf; }
 #locations-map { position: absolute; inset: 0; z-index: 0; background: #eeeddf; }
 .locations-map-toolbar { position: absolute; z-index: 500; top: 12px; right: 12px; left: 64px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none; }
@@ -86,17 +87,34 @@ body.locations-body { margin: 0; height: 100dvh; overflow: hidden; background: v
     .locations-body #top-banner .top-nav { display:none; }
     .locations-body #top-banner .project-texts { flex:1 1 auto; min-width:0; }
     .locations-workspace { flex-direction: column; margin: 86px 8px 8px; gap: 8px; height: calc(100dvh - 94px); }
-    .locations-sidebar { width: 100%; padding: 12px 14px; flex-shrink: 0; max-height: 230px; border-radius: 20px; }
+    .locations-sidebar {
+        display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px;
+        width:100%; padding:10px 12px; flex-shrink:0; max-height:none; border-radius:20px;
+    }
     .locations-eyebrow, .locations-intro, .locations-search-label { display: none; }
-    .locations-sidebar h1 { font-size: 1.2rem; margin: 5px 0 8px; }
-    .locations-back { font-size: .875rem; }
-    #location-category-search { padding: 6px 10px; }
-    .locations-categories { display: flex; gap: 6px; flex: 0 0 auto; overflow-x: auto; margin: 8px 0 0; }
-    .locations-category { width: auto; flex-shrink: 0; margin: 0; padding: 7px 10px; font-size: .9rem; white-space: nowrap; }
+    .locations-sidebar h1 { grid-column:1; grid-row:2; font-size:1rem; margin:0; }
+    .locations-back { grid-column:1; grid-row:1; width:fit-content; font-size:.75rem; }
+    .locations-sidebar-actions { grid-column:2; grid-row:1 / 3; display:flex; align-items:center; gap:6px; border:0; padding:0; margin:0; }
+    .locations-sidebar-actions>.place-primary { width:auto; min-height:40px; padding:7px 12px; font-size:.75rem; white-space:nowrap; }
+    .locations-search-toggle { display:grid; place-items:center; flex:none; width:40px; height:40px; padding:0; border:1px solid #ded8c7; border-radius:50%; color:var(--location-olive); background:var(--location-paper); cursor:pointer; }
+    .locations-search-toggle[aria-expanded="true"] { background:#e9ead6; border-color:var(--location-olive); }
+    #location-category-search { display:none; grid-column:1 / -1; grid-row:3; min-width:0; padding:8px 12px; margin-top:4px; }
+    .locations-sidebar.is-search-open #location-category-search { display:block; }
+    .locations-categories { grid-column:1 / -1; grid-row:4; display:flex; gap:6px; min-width:0; overflow-x:auto; overflow-y:hidden; margin:4px 0 0; padding:2px; scrollbar-width:thin; }
+    .locations-category { width:auto; flex-shrink:0; min-height:40px; margin:0; padding:7px 10px; font-size:.8rem; white-space:nowrap; }
     .locations-category img { width: 23px; height: 23px; }
     .locations-map-room { border-radius: 20px; }
     .locations-map-toolbar { align-items: flex-start; top: 8px; right: 8px; left: 64px; }
-    #locations-current-category { padding: 8px 10px; font-size: .875rem; }
-    .locations-map-toolbar button { padding: 8px 10px; font-size: .875rem; }
-    .locations-status { font-size: .875rem; bottom: 22px; padding: 7px 12px; }
+    #locations-current-category { display:none; }
+    .locations-map-toolbar { justify-content:flex-end; }
+    .locations-map-toolbar button { min-height:40px; padding:7px 10px; font-size:.8rem; }
+    .locations-status { font-size:.75rem; bottom:22px; padding:5px 10px; box-shadow:none; }
+    .locations-error { top:62px; right:8px; left:8px; gap:8px; padding:10px; font-size:.8rem; }
+    .locations-error button { min-height:40px; padding:6px 10px; font-size:.75rem; }
+    .locations-summary-marker { text-shadow:none; }
+    .locations-summary-marker strong { font-size:.8rem; box-shadow:none; padding:2px 6px; }
+    .locations-summary-marker small { font-size:.7rem; }
+    .locations-cluster { width:36px; height:36px; box-shadow:none; }
+    .locations-cluster img { width:23px; height:23px; }
+    .locations-cluster strong { min-width:20px; padding:1px 4px; font-size:.7rem; }
 }

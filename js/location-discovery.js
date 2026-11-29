@@ -43,15 +43,33 @@ const LocationDiscovery = (() => {
         return cells.sort((a,b) => a.offset - b.offset || a.key.localeCompare(b.key))
             .slice(0, Math.min(budget, plan.zoom < 12 ? 1 : budget));
     }
-    function groups(records, bounds, zoom) {
-        const pixels = zoom < 9 ? 128 : zoom < 12 ? 96 : zoom < 15 ? 64 : zoom < 17 ? 40 : 0;
-        const buckets = new Map();
+    function groups(records, bounds, zoom, {maxMarkers = Infinity} = {}) {
+        const basePixels = zoom < 9 ? 128 : zoom < 12 ? 96 : zoom < 15 ? 64 : zoom < 17 ? 40 : 0;
+        const visible = [];
         for (const record of records) {
             if (!inside(record.place, bounds)) continue;
             const pixel = project(record.place.latitude, record.place.longitude, Math.floor(zoom));
-            const key = pixels ? `cluster/${Math.floor(zoom)}/${Math.floor(pixel.x * 256 / pixels)}/${Math.floor(pixel.y * 256 / pixels)}` : record.key;
-            if (!buckets.has(key)) buckets.set(key, []);
-            buckets.get(key).push(record);
+            visible.push({record, x: pixel.x * 256, y: pixel.y * 256});
+        }
+        // Dense phone scenes retain every place in a larger pixel group, rather
+        // than flooding the DOM or dropping results. Maximum zoom always shows
+        // individual locations, including distinct records at one coordinate.
+        maxMarkers = Math.max(1, Number(maxMarkers) || Infinity);
+        let pixels = zoom < 19 && visible.length > maxMarkers ? Math.max(basePixels, 48) : basePixels;
+        const bucket = () => {
+            const result = new Map(), level = Math.floor(zoom);
+            const prefix = pixels === basePixels ? `cluster/${level}` : `cluster/${level}/dense-${pixels}`;
+            for (const {record, x, y} of visible) {
+                const key = pixels ? `${prefix}/${Math.floor(x / pixels)}/${Math.floor(y / pixels)}` : record.key;
+                if (!result.has(key)) result.set(key, []);
+                result.get(key).push(record);
+            }
+            return result;
+        };
+        let buckets = bucket();
+        while (zoom < 19 && buckets.size > maxMarkers) {
+            pixels = Math.ceil(pixels * 1.5);
+            buckets = bucket();
         }
         return [...buckets].map(([key, items]) => ({key, items,
             latitude: items.reduce((sum,item) => sum + item.place.latitude, 0) / items.length,

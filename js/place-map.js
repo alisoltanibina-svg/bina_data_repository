@@ -73,7 +73,7 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
     }
     function schedule(category=selected){if(selected?.category!==category?.category){published=[];suppressed.clear();lastKey='';}
         selected=category;if(controller)controller.abort();++generation;clearTimeout(timer);timer=setTimeout(refresh,200);}
-    function merge(records,bounds,zoom){
+    function merge(records,bounds,zoom,scenePlan){
         const output=records.filter(record=>{
             if(suppressed.has(record.key))return false;
             if(!profile.open)return true;
@@ -82,7 +82,7 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
                 {...profileData.values,province_name:profileData.province}))return false;
             return true;
         });
-        if(zoom<8)return output;const plan=getScene().plan;if(!plan)return output;
+        if(zoom<8)return output;const plan=scenePlan===undefined?getScene().plan:scenePlan;if(!plan)return output;
         for(const place of published){if(profile.open&&place.id===profileLocalId)continue;if(!LocationDiscovery.inside(place,bounds)||LocationDiscovery.distance(place,plan)>plan.radius)continue;
             output.push({key:`local/${place.id}/${place.published_version||0}`,category:place.category,place:{...place,localId:place.id,id:place.id}});}return output;
     }
