@@ -136,6 +136,13 @@ const LocationDiscovery = (() => {
             ++this.metrics.failures;
             this.cells.set(cell.key, {status, time: this.now(), retryAt: this.now() + delay, keys: new Set()});
         }
+        defer(cell, delay) {
+            // Admission was denied before a provider call: retain the cooldown,
+            // without spending the session's provider-request allowance.
+            if (this.cells.get(cell.key)?.status !== 'loading') return;
+            this.metrics.requests = Math.max(0, this.metrics.requests - 1);
+            this.cells.set(cell.key, {status: 'unavailable', time: this.now(), retryAt: this.now() + delay, keys: new Set()});
+        }
         abandon(cell) {
             if (this.cells.get(cell.key)?.status === 'loading') this.cells.delete(cell.key);
         }

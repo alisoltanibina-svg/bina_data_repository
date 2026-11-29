@@ -76,7 +76,8 @@ function keepLocationBasemapVisible(map) {
     const state = {map: null, categories: [], selected: null, summary: null, counts: null,
         live: null, circle: null, config: null, store: null, timer: null, frame: null,
         rendered: new Map(), countsCache: new Map(), renderGeneration: 0, categoryGeneration: 0,
-        countController: null, inflight: null, nextAllowed: 0, queue: [], moving: false, viewportFrame: null,
+        countController: null, inflight: new Set(), nextAllowed: 0, queue: [], moving: false, viewportFrame: null,
+        readyAt: 0, candidates: new Map(), failures: new Map(), deferrals: new Map(),
         region: null, viewKey: '', viewCredits: 0, visibleCount: 0, manualCount: 0, initialized: false, editor: null};
     const number = new Intl.NumberFormat('fa-IR');
     const element = id => document.getElementById(id);
@@ -133,8 +134,8 @@ function keepLocationBasemapVisible(map) {
     }
     function memoryStatus() {
         if (state.map && state.map.getZoom() < state.config.min_zoom) { setStatus('آمار استانی'); return; }
-        const loading = state.queue.length || (state.inflight && state.selected
-            && state.inflight.cell.category === state.selected.category);
+        if (!state.region) { setStatus('محدودهٔ ایران را انتخاب کنید.'); return; }
+        const loading = state.queue.length || [...state.inflight].some(token => currentCell(token.cell));
         setStatus(`${number.format(state.visibleCount + state.manualCount)} مکان${loading ? ' · در حال جستجو…' : ''}`);
     }
     function placeMarker(place,recordKey) {
@@ -330,6 +331,7 @@ function keepLocationBasemapVisible(map) {
         if (!state.map || !state.selected || document.hidden) return;
         const zoom = state.map.getZoom(), detailed = zoom >= state.config.min_zoom;
         if (!detailed) {
+            state.region = null; state.candidates.clear();
             if (state.editor) state.editor.schedule(state.selected);
             if (state.map.hasLayer(state.live)) state.map.removeLayer(state.live);
             if (!state.map.hasLayer(state.summary)) state.summary.addTo(state.map);
@@ -344,9 +346,11 @@ function keepLocationBasemapVisible(map) {
         const viewKey = focused.map(cell => cell.key).join('|') + '/' + Math.floor(Date.now() / state.store.config.cell_ttl_ms);
         if (viewKey !== state.viewKey) {
             state.viewKey = viewKey; state.viewCredits = state.store.config.requests_per_view;
+            state.failures.clear(); state.deferrals.clear();
+            state.viewCredits -= [...state.inflight].filter(token => focused.some(cell => cell.key === token.cell.key)).length;
         }
-        state.queue = state.store.plan(state.region).slice(0, state.viewCredits);
-        if (!state.queue.length) { memoryStatus(); return; }
+        state.candidates = new Map(focused.map(cell => [cell.key, cell]));
+        state.readyAt = Date.now() + state.config.debounce_ms;
         requestNext();
     }
     function queueViewport() {
@@ -362,25 +366,32 @@ function keepLocationBasemapVisible(map) {
         if (state.viewportFrame != null) cancelAnimationFrame(state.viewportFrame);
         state.viewportFrame = null;
     }
+    function currentCell(cell) {
+        return state.region && state.selected?.category === cell.category && state.candidates.has(cell.key)
+            && LocationDiscovery.distance(cell, state.region) + cell.radius <= state.region.radius + 1;
+    }
     function requestNext() {
         clearTimeout(state.timer); state.timer = null;
-        if (state.inflight || document.hidden || state.moving || !state.selected || !state.viewCredits) return;
-        state.queue = state.queue.filter(cell => cell.category === state.selected.category
-            && (state.store.eligible(cell) || ['failed', 'unavailable'].includes(state.store.cells.get(cell.key)?.status)));
-        if (!state.queue.length) { memoryStatus(); return; }
+        state.queue = !state.region || !state.viewCredits ? [] : state.store.plan(state.region)
+            .filter(cell => currentCell(cell) && (state.failures.get(cell.key) || 0) < 2 && (state.deferrals.get(cell.key) || 0) < 3)
+            .slice(0, state.viewCredits);
+        memoryStatus();
+        // Keep already-paid results in memory, but allow a fresh area to start
+        // while one obsolete request is slow. Never accumulate an unbounded queue.
+        if (document.hidden || state.moving || !state.selected || state.inflight.size >= 2 || !state.queue.length) return;
+        state.queue.sort((a,b) => (state.store.cells.get(a.key)?.retryAt || 0) - (state.store.cells.get(b.key)?.retryAt || 0));
         const cell = state.queue[0], record = state.store.cells.get(cell.key);
-        const wait = Math.max(state.config.debounce_ms, state.nextAllowed - Date.now(), (record?.retryAt || 0) - Date.now());
+        const wait = Math.max(0, state.readyAt - Date.now(), state.nextAllowed - Date.now(), (record?.retryAt || 0) - Date.now());
         state.timer = setTimeout(() => {
             state.timer = null;
-            if (document.hidden || state.moving || state.inflight) return;
-            const next = state.queue.shift();
-            if (next && state.store.begin(next)) { --state.viewCredits; requestNearby(next); }
+            if (document.hidden || state.moving || state.inflight.size >= 2 || !currentCell(cell)) return;
+            if (state.viewCredits && state.store.begin(cell)) { --state.viewCredits; requestNearby(cell); }
+            requestNext();
         }, wait);
-        memoryStatus();
     }
     async function requestNearby(cell) {
         const controller = new AbortController(), token = {controller, cell};
-        state.inflight = token;
+        state.inflight.add(token);
         const timeout = setTimeout(() => controller.abort(), 8000);
         state.nextAllowed = Date.now() + state.config.interval_ms;
         let status = 0;
@@ -388,34 +399,44 @@ function keepLocationBasemapVisible(map) {
             const response = await fetch(api('/api/poi-explore/nearby'), {method: 'POST', credentials: 'include', cache: 'no-store',
                 signal: controller.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
                     category: cell.category, latitude: cell.latitude, longitude: cell.longitude, zoom: cell.zoom, radius_m: cell.radius})});
-            if (state.inflight !== token) return;
+            if (!state.inflight.has(token)) return;
             status = response.status;
             if (status === 429) {
-                const seconds = Number(response.headers.get('Retry-After'));
-                const delay = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 60000;
+                const payload = await response.json().catch(() => ({}));
+                if (!state.inflight.has(token)) return;
+                const header = response.headers.get('Retry-After');
+                const seconds = Number(header || payload.retry_after || payload.detail?.retry_after);
+                const date = header ? Date.parse(header) : NaN;
+                const delay = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000
+                    : Number.isFinite(date) ? Math.max(1000, date - Date.now()) : 60000;
                 state.nextAllowed = Math.max(state.nextAllowed, Date.now() + delay);
-                state.store.fail(cell, 'unavailable', delay);
-                if (state.viewCredits && state.selected?.category === cell.category) state.queue.unshift(cell);
-                setStatus('کمی صبر کنید…'); return;
+                const denied = payload.detail?.provider_dispatched === false || payload.detail?.code === 'rate-limit';
+                if (denied) state.store.defer(cell, delay);
+                else state.store.fail(cell, 'unavailable', delay);
+                if (currentCell(cell) && denied) {
+                    ++state.viewCredits;
+                    state.deferrals.set(cell.key, (state.deferrals.get(cell.key) || 0) + 1);
+                    if (state.deferrals.get(cell.key) >= 3) showError('جستجو فعلاً در دسترس نیست. دوباره تلاش کنید.');
+                }
+                return;
             }
             const payload = await readResponse(response);
-            if (state.inflight !== token) return;
+            if (!state.inflight.has(token)) return;
             state.store.finish(cell, payload, protectVisiblePoints());
             if (!document.hidden && !state.moving && state.map.getZoom() >= state.config.min_zoom && state.selected?.category === cell.category) {
                 clearError(); syncVisiblePoints();
             }
         } catch (error) {
-            if (state.inflight !== token) return;
+            if (!state.inflight.has(token)) return;
             const delay = 1500 + Math.floor(Math.random() * 500);
             state.store.fail(cell, 'failed', delay);
-            if ((!status || status >= 500) && !cell.retried && state.viewCredits && state.selected?.category === cell.category) {
-                state.queue.push({...cell, retried: true});
-            } else if (!document.hidden && state.selected?.category === cell.category) {
-                showError('جستجو انجام نشد. دوباره تلاش کنید.');
+            if (currentCell(cell)) {
+                state.failures.set(cell.key, (!status || status >= 500) ? (state.failures.get(cell.key) || 0) + 1 : 2);
+                if (!document.hidden && !state.moving) showError('جستجو انجام نشد. دوباره تلاش کنید.');
             }
         } finally {
             clearTimeout(timeout);
-            if (state.inflight === token) { state.inflight = null; requestNext(); }
+            if (state.inflight.delete(token)) requestNext();
         }
     }
     async function initialize() {
@@ -470,7 +491,7 @@ function keepLocationBasemapVisible(map) {
                 }
 
             });
-            state.map.on('movestart', () => { state.moving = true; cancelViewport(); cancelLive(); });
+            state.map.on('movestart', () => { state.moving = true; cancelViewport(); cancelLive(); state.editor?.cancelPending?.(); });
             state.map.on('moveend', queueViewport);
             state.map.on('zoomend', queueViewport);
             state.map.on('resize', queueViewport);
@@ -516,14 +537,13 @@ function keepLocationBasemapVisible(map) {
             }, () => showError('دسترسی به موقعیت فراهم نشد؛ نقشه را به محل مورد نظر ببرید.'), {timeout: 7000, maximumAge: 0});
         });
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) { cancelViewport(); cancelLive(); }
+            if (document.hidden) { cancelViewport(); cancelLive(); state.editor?.cancelPending?.(); }
             else { state.viewKey = ''; scheduleViewport(); }
         });
         window.addEventListener('pagehide', () => {
             cancelViewport(); cancelLive();
-            if (state.inflight) {
-                state.inflight.controller.abort(); state.store.abandon(state.inflight.cell); state.inflight = null;
-            }
+            for (const token of state.inflight) { token.controller.abort(); state.store.abandon(token.cell); }
+            state.inflight.clear();
         });
         window.addEventListener('pageshow', () => { if (state.map) { state.viewKey = ''; scheduleViewport(); } });
         if (typeof window.binaWhenAuthReady === 'function') window.binaWhenAuthReady(ok => { if (ok) initialize(); });

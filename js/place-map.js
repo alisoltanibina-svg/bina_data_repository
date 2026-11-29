@@ -4,7 +4,8 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
     function fact(root,label,value,link=false){
         const item=node('div',null,'place-fact');PlaceUI.fact(item,label,value,link);root.append(item);
     }
-    let config,selected=null,timer,controller,generation=0,lastKey='',published=[],suppressed=new Set();
+    let config,selected=null,timer,controller,generation=0,lastKey='',activeKey='',published=[],suppressed=new Set();
+    const matches=new Map(),matchTTL=30000,matchLimit=5000;
     let profileMarker=null,profileRequest=0,focusBeforeProfile=null;
     let profileLocalId=null,profileLiveKey=null,profileData=null;
     const profile=el('locations-profile');
@@ -52,27 +53,44 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
             if(request!==profileRequest)return;present(data.values);showDetails(data);
         }catch(error){present({name:'اطلاعات مکان'});el('locations-detail-lock').textContent=error.message;}
     }
+    function cancelPending(){clearTimeout(timer);timer=null;controller?.abort();controller=null;activeKey='';++generation;}
     async function refresh(){
-        if(controller)controller.abort();const version=++generation;if(!selected||document.hidden)return;const scene=getScene(),bounds=scene.bounds,plan=scene.plan;
-        controller=new AbortController();
-        if(scene.zoom<8||!plan){published=[];suppressed.clear();onOverlayChange();return;}
+        if(!selected||document.hidden)return;const scene=getScene(),bounds=scene.bounds,plan=scene.plan;
+        if(scene.zoom<8||!plan){cancelPending();published=[];suppressed.clear();onOverlayChange();return;}
+        const category=selected.category,stamp=Date.now();
         const live=scene.records.map((record,reference)=>({reference,name:record.place.name,latitude:record.place.latitude,longitude:record.place.longitude}));
-        const key=JSON.stringify([selected.category,bounds,plan,live,Math.floor(Date.now()/30000)]);if(lastKey===key)return;
+        const key=JSON.stringify([category,bounds,plan,live,Math.floor(stamp/matchTTL)]);if(lastKey===key||activeKey===key)return;
+        cancelPending();const version=generation,requestController=new AbortController();controller=requestController;activeKey=key;
+        // Matching is independent of the viewport and provider's rotating hash.
+        // Reuse short-lived verdicts in this tab; never persist provider output.
+        const matchKey=point=>JSON.stringify([category,point.name,point.latitude,point.longitude]);
+        for(const [key,value] of matches)if(stamp-value.time>=matchTTL)matches.delete(key);
+        const hidden=new Set(),unmatched=[];
+        for(const point of live){const cached=matches.get(matchKey(point));
+            if(!cached)unmatched.push(point);else if(cached.hidden)hidden.add(scene.records[point.reference].key);}
         const batches=[];let batch=[],bytes=0;
         const utf8Size=text=>{let total=0;for(const char of text){const code=char.codePointAt(0);total+=code<128?1:code<2048?2:code<65536?3:4;}return total;};
-        for(const point of live){const size=utf8Size(JSON.stringify(point))+1;
+        for(const point of unmatched){const size=utf8Size(JSON.stringify(point))+1;
             if(batch.length&&(batch.length>=200||bytes+size>55000)){batches.push(batch);batch=[];bytes=0;}batch.push(point);bytes+=size;}
         if(batch.length||!batches.length)batches.push(batch);
-        try{const rows=new Map(),hidden=new Set();let hasMore=false;
+        try{const rows=new Map();let hasMore=false;
             for(let offset=0;offset<batches.length;offset++){
-                const data=await api('/api/poi-explore/overlays',{method:'POST',signal:controller.signal,body:JSON.stringify({category:selected.category,...bounds,
+                const data=await api('/api/poi-explore/overlays',{method:'POST',signal:requestController.signal,body:JSON.stringify({category,...bounds,
                     latitude:plan.latitude,longitude:plan.longitude,radius:plan.radius,zoom:Math.floor(scene.zoom),live_places:batches[offset],include_places:offset===0})});
-                data.places.forEach(row=>rows.set(row.id,row));(data.suppressed_refs||[]).forEach(reference=>{const record=scene.records[reference];if(record)hidden.add(record.key);});hasMore ||= data.has_more;}
+                if(version!==generation)return;
+                const suppressedRefs=new Set(data.suppressed_refs||[]),ambiguousRefs=new Set(data.ambiguous_refs||[]);
+                data.places.forEach(row=>rows.set(row.id,row));suppressedRefs.forEach(reference=>{const record=scene.records[reference];if(record)hidden.add(record.key);});hasMore ||= data.has_more;
+                if(!data.has_more)for(const point of batches[offset])if(!ambiguousRefs.has(point.reference)){
+                    const identity=matchKey(point);matches.delete(identity);matches.set(identity,{time:Date.now(),hidden:suppressedRefs.has(point.reference)});
+                    while(matches.size>matchLimit)matches.delete(matches.keys().next().value);
+                }
+            }
             if(version!==generation)return;published=[...rows.values()];suppressed=hidden;lastKey=key;onOverlayChange();el('locations-overlay-note').hidden=!hasMore;
         }catch(error){if(error.name!=='AbortError'&&version===generation){lastKey='';el('locations-overlay-note').textContent='دریافت مکان‌های ثبت‌شده انجام نشد.';el('locations-overlay-note').hidden=false;}}
+        finally{if(version===generation){controller=null;activeKey='';}}
     }
-    function schedule(category=selected){if(selected?.category!==category?.category){published=[];suppressed.clear();lastKey='';}
-        selected=category;if(controller)controller.abort();++generation;clearTimeout(timer);timer=setTimeout(refresh,200);}
+    function schedule(category=selected){if(selected?.category!==category?.category){cancelPending();published=[];suppressed.clear();lastKey='';}
+        selected=category;clearTimeout(timer);timer=setTimeout(refresh,200);}
     function merge(records,bounds,zoom,scenePlan){
         const output=records.filter(record=>{
             if(suppressed.has(record.key))return false;
@@ -89,8 +107,8 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
     el('locations-add').addEventListener('click',()=>{window.location.href=page('place-register.html');});
     el('locations-detail-close').addEventListener('click',closeProfile);profile.addEventListener('cancel',event=>{event.preventDefault();closeProfile();});
     profile.addEventListener('close',()=>{profileMarker?.setOpacity?.(1);profileMarker=null;});
-    window.addEventListener('pagehide',()=>{clearTimeout(timer);controller?.abort();});
+    window.addEventListener('pagehide',cancelPending);
     function relocate(id){window.location.replace(page('place-register.html')+'?venue='+encodeURIComponent(id)+'&step=3');}
     function resume(){window.location.replace(page('place-register.html')+'?step=3');}
-    return {schedule,merge,inspect,open,relocate,resume};
+    return {schedule,merge,inspect,open,relocate,resume,cancelPending};
 }

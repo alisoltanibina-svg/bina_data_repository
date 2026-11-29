@@ -23,6 +23,7 @@ from backend.settings import get_settings
 from backend import poi_place_matching as matching
 from backend import poi_canonical as canonical
 from backend.poi_manual import assign_province
+from backend.ratelimit import RateLimitConfig
 
 LIVE_MIN_ZOOM = 8
 LIVE_INTERVAL_SECONDS = 1
@@ -119,6 +120,16 @@ def live_interval_seconds():
     return get_settings().neshan_explore_interval_seconds
 
 
+def browser_interval_ms():
+    """Pace discovery below both account dispatch and HTTP admission limits."""
+    interval = live_interval_seconds() * 1000 + 100
+    limits = RateLimitConfig.from_env()
+    if limits.enabled:
+        interval = max(interval, *(quota.window * 1100 / quota.limit for quota in
+            (limits.api, limits.api_burst, limits.expensive, limits.expensive_burst)))
+    return math.ceil(interval)
+
+
 def reserve_live_request():
     """Short interactive pacing, separate from collector scheduling deadlines."""
     try:
@@ -126,12 +137,14 @@ def reserve_live_request():
             session.execute(text("SET LOCAL lock_timeout = '100ms'"))
             reserve_live_slot(session, live_interval_seconds())
     except ProviderBusy as exc:
-        raise HTTPException(429, detail='در حال به‌روزرسانی مکان‌های نزدیک…',
+        raise HTTPException(429, detail=dict(code='live-pacing', provider_dispatched=False,
+            message='در حال به‌روزرسانی مکان‌های نزدیک…', retry_after=exc.seconds),
             headers={**NO_STORE, 'Retry-After': str(exc.seconds)}) from None
     except OperationalError as exc:
         if getattr(exc.orig, 'sqlstate', None) != '55P03':
             raise
-        raise HTTPException(429, detail='سرویس در حال پاسخ‌گویی است.',
+        raise HTTPException(429, detail=dict(code='live-pacing', provider_dispatched=False,
+            message='سرویس در حال پاسخ‌گویی است.', retry_after=1),
             headers={**NO_STORE, 'Retry-After': '1'}) from None
 
 
@@ -213,7 +226,7 @@ def build_router(require_admin, require_user):
         settings = get_settings()
         return response(dict(categories=categories, permissions=access,
             identity_matching=dict(scheme=matching.SCHEME,radius_m=matching.RADIUS,experimental=False),live=dict(min_zoom=LIVE_MIN_ZOOM,
-            radius_by_zoom=LIVE_RADII, debounce_ms=200, interval_ms=round(live_interval_seconds() * 1000), max_points=LIVE_MAX_POINTS,
+            radius_by_zoom=LIVE_RADII, debounce_ms=200, interval_ms=browser_interval_ms(), max_points=LIVE_MAX_POINTS,
             discovery=dict(requests_per_view=settings.neshan_explore_requests_per_view,
                 session_request_limit=settings.neshan_explore_session_request_limit,
                 memory_places=settings.neshan_explore_memory_places,
