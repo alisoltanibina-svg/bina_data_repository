@@ -76,6 +76,7 @@ function keepLocationBasemapVisible(map) {
     const element = id => document.getElementById(id);
     const api = path => `${window.API_BASE_URL || ''}${path}`;
     const compact = () => !!window.matchMedia?.('(max-width: 767px)').matches;
+    const overviewZoom = () => compact() ? 4 : 5;
     const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const now = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
     const setStatus = message => {
@@ -436,7 +437,7 @@ function keepLocationBasemapVisible(map) {
                         if (!state.map.hasLayer(state.renderer)) state.renderer.addTo(state.map);
                         queueViewport();
                     });
-                }}).setView([32, 53.5], 5);
+                }}).setView([32, 53.5], overviewZoom());
             state.map.attributionControl.setPrefix(false);
             keepLocationBasemapVisible(state.map);
             // One non-interactive SVG path is sufficient for the boundary.
@@ -492,7 +493,7 @@ function keepLocationBasemapVisible(map) {
         searchToggle.addEventListener('click', () => {
             setSearchOpen(searchToggle.getAttribute('aria-expanded') !== 'true');
         });
-        element('locations-home').addEventListener('click', () => state.map && state.map.setView([32, 53.5], 5));
+        element('locations-home').addEventListener('click', () => state.map && state.map.setView([32, 53.5], overviewZoom()));
         element('locations-retry').addEventListener('click', () => {
             clearError();
             state.viewKey = '';
