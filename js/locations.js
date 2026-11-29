@@ -31,6 +31,41 @@ function locationNearbyPlan(category, center, zoom, config, bounds) {
 
 function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
 
+function keepLocationBasemapVisible(map) {
+    const originals = new WeakMap(), pending = new Set();
+    const tileSource = layer => typeof layer.getTileUrl === 'function' && typeof layer.redraw === 'function' &&
+        (layer.options.minZoom || 0) <= 8;
+    function update(zoom, redraw) {
+        map.eachLayer(layer => {
+            if (!tileSource(layer)) return;
+            if (!originals.has(layer)) originals.set(layer, {
+                value: layer.options.maxNativeZoom,
+                own: Object.hasOwn(layer.options, 'maxNativeZoom')
+            });
+            const original = originals.get(layer);
+            // Neshan dreamy currently serves solid-color ground tiles at native
+            // zoom 8. Let Leaflet scale its correctly aligned zoom-7 tiles for
+            // that level only. This does not change the map or POI search zoom.
+            const affected = map.options.maptype === 'dreamy' && Math.round(zoom) === 8;
+            const nativeZoom = affected ? Math.min(7, original.value ?? 7) : original.value;
+            if (layer.options.maxNativeZoom === nativeZoom) return;
+            if (nativeZoom === undefined && !original.own) delete layer.options.maxNativeZoom;
+            else layer.options.maxNativeZoom = nativeZoom;
+            pending.add(layer);
+        });
+        if (!redraw) return;
+        for (const layer of pending) if (map.hasLayer(layer)) layer.redraw();
+        pending.clear();
+    }
+    // Prepare the native level during animated zooms; redraw once after the
+    // final view settles. Also cover non-animated zooms and SDK layer switches.
+    map.on('zoomanim', event => update(event.zoom, false));
+    map.on('zoomend', () => update(map.getZoom(), true));
+    map.on('layeradd', event => { if (tileSource(event.layer)) update(map.getZoom(), true); });
+    map.on('unload', () => pending.clear());
+    update(map.getZoom(), true);
+}
+
 (function () {
     const state = {map: null, categories: [], selected: null, summary: null, counts: null,
         live: null, circle: null, config: null, store: null, timer: null, frame: null,
@@ -403,10 +438,9 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
                     });
                 }}).setView([32, 53.5], 5);
             state.map.attributionControl.setPrefix(false);
-            // Keep the search boundary's renderer mounted from the initial
-            // overview. Inserting a new canvas surface at the first detailed
-            // zoom can blank the underlying mobile tile surface until another
-            // gesture repaints it. One non-interactive SVG path needs no canvas.
+            keepLocationBasemapVisible(state.map);
+            // One non-interactive SVG path is sufficient for the boundary.
+            // Keep its renderer mounted independently of marker layer switches.
             const boundaryPane = state.map.createPane('locations-search-boundary');
             boundaryPane.style.zIndex = '350';
             boundaryPane.style.pointerEvents = 'none';
