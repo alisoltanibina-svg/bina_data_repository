@@ -41,6 +41,7 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
     const element = id => document.getElementById(id);
     const api = path => `${window.API_BASE_URL || ''}${path}`;
     const compact = () => !!window.matchMedia?.('(max-width: 767px)').matches;
+    const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const now = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
     const setStatus = message => {
         const status = element('locations-status');
@@ -115,6 +116,7 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
         const node = document.createElement('div'); node.className = 'locations-cluster';
         const icon = document.createElement('img'); icon.src = state.selected.icon_url; icon.alt = '';
         const count = document.createElement('strong'); count.textContent = number.format(group.items.length);
+        group.countLabel = count;
         node.append(icon, count);
         return L.marker([group.latitude, group.longitude], {icon: L.divIcon({html: node,
             className: 'locations-cluster-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2]}),
@@ -148,9 +150,21 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             while (offset < pending.length && drawn < limit) {
                 const group = pending[offset++];
                 const old = state.rendered.get(group.key);
-                const marker = groupMarker(group).addTo(state.live);
-                if (old) state.live.removeLayer(old.marker);
-                state.rendered.set(group.key, {marker, signature: group.signature});
+                if (old?.group.countLabel && group.items.length > 1) {
+                    // Keep the cluster element and click handler alive while its
+                    // members/count change, instead of flashing a replacement.
+                    Object.assign(old.group, group);
+                    old.group.countLabel.textContent = number.format(group.items.length);
+                    old.marker.setLatLng([group.latitude, group.longitude]);
+                    const title = `${old.group.countLabel.textContent} مکان یافت‌شده`;
+                    old.marker.options.title = title;
+                    const icon = old.marker.getElement?.(); if (icon) icon.title = title;
+                    old.signature = group.signature;
+                } else {
+                    const marker = groupMarker(group).addTo(state.live);
+                    if (old) state.live.removeLayer(old.marker);
+                    state.rendered.set(group.key, {marker, signature: group.signature, group});
+                }
                 ++drawn;
                 if (now() - started >= 6) break;
             }
@@ -175,20 +189,37 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
         if (!response.ok) throw new Error(typeof payload.detail === 'string' ? payload.detail : 'دریافت اطلاعات انجام نشد.');
         return payload;
     }
+    function syncCategorySelection() {
+        for (const button of element('location-categories').children) {
+            if (!button.dataset?.category) continue;
+            const active = button.dataset.category === state.selected?.category;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+        }
+    }
+    function setSearchOpen(open) {
+        const toggle = element('locations-search-toggle'), search = element('location-category-search');
+        toggle.setAttribute('aria-expanded', String(open));
+        element('locations-sidebar').classList.toggle('is-search-open', open);
+        if (open) search.focus();
+        else { search.blur(); search.value = ''; renderCategories(); }
+    }
     function renderCategories() {
         const root = element('location-categories');
+        const scroll = root.scrollLeft;
         root.replaceChildren();
         const query = element('location-category-search').value.trim();
         for (const category of state.categories.filter(item => item.title.includes(query) || item.category.includes(query))) {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'locations-category';
+            button.dataset.category = category.category;
             if(button.disabled)button.title='ثبت و ویرایش فعلاً فقط برای مسجد فعال است.';
             button.classList.toggle('is-active', state.selected && category.category === state.selected.category);
             button.setAttribute('aria-pressed', String(!!state.selected && category.category === state.selected.category));
             const icon = document.createElement('img');
             icon.src = category.icon_url; icon.alt = ''; icon.loading = 'lazy';
-            icon.addEventListener('error', () => { icon.hidden = true; });
+            icon.addEventListener('error', () => { icon.style.visibility = 'hidden'; });
             const label = document.createElement('span'); label.textContent = category.title;
             button.append(icon, label);
             button.addEventListener('click', () => selectCategory(category));
@@ -199,6 +230,7 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             message.textContent = state.categories.length ? 'نوع مکانی با این نام پیدا نشد.' : 'هنوز نوع مکانی برای نمایش منتشر نشده است.';
             root.append(message);
         }
+        root.scrollLeft = scroll;
     }
     function renderSummary(payload) {
         state.summary.clearLayers();
@@ -228,7 +260,9 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
         if (state.countController) state.countController.abort();
         state.countController = new AbortController();
         state.selected = category; state.counts = null;
-        state.summary.clearLayers(); renderCategories();
+        state.summary.clearLayers();
+        if (compact() && element('locations-search-toggle').getAttribute('aria-expanded') === 'true') setSearchOpen(false);
+        else syncCategorySelection();
         element('locations-current-category').textContent = category.title;
         const cached = state.countsCache.get(category.category);
         if (!fresh && cached && Date.now() - cached.time < 60000) {
@@ -356,7 +390,8 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             state.store = new LocationDiscovery.Store(init.live.discovery);
             state.map = new L.Map('locations-map', {key: mapConfig.key, maptype: mapConfig.maptype,
                 minZoom: 4, maxZoom: 19, zoomControl: true, preferCanvas: true,
-                zoomAnimation: !compact(), markerZoomAnimation: !compact(), fadeAnimation: !compact()}).setView([32, 53.5], 5);
+                zoomAnimation: !reducedMotion(), markerZoomAnimation: !reducedMotion(),
+                fadeAnimation: !compact() && !reducedMotion()}).setView([32, 53.5], 5);
             state.map.attributionControl.setPrefix(false);
             state.renderer = L.canvas({padding: .2, tolerance: 8});
             state.summary = L.layerGroup().addTo(state.map);
@@ -382,8 +417,13 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             state.map.on('zoomend', queueViewport);
             state.map.on('resize', queueViewport);
             if (typeof ResizeObserver !== 'undefined') {
-                new ResizeObserver(() => state.map.invalidateSize({animate: false, pan: false}))
-                    .observe(element('locations-map'));
+                let width = element('locations-map').clientWidth, height = element('locations-map').clientHeight;
+                new ResizeObserver(entries => {
+                    const box = entries[0].contentRect;
+                    if (Math.round(box.width) === width && Math.round(box.height) === height) return;
+                    width = Math.round(box.width); height = Math.round(box.height);
+                    state.map.invalidateSize({animate: false, pan: false});
+                }).observe(element('locations-map'));
             }
             renderCategories();
             setStatus(state.categories.length ? 'نوع مکان را انتخاب کنید.' : 'نوع مکانی موجود نیست.');
@@ -399,11 +439,7 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
         element('location-category-search').addEventListener('input', renderCategories);
         const searchToggle = element('locations-search-toggle');
         searchToggle.addEventListener('click', () => {
-            const open = searchToggle.getAttribute('aria-expanded') !== 'true';
-            searchToggle.setAttribute('aria-expanded', String(open));
-            element('locations-sidebar').classList.toggle('is-search-open', open);
-            if (open) element('location-category-search').focus();
-            else { element('location-category-search').value = ''; renderCategories(); }
+            setSearchOpen(searchToggle.getAttribute('aria-expanded') !== 'true');
         });
         element('locations-home').addEventListener('click', () => state.map && state.map.setView([32, 53.5], 5));
         element('locations-retry').addEventListener('click', () => {
