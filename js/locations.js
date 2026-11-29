@@ -389,11 +389,28 @@ function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
             state.categories = init.categories.map(category => ({...category, icon_url: locationCategoryIcon(category)}));
             state.store = new LocationDiscovery.Store(init.live.discovery);
             state.map = new L.Map('locations-map', {key: mapConfig.key, maptype: mapConfig.maptype,
-                minZoom: 4, maxZoom: 19, zoomControl: true, preferCanvas: true,
+                minZoom: 4, maxZoom: 19, zoomControl: true,
                 zoomAnimation: !reducedMotion(), markerZoomAnimation: !reducedMotion(),
-                fadeAnimation: !compact() && !reducedMotion()}).setView([32, 53.5], 5);
+                fadeAnimation: !compact() && !reducedMotion(),
+                onMaptypeSwitched() {
+                    // The SDK can finish its initial background setup after our
+                    // overlays mount and remove those overlays in the process.
+                    // Restore them after that switch, before the next gesture.
+                    requestAnimationFrame(() => {
+                        if (!state.map || !state.renderer) return;
+                        if (!state.map.hasLayer(state.renderer)) state.renderer.addTo(state.map);
+                        queueViewport();
+                    });
+                }}).setView([32, 53.5], 5);
             state.map.attributionControl.setPrefix(false);
-            state.renderer = L.canvas({padding: .2, tolerance: 8});
+            // Keep the search boundary's renderer mounted from the initial
+            // overview. Inserting a new canvas surface at the first detailed
+            // zoom can blank the underlying mobile tile surface until another
+            // gesture repaints it. One non-interactive SVG path needs no canvas.
+            const boundaryPane = state.map.createPane('locations-search-boundary');
+            boundaryPane.style.zIndex = '350';
+            boundaryPane.style.pointerEvents = 'none';
+            state.renderer = L.svg({pane: 'locations-search-boundary', padding: .2}).addTo(state.map);
             state.summary = L.layerGroup().addTo(state.map);
             state.live = L.layerGroup().addTo(state.map);
             if (typeof LocationEditor === 'function') state.editor = LocationEditor({
