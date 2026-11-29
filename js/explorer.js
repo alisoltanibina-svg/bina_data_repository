@@ -351,17 +351,23 @@ function setExplorerSection(section) {
     button.classList.add('is-active');
     button.setAttribute('aria-expanded', 'true');
     document.getElementById(`dd-${section}-menu`).hidden = false;
-    const dashboard = document.getElementById('view-dashboard');
-    if (dashboard.classList.contains('ex-monitor-layout') && typeof button.getBoundingClientRect === 'function') {
-        const box = button.getBoundingClientRect(), desk = dashboard.getBoundingClientRect();
-        const panel = document.getElementById('explorer-selection-panel');
-        const width = Math.min(360, Math.max(0, desk.width - 24));
-        panel.style.left = `${Math.max(12, Math.min(box.left - desk.left, desk.width - width - 12))}px`;
-        panel.style.top = `${box.bottom - desk.top + 8}px`;
-    }
+    positionExplorerSelectionPanel();
     updateExplorerPanelHeading();
     document.getElementById('explorer-selection-title').focus({preventScroll: true});
     resizeExplorerViews();
+}
+
+function positionExplorerSelectionPanel() {
+    if (!explorerOpenSection) return;
+    const dashboard = document.getElementById('view-dashboard');
+    const button = document.getElementById(`dd-${explorerOpenSection}-btn`);
+    if (!dashboard.classList.contains('ex-monitor-layout') || typeof button.getBoundingClientRect !== 'function') return;
+    const box = button.getBoundingClientRect(), desk = dashboard.getBoundingClientRect();
+    const panel = document.getElementById('explorer-selection-panel');
+    // Read the responsive CSS width, so the popup stays aligned after rotation.
+    const width = panel.getBoundingClientRect().width;
+    panel.style.left = `${Math.max(12, Math.min(box.left - desk.left, desk.width - width - 12))}px`;
+    panel.style.top = `${box.bottom - desk.top + 8}px`;
 }
 
 function renderExplorerModuleOptions() {
@@ -1708,6 +1714,7 @@ function getChartOptions() {
 // Ensure charts resize smoothly across screen sizes
 const onExplorerResize = debounce(() => {
     syncExplorerGuide();
+    positionExplorerSelectionPanel();
     try { if (chartInstance && typeof chartInstance.resize === 'function') chartInstance.resize(); } catch (e) {}
     try { if (scatterProvinceChart && typeof scatterProvinceChart.resize === 'function') scatterProvinceChart.resize(); } catch (e) {}
     if (currentChartMode === 'map' && explorerLeafletMap) renderExplorerMap();
