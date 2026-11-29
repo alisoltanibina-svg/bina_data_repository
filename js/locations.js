@@ -32,38 +32,44 @@ function locationNearbyPlan(category, center, zoom, config, bounds) {
 function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
 
 function keepLocationBasemapVisible(map) {
-    const originals = new WeakMap(), pending = new Set();
-    const tileSource = layer => typeof layer.getTileUrl === 'function' && typeof layer.redraw === 'function' &&
-        (layer.options.minZoom || 0) <= 8;
-    function update(zoom, redraw) {
-        map.eachLayer(layer => {
-            if (!tileSource(layer)) return;
-            if (!originals.has(layer)) originals.set(layer, {
-                value: layer.options.maxNativeZoom,
-                own: Object.hasOwn(layer.options, 'maxNativeZoom')
-            });
-            const original = originals.get(layer);
-            // Neshan dreamy currently serves solid-color ground tiles at native
-            // zoom 8. Let Leaflet scale its correctly aligned zoom-7 tiles for
-            // that level only. This does not change the map or POI search zoom.
-            const affected = map.options.maptype === 'dreamy' && Math.round(zoom) === 8;
-            const nativeZoom = affected ? Math.min(7, original.value ?? 7) : original.value;
-            if (layer.options.maxNativeZoom === nativeZoom) return;
-            if (nativeZoom === undefined && !original.own) delete layer.options.maxNativeZoom;
-            else layer.options.maxNativeZoom = nativeZoom;
-            pending.add(layer);
-        });
-        if (!redraw) return;
-        for (const layer of pending) if (map.hasLayer(layer)) layer.redraw();
-        pending.clear();
+    const originals = new WeakMap(), layers = new Set();
+    function nativeLevel(layer, zoom) {
+        const original = originals.get(layer);
+        // Retain the aligned parent tiles across Neshan dreamy's missing native
+        // level 8, without changing the actual map or POI search zoom.
+        const affected = map.options.maptype === 'dreamy' && Math.round(zoom) === 8 &&
+            (layer.options.minZoom || 0) <= 8;
+        const nativeZoom = affected ? Math.min(7, original.value ?? 7) : original.value;
+        if (layer.options.maxNativeZoom === nativeZoom) return false;
+        if (nativeZoom === undefined && !original.own) delete layer.options.maxNativeZoom;
+        else layer.options.maxNativeZoom = nativeZoom;
+        return true;
     }
-    // Prepare the native level during animated zooms; redraw once after the
-    // final view settles. Also cover non-animated zooms and SDK layer switches.
-    map.on('zoomanim', event => update(event.zoom, false));
-    map.on('zoomend', () => update(map.getZoom(), true));
-    map.on('layeradd', event => { if (tileSource(event.layer)) update(map.getZoom(), true); });
-    map.on('unload', () => pending.clear());
-    update(map.getZoom(), true);
+    function follow(layer) {
+        if (typeof layer.getTileUrl !== 'function' || typeof layer.getEvents !== 'function' || layers.has(layer)) return;
+        if (!originals.has(layer)) originals.set(layer, {
+            value: layer.options.maxNativeZoom, own: Object.hasOwn(layer.options, 'maxNativeZoom')
+        });
+        layers.add(layer);
+        layer.options.keepBuffer = Math.max(3, layer.options.keepBuffer || 0);
+        layer.options.updateWhenZooming = false;
+        // Run native-level selection before the SDK's normal zoom handlers.
+        // Rebind the same public Layer event handlers/context; Leaflet still
+        // owns their cleanup. Its usual parent/child tile retention and fade
+        // remain intact, instead of redraw() removing every loaded tile.
+        const events = layer.getEvents();
+        for (const name of ['zoom', 'zoomanim']) if (typeof events[name] === 'function') {
+            map.off(name, events[name], layer);
+            map.on(name, events[name], layer);
+        }
+        if (nativeLevel(layer, map.getZoom())) (events.zoom || events.viewreset)?.call(layer);
+    }
+    map.on('zoom', () => { for (const layer of layers) nativeLevel(layer, map.getZoom()); });
+    map.on('zoomanim', event => { for (const layer of layers) nativeLevel(layer, event.zoom); });
+    map.on('layeradd', event => follow(event.layer));
+    map.on('layerremove', event => layers.delete(event.layer));
+    map.on('unload', () => layers.clear());
+    map.eachLayer(follow);
 }
 
 (function () {
@@ -425,9 +431,9 @@ function keepLocationBasemapVisible(map) {
             state.categories = init.categories.map(category => ({...category, icon_url: locationCategoryIcon(category)}));
             state.store = new LocationDiscovery.Store(init.live.discovery);
             state.map = new L.Map('locations-map', {key: mapConfig.key, maptype: mapConfig.maptype,
-                minZoom: 4, maxZoom: 19, zoomControl: true,
+                minZoom: 4, maxZoom: 19, zoomControl: true, zoomSnap: .25, zoomDelta: .5,
                 zoomAnimation: !reducedMotion(), markerZoomAnimation: !reducedMotion(),
-                fadeAnimation: !compact() && !reducedMotion(),
+                fadeAnimation: !reducedMotion(),
                 onMaptypeSwitched() {
                     // The SDK can finish its initial background setup after our
                     // overlays mount and remove those overlays in the process.
