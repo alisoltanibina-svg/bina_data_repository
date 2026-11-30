@@ -79,7 +79,7 @@ function keepLocationBasemapVisible(map) {
         countController: null, inflight: new Set(), nextAllowed: 0, queue: [], moving: false, viewportFrame: null,
         readyAt: 0, candidates: new Map(), failures: new Map(), deferrals: new Map(),
         region: null, viewKey: '', viewCredits: 0, visibleCount: 0, manualCount: 0, initialized: false, editor: null,
-        provinces: null, provinceRenderer: null, provinceLoad: null};
+        provinces: null, outsideIran: null, provinceRenderer: null, provinceLoad: null};
     const number = new Intl.NumberFormat('fa-IR');
     const element = id => document.getElementById(id);
     const api = path => `${window.API_BASE_URL || ''}${path}`;
@@ -105,6 +105,20 @@ function keepLocationBasemapVisible(map) {
                 return response.json();
             })
             .then(data => {
+                const rings = (data.features || []).flatMap(feature => {
+                    const geometry = feature.geometry;
+                    return geometry?.type === 'Polygon' ? geometry.coordinates
+                        : geometry?.type === 'MultiPolygon' ? geometry.coordinates.flat() : [];
+                });
+                if (rings.length) {
+                    // Match Atlas's 30% basemap over #e8f4fc, only outside Iran.
+                    // One even-odd SVG path leaves every province and island clear
+                    // without extra tiles, map instances, or per-zoom rebuilding.
+                    const world = [[-180,-85.051129],[-180,85.051129],[180,85.051129],[180,-85.051129],[-180,-85.051129]];
+                    state.outsideIran = L.geoJSON({type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [world, ...rings]}},
+                        {pane: 'locations-province-borders', renderer: state.provinceRenderer, interactive: false,
+                            stroke: false, fillColor: '#e8f4fc', fillOpacity: .7, fillRule: 'evenodd', smoothFactor: 1.5}).addTo(state.map);
+                }
                 state.provinces = L.geoJSON(data, {pane: 'locations-province-borders', renderer: state.provinceRenderer,
                     interactive: false, fill: false, color: '#737847', weight: 1.2, opacity: .75, smoothFactor: 1.5}).addTo(state.map);
             })
@@ -477,7 +491,7 @@ function keepLocationBasemapVisible(map) {
                     // Restore them after that switch, before the next gesture.
                     requestAnimationFrame(() => {
                         if (!state.map || !state.renderer) return;
-                        for (const layer of [state.provinceRenderer, state.provinces, state.renderer]) {
+                        for (const layer of [state.provinceRenderer, state.outsideIran, state.provinces, state.renderer]) {
                             if (layer && !state.map.hasLayer(layer)) layer.addTo(state.map);
                         }
                         queueViewport();
