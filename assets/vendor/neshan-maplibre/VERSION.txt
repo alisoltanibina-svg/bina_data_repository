@@ -2,4 +2,6 @@
 Official Neshan Maps Platform SDK, including MapLibre GL JS and its worker.
 Source: https://registry.npmjs.org/@neshan-maps-platform/maplibre-sdk/-/maplibre-sdk-6.16.0.tgz
 Package integrity: sha512-wgXSmyTVIJGTb2RrGJFhKkdkHo5xbFD5mO8udC9omxq/WZbcQskZNunrpQ4tMFHwIqjibhSZp6Dzm0LLEI2WRA==
-Only the UMD bundle, stylesheet and license are deployed. The bundle is unmodified.
+The UMD bundle has a narrowly scoped basemap empty-response fix; see PATCHES.txt.
+The source cache also recognizes the adapter's missing-basemap status (204).
+Provider decoding and attribution are unchanged. Full changes: PATCHES.txt.

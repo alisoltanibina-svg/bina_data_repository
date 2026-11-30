@@ -63,6 +63,85 @@ function locationCircleGeometry(region) {
     return {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [ring]}}]};
 }
 
+function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
+    const failed = new Map(), attempts = new Map();
+    let timer = null, fatal = false, retryAt = 0;
+    const tileId = event => event.coord?.canonical || event.tile?.tileID?.canonical;
+    const tileKey = tile => `${tile.z}/${tile.x}/${tile.y}`;
+    function current(tile) {
+        const source = map.getSource('composite');
+        if (!source) return false;
+        const target = Math.min(Math.floor(map.getZoom()), source.maxzoom);
+        // A missing native level may currently depend on an ancestor. Keep
+        // those retries spatially bounded, just like the renderer's fallback.
+        if (tile.z > target || tile.z < Math.max(source.minzoom || 0, target - 5)) return false;
+        const span = 2 ** tile.z, west = tile.x / span * 360 - 180, east = (tile.x + 1) / span * 360 - 180;
+        const latitude = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / span))) * 180 / Math.PI;
+        const bounds = map.getBounds(), ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
+        return east >= sw.lng && west <= ne.lng && latitude(tile.y) >= sw.lat && latitude(tile.y + 1) <= ne.lat;
+    }
+    function pause() { clearTimeout(timer); timer = null; }
+    function recovered() {
+        if (!failed.size && !fatal) { pause(); onRecovery(); }
+    }
+    function schedule() {
+        if (timer != null || fatal || isPaused()) return;
+        for (const [key, tile] of failed) if (!current(tile)) { failed.delete(key); attempts.delete(key); }
+        if (!failed.size) { recovered(); return; }
+        const pending = [...failed].filter(([key]) => (attempts.get(key) || 0) < 2);
+        if (!pending.length) { onFailure(false); return; }
+        const delay = Math.max(pending.some(([key]) => attempts.has(key)) ? 1500 : 500, retryAt - Date.now());
+        timer = setTimeout(() => {
+            timer = null;
+            if (isPaused()) return;
+            const tiles = [];
+            for (const [key, tile] of failed) {
+                if (!current(tile)) { failed.delete(key); attempts.delete(key); continue; }
+                const count = attempts.get(key) || 0;
+                if (count < 2) { attempts.set(key, count + 1); tiles.push(tile); }
+            }
+            if (tiles.length) map.refreshTiles('composite', tiles);
+            else recovered();
+        }, delay);
+    }
+    function error(event = {}) {
+        const problem = event.error || {}, status = Number(problem.status || /^Tile request failed:\s*(\d+)/.exec(problem.message || '')?.[1] || 0);
+        if (problem.name === 'AbortError') return;
+        const tile = tileId(event);
+        if (event.sourceId === 'composite' && status === 204) {
+            if (tile) { failed.delete(tileKey(tile)); attempts.delete(tileKey(tile)); }
+            map.triggerRepaint(); recovered(); return;
+        }
+        if (event.sourceId === 'composite' && tile && (!status || status === 408 || status === 429 || status >= 500)) {
+            if (status === 429) {
+                const seconds = Number(problem.retryAfter), date = Date.parse(problem.retryAfter);
+                const delay = seconds > 0 ? seconds * 1000 : Number.isFinite(date) ? Math.max(1000, date - Date.now()) : 5000;
+                retryAt = Math.max(retryAt, Date.now() + delay); pause();
+            }
+            failed.set(tileKey(tile), {z: tile.z, x: tile.x, y: tile.y});
+            schedule(); return;
+        }
+        fatal = true; pause(); onFailure(true);
+    }
+    function data(event) {
+        if (event.sourceId !== 'composite') return;
+        const tile = tileId(event);
+        if (!tile) return;
+        failed.delete(tileKey(tile)); attempts.delete(tileKey(tile));
+        const source = map.getSource('composite');
+        if (source && tile.z === Math.min(Math.floor(map.getZoom()), source.maxzoom)) {
+            for (const [key, parent] of failed) if (parent.z < tile.z) { failed.delete(key); attempts.delete(key); }
+        }
+        recovered();
+    }
+    map.on('error', error); map.on('sourcedata', data);
+    return {
+        pause, resume: schedule,
+        retry() { attempts.clear(); schedule(); },
+        dispose() { pause(); failed.clear(); attempts.clear(); map.off('error', error); map.off('sourcedata', data); }
+    };
+}
+
 (function () {
     const state = {map: null, categories: [], selected: null, summary: [], counts: null,
         detailed: false, circleKey: '', config: null, store: null, timer: null, frame: null,
@@ -70,7 +149,7 @@ function locationCircleGeometry(region) {
         countController: null, inflight: new Set(), nextAllowed: 0, queue: [], moving: false, viewportFrame: null,
         readyAt: 0, candidates: new Map(), failures: new Map(), deferrals: new Map(),
         region: null, viewKey: '', viewCredits: 0, visibleCount: 0, manualCount: 0, initialized: false, editor: null,
-        mapFailed: false, styleReady: false, resizeObserver: null};
+        mapFailed: false, mapMessage: '', basemap: null, styleReady: false, resizeObserver: null};
     let sdk;
     const number = new Intl.NumberFormat('fa-IR');
     const element = id => document.getElementById(id);
@@ -87,7 +166,10 @@ function locationCircleGeometry(region) {
         element('locations-error-text').textContent = message;
         element('locations-error').hidden = false;
     }
-    function clearError(force = false) { if (!state.mapFailed || force) element('locations-error').hidden = true; }
+    function clearError(force = false) {
+        if (state.mapMessage && !force) { showError(state.mapMessage); return; }
+        element('locations-error').hidden = true;
+    }
     function focusMap(latitude, longitude, zoom) {
         state.map.easeTo({center: [longitude, latitude], zoom, duration: reducedMotion() ? 0 : 450});
     }
@@ -119,7 +201,7 @@ function locationCircleGeometry(region) {
             west: sw.lng - width * padding, east: ne.lng + width * padding};
     }
     function protectVisiblePoints() {
-        // Leaflet bounds are identical for every point in this pass. Reading
+        // Bounds are identical for every point in this pass. Reading
         // them per record adds thousands of map projections on a loaded view.
         const bounds = viewBounds(.12), category = state.selected?.category;
         return point => point.category === category && LocationDiscovery.inside(point.place, bounds);
@@ -331,6 +413,7 @@ function locationCircleGeometry(region) {
     }
     function scheduleViewport() {
         cancelViewport(); cancelLive(); state.moving = false;
+        state.basemap?.resume();
         if (!state.map || !state.selected || document.hidden) return;
         const zoom = state.map.getZoom(), detailed = zoom >= state.config.min_zoom;
         setDetailed(detailed);
@@ -450,6 +533,7 @@ function locationCircleGeometry(region) {
                 state.countController?.abort(); ++state.categoryGeneration;
                 for (const token of state.inflight) { token.controller.abort(); state.store.abandon(token.cell); }
                 state.inflight.clear(); state.editor?.cancelPending?.();
+                state.basemap?.dispose(); state.basemap = null;
                 state.resizeObserver?.disconnect(); state.map.remove(); state.map = null;
             }
             sdk = window.maplibregl?.default || window.maplibregl;
@@ -463,7 +547,7 @@ function locationCircleGeometry(region) {
             state.config = init.live;
             state.categories = init.categories.map(category => ({...category, icon_url: locationCategoryIcon(category)}));
             state.store ||= new LocationDiscovery.Store(init.live.discovery);
-            state.detailed = false; state.circleKey = ''; state.mapFailed = false; state.styleReady = false;
+            state.detailed = false; state.circleKey = ''; state.mapFailed = false; state.mapMessage = ''; state.styleReady = false;
             state.selected = null; state.counts = null; state.region = null; state.candidates.clear(); state.viewKey = '';
             sdk.setWorkerCount(compact() ? 2 : 3);
             element('locations-map').replaceChildren();
@@ -471,15 +555,27 @@ function locationCircleGeometry(region) {
                 center: previousView ? [previousView.center.lng, previousView.center.lat] : [53.5, 32],
                 zoom: previousView?.zoom ?? overviewZoom(), minZoom: 4, maxZoom: 19,
                 maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+                // Progressively refine loaded parent geometry instead of
+                // canceling it mid-zoom. Reuse native detail at close zooms.
+                cancelPendingTileRequestsWhileZooming: false, zoomLevelsToOverscale: undefined,
+                maxTileCacheZoomLevels: 6, trackResize: false,
                 pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
                 locale: {'NavigationControl.ZoomIn': 'بزرگ‌نمایی', 'NavigationControl.ZoomOut': 'کوچک‌نمایی', 'Map.Title': 'نقشهٔ اطلاعات مکانی'},
                 logoPosition: 'bottom-left', copyRightPosition: 'bottom-right'});
             state.map.touchZoomRotate.disableRotation();
             state.map.addControl(new sdk.NavigationControl({showCompass: false}), 'top-left');
             state.map.on('style.load', () => { state.styleReady = true; state.circleKey = ''; updateCircle(); });
-            state.map.on('error', () => {
-                state.mapFailed = true;
-                showError('دریافت نقشهٔ نشان انجام نشد. اتصال و دسترسی سرویس نقشه را بررسی کنید.');
+            state.basemap = locationBasemapContinuity(state.map, {
+                isPaused: () => state.moving || document.hidden,
+                onFailure(fatal) {
+                    state.mapFailed = fatal;
+                    state.mapMessage = 'دریافت نقشهٔ نشان انجام نشد. اتصال و دسترسی سرویس نقشه را بررسی کنید.';
+                    showError(state.mapMessage);
+                },
+                onRecovery() {
+                    const message = state.mapMessage; state.mapMessage = '';
+                    if (message && element('locations-error-text').textContent === message) clearError();
+                }
             });
             if (state.editor) state.editor.setMap(state.map, state.categories);
             else if (typeof LocationEditor === 'function') state.editor = LocationEditor({
@@ -498,7 +594,7 @@ function locationCircleGeometry(region) {
                 }
 
             });
-            state.map.on('movestart', () => { state.moving = true; cancelViewport(); cancelLive(); state.editor?.cancelPending?.(); });
+            state.map.on('movestart', () => { state.moving = true; state.basemap?.pause(); cancelViewport(); cancelLive(); state.editor?.cancelPending?.(); });
             state.map.on('moveend', queueViewport);
             state.map.on('zoomend', queueViewport);
             state.map.on('resize', queueViewport);
@@ -541,6 +637,7 @@ function locationCircleGeometry(region) {
             state.viewKey = '';
             if (!state.map || !state.initialized || state.mapFailed) { state.initialized = false; initialize(); }
             else {
+                state.basemap?.retry();
                 if (state.selected && !state.counts) selectCategory(state.selected);
                 else scheduleViewport();
             }
@@ -554,10 +651,11 @@ function locationCircleGeometry(region) {
             }, () => showError('دسترسی به موقعیت فراهم نشد؛ نقشه را به محل مورد نظر ببرید.'), {timeout: 7000, maximumAge: 0});
         });
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) { cancelViewport(); cancelLive(); state.editor?.cancelPending?.(); }
+            if (document.hidden) { state.basemap?.pause(); cancelViewport(); cancelLive(); state.editor?.cancelPending?.(); }
             else { state.viewKey = ''; scheduleViewport(); }
         });
         window.addEventListener('pagehide', () => {
+            state.basemap?.pause();
             cancelViewport(); cancelLive();
             for (const token of state.inflight) { token.controller.abort(); state.store.abandon(token.cell); }
             state.inflight.clear();

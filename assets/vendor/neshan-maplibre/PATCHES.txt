@@ -1,0 +1,25 @@
+Base: official @neshan-maps-platform/maplibre-sdk 6.16.0 (integrity in VERSION.txt).
+
+Neshan's nsh:// protocol adapter returns a successful zero-byte vector tile for
+HTTP 204, HTTP 404 and empty HTTP 200 responses. A successful empty basemap tile
+replaces the loaded parent with a blank map at affected native zoom levels.
+
+For api.neshan.org/basemap/v2/ tiles only, empty HTTP responses and decoded
+zero-byte data now reject with a status-204 Error. Status 404 cannot be used:
+MapLibre's VectorTileSource normalizes 404 into a successful empty tile too.
+The source cache's missing-tile branch additionally recognizes status 204.
+This one-condition extension requests parents even on a cold start directly at
+a missing zoom, while bypassing VectorTileSource's 404-to-empty normalization.
+Keeping that tile unavailable allows the native renderer to retain or request
+its correctly positioned parent geometry. Genuine authorization and server
+errors still propagate; no persistent response cache or additional map layer is
+introduced. Abort signals, provider decoding, non-basemap protocol responses,
+All other MapLibre behavior and Neshan attribution retain the official behavior.
+
+Basemap errors also carry the numeric HTTP status and Retry-After metadata,
+allowing bounded application retries to honor provider cooldowns. Their message
+omits the credential-bearing request URL. Other protocol error behavior remains
+unchanged.
+
+When upgrading the SDK, verify the adapter's empty-basemap behavior and rerun
+the delayed/empty vector tile browser regressions before removing this patch.
