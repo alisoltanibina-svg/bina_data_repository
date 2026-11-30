@@ -78,7 +78,8 @@ function keepLocationBasemapVisible(map) {
         rendered: new Map(), countsCache: new Map(), renderGeneration: 0, categoryGeneration: 0,
         countController: null, inflight: new Set(), nextAllowed: 0, queue: [], moving: false, viewportFrame: null,
         readyAt: 0, candidates: new Map(), failures: new Map(), deferrals: new Map(),
-        region: null, viewKey: '', viewCredits: 0, visibleCount: 0, manualCount: 0, initialized: false, editor: null};
+        region: null, viewKey: '', viewCredits: 0, visibleCount: 0, manualCount: 0, initialized: false, editor: null,
+        provinces: null, provinceRenderer: null, provinceLoad: null};
     const number = new Intl.NumberFormat('fa-IR');
     const element = id => document.getElementById(id);
     const api = path => `${window.API_BASE_URL || ''}${path}`;
@@ -95,6 +96,21 @@ function keepLocationBasemapVisible(map) {
         element('locations-error').hidden = false;
     }
     function clearError() { element('locations-error').hidden = true; }
+    function loadProvinceBorders() {
+        if (state.provinces || state.provinceLoad) return;
+        const url = typeof SITE !== 'undefined' && SITE.staticFile ? SITE.staticFile('data/iran.geojson') : '../data/iran.geojson';
+        state.provinceLoad = fetch(url, {credentials: 'same-origin'})
+            .then(response => {
+                if (!response.ok) throw new Error('Province boundaries unavailable');
+                return response.json();
+            })
+            .then(data => {
+                state.provinces = L.geoJSON(data, {pane: 'locations-province-borders', renderer: state.provinceRenderer,
+                    interactive: false, fill: false, color: '#737847', weight: 1.2, opacity: .75, smoothFactor: 1.5}).addTo(state.map);
+            })
+            .catch(() => showError('دریافت مرز استان‌ها انجام نشد. دوباره تلاش کنید.'))
+            .finally(() => { state.provinceLoad = null; });
+    }
     function cancelLive() {
         clearTimeout(state.timer); state.timer = null; state.queue = [];
         ++state.renderGeneration;
@@ -461,7 +477,9 @@ function keepLocationBasemapVisible(map) {
                     // Restore them after that switch, before the next gesture.
                     requestAnimationFrame(() => {
                         if (!state.map || !state.renderer) return;
-                        if (!state.map.hasLayer(state.renderer)) state.renderer.addTo(state.map);
+                        for (const layer of [state.provinceRenderer, state.provinces, state.renderer]) {
+                            if (layer && !state.map.hasLayer(layer)) layer.addTo(state.map);
+                        }
                         queueViewport();
                     });
                 }}).setView([32, 53.5], overviewZoom());
@@ -473,6 +491,12 @@ function keepLocationBasemapVisible(map) {
             boundaryPane.style.zIndex = '350';
             boundaryPane.style.pointerEvents = 'none';
             state.renderer = L.svg({pane: 'locations-search-boundary', padding: .2}).addTo(state.map);
+            // A persistent, non-interactive outline layer stays below the search
+            // circle and place markers; neither category changes nor zooms reload it.
+            const provincePane = state.map.createPane('locations-province-borders');
+            provincePane.style.zIndex = '340';
+            provincePane.style.pointerEvents = 'none';
+            state.provinceRenderer = L.svg({pane: 'locations-province-borders', padding: .2}).addTo(state.map);
             state.summary = L.layerGroup().addTo(state.map);
             state.live = L.layerGroup().addTo(state.map);
             if (typeof LocationEditor === 'function') state.editor = LocationEditor({
@@ -507,6 +531,7 @@ function keepLocationBasemapVisible(map) {
             renderCategories();
             setStatus(state.categories.length ? 'نوع مکان را انتخاب کنید.' : 'نوع مکانی موجود نیست.');
             clearError();
+            loadProvinceBorders();
             const linkedVenue=new URLSearchParams(window.location.search||'').get('venue');
             if(linkedVenue && /^[a-f0-9-]{36}$/i.test(linkedVenue)) state.editor?.open?.(linkedVenue);
             const relocateVenue=new URLSearchParams(window.location.search||'').get('relocate');
@@ -525,8 +550,11 @@ function keepLocationBasemapVisible(map) {
             clearError();
             state.viewKey = '';
             if (!state.map) initialize();
-            else if (state.selected && !state.counts) selectCategory(state.selected);
-            else scheduleViewport();
+            else {
+                loadProvinceBorders();
+                if (state.selected && !state.counts) selectCategory(state.selected);
+                else scheduleViewport();
+            }
         });
         element('locations-geolocate').addEventListener('click', () => {
             if (!navigator.geolocation || !state.map) { showError('موقعیت‌یابی در این مرورگر در دسترس نیست.'); return; }
