@@ -41,10 +41,14 @@ function locationVectorStyle(style) {
     // as well would duplicate markers and spend bandwidth on unused tiles.
     const sources = {...style.sources};
     delete sources.points_source; delete sources.traffic;
-    const layers = style.layers.filter(layer => !layer.source || sources[layer.source]).map(layer => {
-        if (layer.id !== 'state border') return layer;
-        return {...layer, paint: {...layer.paint, 'line-color': '#737847', 'line-opacity': .85,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 4, .8, 8, 1.4, 14, 1.8], 'line-dasharray': [4, 2]}};
+    // Province features start in Neshan's level-5 tiles. Request only the
+    // Iran-bounded native tiles for overview borders; keep the basemap coarse.
+    sources['locations-province-overview'] = {...sources.composite, minzoom: 5, maxzoom: 5, bounds: [43, 24, 64, 41]};
+    const layers = style.layers.filter(layer => !layer.source || sources[layer.source]).flatMap(layer => {
+        if (layer.id !== 'state border') return [layer];
+        const border = {...layer, minzoom: 6, paint: {...layer.paint, 'line-color': '#737847', 'line-opacity': .85,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 3, .8, 8, 1.4, 14, 1.8], 'line-dasharray': [4, 2]}};
+        return [{...border, id: 'state border overview', source: 'locations-province-overview', minzoom: 3, maxzoom: 6}, border];
     });
     return {...style, projection: {type: 'mercator'}, sources, layers};
 }
@@ -67,11 +71,13 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
     const failed = new Map(), attempts = new Map();
     let timer = null, fatal = false, retryAt = 0;
     const tileId = event => event.coord?.canonical || event.tile?.tileID?.canonical;
-    const tileKey = tile => `${tile.z}/${tile.x}/${tile.y}`;
+    const isBasemap = source => source === 'composite' || source === 'locations-province-overview';
+    const tileKey = tile => `${tile.sourceId}/${tile.z}/${tile.x}/${tile.y}`;
     function current(tile) {
-        const source = map.getSource('composite');
+        if (tile.sourceId === 'locations-province-overview' && map.getZoom() >= 6) return false;
+        const source = map.getSource(tile.sourceId);
         if (!source) return false;
-        const target = Math.min(Math.floor(map.getZoom()), source.maxzoom);
+        const target = Math.min(Math.max(source.minzoom || 0, Math.floor(map.getZoom())), source.maxzoom);
         // A missing native level may currently depend on an ancestor. Keep
         // those retries spatially bounded, just like the renderer's fallback.
         if (tile.z > target || tile.z < Math.max(source.minzoom || 0, target - 5)) return false;
@@ -94,43 +100,47 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
         timer = setTimeout(() => {
             timer = null;
             if (isPaused()) return;
-            const tiles = [];
+            const batches = new Map();
             for (const [key, tile] of failed) {
                 if (!current(tile)) { failed.delete(key); attempts.delete(key); continue; }
                 const count = attempts.get(key) || 0;
-                if (count < 2) { attempts.set(key, count + 1); tiles.push(tile); }
+                if (count < 2) {
+                    attempts.set(key, count + 1);
+                    if (!batches.has(tile.sourceId)) batches.set(tile.sourceId, []);
+                    batches.get(tile.sourceId).push({z: tile.z, x: tile.x, y: tile.y});
+                }
             }
-            if (tiles.length) map.refreshTiles('composite', tiles);
+            if (batches.size) for (const [sourceId, tiles] of batches) map.refreshTiles(sourceId, tiles);
             else recovered();
         }, delay);
     }
     function error(event = {}) {
         const problem = event.error || {}, status = Number(problem.status || /^Tile request failed:\s*(\d+)/.exec(problem.message || '')?.[1] || 0);
         if (problem.name === 'AbortError') return;
-        const tile = tileId(event);
-        if (event.sourceId === 'composite' && status === 204) {
+        const canonical = tileId(event), tile = canonical && {...canonical, sourceId: event.sourceId};
+        if (isBasemap(event.sourceId) && status === 204) {
             if (tile) { failed.delete(tileKey(tile)); attempts.delete(tileKey(tile)); }
             map.triggerRepaint(); recovered(); return;
         }
-        if (event.sourceId === 'composite' && tile && (!status || status === 408 || status === 429 || status >= 500)) {
+        if (isBasemap(event.sourceId) && tile && (!status || status === 408 || status === 429 || status >= 500)) {
             if (status === 429) {
                 const seconds = Number(problem.retryAfter), date = Date.parse(problem.retryAfter);
                 const delay = seconds > 0 ? seconds * 1000 : Number.isFinite(date) ? Math.max(1000, date - Date.now()) : 5000;
                 retryAt = Math.max(retryAt, Date.now() + delay); pause();
             }
-            failed.set(tileKey(tile), {z: tile.z, x: tile.x, y: tile.y});
+            failed.set(tileKey(tile), tile);
             schedule(); return;
         }
         fatal = true; pause(); onFailure(true);
     }
     function data(event) {
-        if (event.sourceId !== 'composite') return;
-        const tile = tileId(event);
+        if (!isBasemap(event.sourceId)) return;
+        const canonical = tileId(event), tile = canonical && {...canonical, sourceId: event.sourceId};
         if (!tile) return;
         failed.delete(tileKey(tile)); attempts.delete(tileKey(tile));
-        const source = map.getSource('composite');
-        if (source && tile.z === Math.min(Math.floor(map.getZoom()), source.maxzoom)) {
-            for (const [key, parent] of failed) if (parent.z < tile.z) { failed.delete(key); attempts.delete(key); }
+        const source = map.getSource(event.sourceId);
+        if (source && tile.z === Math.min(Math.max(source.minzoom || 0, Math.floor(map.getZoom())), source.maxzoom)) {
+            for (const [key, parent] of failed) if (parent.sourceId === event.sourceId && parent.z < tile.z) { failed.delete(key); attempts.delete(key); }
         }
         recovered();
     }
@@ -155,7 +165,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
     const element = id => document.getElementById(id);
     const api = path => `${window.API_BASE_URL || ''}${path}`;
     const compact = () => !!window.matchMedia?.('(max-width: 767px)').matches;
-    const overviewZoom = () => compact() ? 4 : 5;
+    const overviewZoom = () => compact() ? 3 : 4;
     const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const now = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
     const setStatus = message => {
@@ -553,7 +563,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
             element('locations-map').replaceChildren();
             state.map = new sdk.Map({container: 'locations-map', apiKey: mapConfig.key, style: locationVectorStyle(style),
                 center: previousView ? [previousView.center.lng, previousView.center.lat] : [53.5, 32],
-                zoom: previousView?.zoom ?? overviewZoom(), minZoom: 4, maxZoom: 19,
+                zoom: previousView?.zoom ?? overviewZoom(), minZoom: 3, maxZoom: 19,
                 maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
                 // Progressively refine loaded parent geometry instead of
                 // canceling it mid-zoom. Reuse native detail at close zooms.

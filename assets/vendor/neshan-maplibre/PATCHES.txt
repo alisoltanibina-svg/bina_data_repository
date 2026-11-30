@@ -23,3 +23,11 @@ unchanged.
 
 When upgrading the SDK, verify the adapter's empty-basemap behavior and rerun
 the delayed/empty vector tile browser regressions before removing this patch.
+
+Minimum available source zoom at overview scales:
+Tile covering now clamps its requested data zoom to the source minzoom, including
+the covering/sorting reference zoom. This allows an overview-only native vector
+source (minzoom=maxzoom=5, bounded to Iran) to draw Neshan's provincial boundary
+features at map zooms 3 and 4. Layer minzoom/maxzoom still control visibility.
+The main basemap and search source retain their ordinary data zooms. No external
+boundary dataset, second map instance, or persistent provider cache is used.

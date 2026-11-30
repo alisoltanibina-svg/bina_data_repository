@@ -4,4 +4,5 @@ Source: https://registry.npmjs.org/@neshan-maps-platform/maplibre-sdk/-/maplibre
 Package integrity: sha512-wgXSmyTVIJGTb2RrGJFhKkdkHo5xbFD5mO8udC9omxq/WZbcQskZNunrpQ4tMFHwIqjibhSZp6Dzm0LLEI2WRA==
 The UMD bundle has a narrowly scoped basemap empty-response fix; see PATCHES.txt.
 The source cache also recognizes the adapter's missing-basemap status (204).
+Tile covering supports the minimum available source zoom in wider overviews.
 Provider decoding and attribution are unchanged. Full changes: PATCHES.txt.
