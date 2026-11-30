@@ -49,7 +49,8 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
     }
     async function open(id){
         const request=++profileRequest;try{await ready;const data=await api('/api/poi-explore/venues/'+encodeURIComponent(id));if(request!==profileRequest)return;
-            if(onSelectCategory)await onSelectCategory(data.values.category);map.setView([data.values.latitude,data.values.longitude],15);
+            if(onSelectCategory)await onSelectCategory(data.values.category);
+            map.easeTo({center:[data.values.longitude,data.values.latitude],zoom:15,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:450});
             if(request!==profileRequest)return;present(data.values);showDetails(data);
         }catch(error){present({name:'اطلاعات مکان'});el('locations-detail-lock').textContent=error.message;}
     }
@@ -110,5 +111,6 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
     window.addEventListener('pagehide',cancelPending);
     function relocate(id){window.location.replace(page('place-register.html')+'?venue='+encodeURIComponent(id)+'&step=3');}
     function resume(){window.location.replace(page('place-register.html')+'?step=3');}
-    return {schedule,merge,inspect,open,relocate,resume,cancelPending};
+    function setMap(next,nextCategories){cancelPending();map=next;categories=nextCategories;lastKey='';}
+    return {schedule,merge,inspect,open,relocate,resume,cancelPending,setMap};
 }

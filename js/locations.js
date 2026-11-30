@@ -31,55 +31,47 @@ function locationNearbyPlan(category, center, zoom, config, bounds) {
 
 function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
 
-function keepLocationBasemapVisible(map) {
-    const originals = new WeakMap(), layers = new Set();
-    function nativeLevel(layer, zoom) {
-        const original = originals.get(layer);
-        // Retain the aligned parent tiles across Neshan dreamy's missing native
-        // level 8, without changing the actual map or POI search zoom.
-        const affected = map.options.maptype === 'dreamy' && Math.round(zoom) === 8 &&
-            (layer.options.minZoom || 0) <= 8;
-        const nativeZoom = affected ? Math.min(7, original.value ?? 7) : original.value;
-        if (layer.options.maxNativeZoom === nativeZoom) return false;
-        if (nativeZoom === undefined && !original.own) delete layer.options.maxNativeZoom;
-        else layer.options.maxNativeZoom = nativeZoom;
-        return true;
+function locationVectorStyle(style) {
+    if (style?.version !== 8 || !style.sources?.composite || !Array.isArray(style.layers)
+        || !style.layers.some(layer => layer.id === 'state border' && layer.type === 'line')) {
+        throw new Error('سبک نقشهٔ نشان در دسترس نیست. دوباره تلاش کنید.');
     }
-    function follow(layer) {
-        if (typeof layer.getTileUrl !== 'function' || typeof layer.getEvents !== 'function' || layers.has(layer)) return;
-        if (!originals.has(layer)) originals.set(layer, {
-            value: layer.options.maxNativeZoom, own: Object.hasOwn(layer.options, 'maxNativeZoom')
-        });
-        layers.add(layer);
-        layer.options.keepBuffer = Math.max(3, layer.options.keepBuffer || 0);
-        layer.options.updateWhenZooming = false;
-        // Run native-level selection before the SDK's normal zoom handlers.
-        // Rebind the same public Layer event handlers/context; Leaflet still
-        // owns their cleanup. Its usual parent/child tile retention and fade
-        // remain intact, instead of redraw() removing every loaded tile.
-        const events = layer.getEvents();
-        for (const name of ['zoom', 'zoomanim']) if (typeof events[name] === 'function') {
-            map.off(name, events[name], layer);
-            map.on(name, events[name], layer);
-        }
-        if (nativeLevel(layer, map.getZoom())) (events.zoom || events.viewreset)?.call(layer);
+    // Reuse the provider's own administrative geometry. Nearby discoveries and
+    // local corrections supply our POIs; loading the built-in POI/traffic feeds
+    // as well would duplicate markers and spend bandwidth on unused tiles.
+    const sources = {...style.sources};
+    delete sources.points_source; delete sources.traffic;
+    const layers = style.layers.filter(layer => !layer.source || sources[layer.source]).map(layer => {
+        if (layer.id !== 'state border') return layer;
+        return {...layer, paint: {...layer.paint, 'line-color': '#737847', 'line-opacity': .85,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 4, .8, 8, 1.4, 14, 1.8], 'line-dasharray': [4, 2]}};
+    });
+    return {...style, projection: {type: 'mercator'}, sources, layers};
+}
+
+function locationCircleGeometry(region) {
+    if (!region) return {type: 'FeatureCollection', features: []};
+    const rad = Math.PI / 180, latitude = region.latitude * rad, longitude = region.longitude * rad;
+    const distance = region.radius / 6371000, ring = [];
+    for (let i = 0; i < 72; ++i) {
+        const angle = i * 2 * Math.PI / 72;
+        const lat = Math.asin(Math.sin(latitude) * Math.cos(distance) + Math.cos(latitude) * Math.sin(distance) * Math.cos(angle));
+        const lon = longitude + Math.atan2(Math.sin(angle) * Math.sin(distance) * Math.cos(latitude), Math.cos(distance) - Math.sin(latitude) * Math.sin(lat));
+        ring.push([lon / rad, lat / rad]);
     }
-    map.on('zoom', () => { for (const layer of layers) nativeLevel(layer, map.getZoom()); });
-    map.on('zoomanim', event => { for (const layer of layers) nativeLevel(layer, event.zoom); });
-    map.on('layeradd', event => follow(event.layer));
-    map.on('layerremove', event => layers.delete(event.layer));
-    map.on('unload', () => layers.clear());
-    map.eachLayer(follow);
+    ring.push(ring[0]);
+    return {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [ring]}}]};
 }
 
 (function () {
-    const state = {map: null, categories: [], selected: null, summary: null, counts: null,
-        live: null, circle: null, config: null, store: null, timer: null, frame: null,
+    const state = {map: null, categories: [], selected: null, summary: [], counts: null,
+        detailed: false, circleKey: '', config: null, store: null, timer: null, frame: null,
         rendered: new Map(), countsCache: new Map(), renderGeneration: 0, categoryGeneration: 0,
         countController: null, inflight: new Set(), nextAllowed: 0, queue: [], moving: false, viewportFrame: null,
         readyAt: 0, candidates: new Map(), failures: new Map(), deferrals: new Map(),
         region: null, viewKey: '', viewCredits: 0, visibleCount: 0, manualCount: 0, initialized: false, editor: null,
-        provinces: null, outsideIran: null, provinceRenderer: null, provinceLoad: null};
+        mapFailed: false, styleReady: false, resizeObserver: null};
+    let sdk;
     const number = new Intl.NumberFormat('fa-IR');
     const element = id => document.getElementById(id);
     const api = path => `${window.API_BASE_URL || ''}${path}`;
@@ -95,35 +87,18 @@ function keepLocationBasemapVisible(map) {
         element('locations-error-text').textContent = message;
         element('locations-error').hidden = false;
     }
-    function clearError() { element('locations-error').hidden = true; }
-    function loadProvinceBorders() {
-        if (state.provinces || state.provinceLoad) return;
-        const url = typeof SITE !== 'undefined' && SITE.staticFile ? SITE.staticFile('data/iran.geojson') : '../data/iran.geojson';
-        state.provinceLoad = fetch(url, {credentials: 'same-origin'})
-            .then(response => {
-                if (!response.ok) throw new Error('Province boundaries unavailable');
-                return response.json();
-            })
-            .then(data => {
-                const rings = (data.features || []).flatMap(feature => {
-                    const geometry = feature.geometry;
-                    return geometry?.type === 'Polygon' ? geometry.coordinates
-                        : geometry?.type === 'MultiPolygon' ? geometry.coordinates.flat() : [];
-                });
-                if (rings.length) {
-                    // Match Atlas's 30% basemap over #e8f4fc, only outside Iran.
-                    // One even-odd SVG path leaves every province and island clear
-                    // without extra tiles, map instances, or per-zoom rebuilding.
-                    const world = [[-180,-85.051129],[-180,85.051129],[180,85.051129],[180,-85.051129],[-180,-85.051129]];
-                    state.outsideIran = L.geoJSON({type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [world, ...rings]}},
-                        {pane: 'locations-province-borders', renderer: state.provinceRenderer, interactive: false,
-                            stroke: false, fillColor: '#e8f4fc', fillOpacity: .7, fillRule: 'evenodd', smoothFactor: 1.5}).addTo(state.map);
-                }
-                state.provinces = L.geoJSON(data, {pane: 'locations-province-borders', renderer: state.provinceRenderer,
-                    interactive: false, fill: false, color: '#737847', weight: 1.2, opacity: .75, smoothFactor: 1.5}).addTo(state.map);
-            })
-            .catch(() => showError('دریافت مرز استان‌ها انجام نشد. دوباره تلاش کنید.'))
-            .finally(() => { state.provinceLoad = null; });
+    function clearError(force = false) { if (!state.mapFailed || force) element('locations-error').hidden = true; }
+    function focusMap(latitude, longitude, zoom) {
+        state.map.easeTo({center: [longitude, latitude], zoom, duration: reducedMotion() ? 0 : 450});
+    }
+    function clearSummary() {
+        state.summary.forEach(marker => marker.remove()); state.summary = [];
+    }
+    function setDetailed(detailed) {
+        if (state.detailed === detailed) return;
+        state.detailed = detailed;
+        for (const marker of state.summary) detailed ? marker.remove() : marker.addTo(state.map);
+        for (const {marker} of state.rendered.values()) detailed ? marker.addTo(state.map) : marker.remove();
     }
     function cancelLive() {
         clearTimeout(state.timer); state.timer = null; state.queue = [];
@@ -134,9 +109,8 @@ function keepLocationBasemapVisible(map) {
         // its original cell instead of throwing it away on every map movement.
     }
     function clearLive() {
-        if (state.live) state.live.clearLayers();
+        for (const {marker} of state.rendered.values()) marker.remove();
         state.rendered.clear(); state.visibleCount = 0;
-        if (state.circle) { state.circle.remove(); state.circle = null; }
     }
     function viewBounds(padding = 0) {
         const bounds = state.map.getBounds(), ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
@@ -151,16 +125,19 @@ function keepLocationBasemapVisible(map) {
         return point => point.category === category && LocationDiscovery.inside(point.place, bounds);
     }
     function updateCircle() {
-        if (!state.region || state.map.getZoom() < state.config.min_zoom) {
-            if (state.circle) state.circle.remove(); state.circle = null; return;
-        }
-        if (state.circle) {
-            state.circle.setLatLng([state.region.latitude, state.region.longitude]).setRadius(state.region.radius);
-            return;
-        }
-        state.circle = L.circle([state.region.latitude, state.region.longitude], {radius: state.region.radius,
-            renderer: state.renderer, color: '#596315', weight: 1.5, dashArray: '5 5', fillOpacity: .02,
-            interactive: false}).addTo(state.map);
+        if (!state.styleReady) return;
+        const region = state.map.getZoom() >= state.config.min_zoom ? state.region : null;
+        const key = JSON.stringify(region && [region.latitude, region.longitude, region.radius]);
+        if (!state.map.getSource('locations-search-area')) {
+            if (!region) return;
+            state.map.addSource('locations-search-area', {type: 'geojson', data: locationCircleGeometry(null)});
+            state.map.addLayer({id: 'locations-search-fill', type: 'fill', source: 'locations-search-area',
+                paint: {'fill-color': '#596315', 'fill-opacity': .02}});
+            state.map.addLayer({id: 'locations-search-outline', type: 'line', source: 'locations-search-area',
+                paint: {'line-color': '#596315', 'line-width': 1.5, 'line-dasharray': [3, 3]}});
+        } else if (state.circleKey === key) return;
+        state.circleKey = key;
+        state.map.getSource('locations-search-area').setData(locationCircleGeometry(region)).catch(() => {});
     }
     function memoryStatus() {
         if (state.map && state.map.getZoom() < state.config.min_zoom) { setStatus('آمار استانی'); return; }
@@ -169,37 +146,31 @@ function keepLocationBasemapVisible(map) {
         setStatus(`${number.format(state.visibleCount + state.manualCount)} مکان${loading ? ' · در حال جستجو…' : ''}`);
     }
     function placeMarker(place,recordKey) {
-        const icon = L.icon({iconUrl: state.selected.icon_url, iconSize: [30, 30],
-            iconAnchor: [15, 15], popupAnchor: [0, -16], className: 'locations-live-icon' + (place.tag ? ' locations-manual-icon' : '')});
-        const marker = L.marker([place.latitude, place.longitude], {icon, title: place.name, keyboard: true})
-            .bindPopup(() => {
-                const label = document.createElement('div'); label.className = 'locations-live-popup';
-                label.textContent = place.name;
-                if(place.tag){const meta=document.createElement('p');const authors=place.contributors;
-                    const author=place.tag==='added'?authors?.created_by?.name:authors?.last_edited_by?.name;
-                    meta.textContent=(place.tag==='added'?'افزوده‌شده':'ویرایش‌شده')+' · '+(author||'ثبت‌کننده مشخص نیست');label.append(meta);}
-                return label;
-            });
-        marker.on('click', () => { marker.closePopup?.(); state.editor?.inspect?.(place,marker); });
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'locations-map-marker';
+        button.title = place.name; button.setAttribute('aria-label', place.name);
+        const icon = document.createElement('img'); icon.src = state.selected.icon_url; icon.alt = ''; icon.width = icon.height = 30;
+        icon.className = 'locations-live-icon' + (place.tag ? ' locations-manual-icon' : ''); button.append(icon);
+        const marker = new sdk.Marker({element: button, anchor: 'center'}).setLngLat([place.longitude, place.latitude]);
+        button.addEventListener('click', () => state.editor?.inspect?.(place,marker,recordKey));
         return marker;
     }
     function groupMarker(group) {
         if (group.items.length === 1) return placeMarker(group.items[0].place,group.items[0].key);
-        const size = compact() ? 36 : 48;
         const node = document.createElement('div'); node.className = 'locations-cluster';
         const icon = document.createElement('img'); icon.src = state.selected.icon_url; icon.alt = '';
         const count = document.createElement('strong'); count.textContent = number.format(group.items.length);
         group.countLabel = count;
         node.append(icon, count);
-        return L.marker([group.latitude, group.longitude], {icon: L.divIcon({html: node,
-            className: 'locations-cluster-marker', iconSize: [size, size], iconAnchor: [size / 2, size / 2]}),
-            title: `${count.textContent} مکان یافت‌شده`, keyboard: true})
-            .on('click', () => {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'locations-map-marker locations-cluster-marker';
+        button.title = `${count.textContent} مکان یافت‌شده`; button.setAttribute('aria-label', button.title); button.append(node);
+        const marker = new sdk.Marker({element: button, anchor: 'center'}).setLngLat([group.longitude, group.latitude]);
+        button.addEventListener('click', () => {
                 const latitudes = group.items.map(item => item.place.latitude), longitudes = group.items.map(item => item.place.longitude);
                 const south = Math.min(...latitudes), north = Math.max(...latitudes), west = Math.min(...longitudes), east = Math.max(...longitudes);
-                if (south === north && west === east) state.map.setView([south, west], Math.min(19, state.map.getZoom() + 2));
-                else state.map.fitBounds([[south, west], [north, east]], {padding: [40, 40], maxZoom: Math.min(19, state.map.getZoom() + 3)});
+                if (south === north && west === east) focusMap(south, west, Math.min(19, state.map.getZoom() + 2));
+                else state.map.fitBounds([[west, south], [east, north]], {padding: 40, maxZoom: Math.min(19, state.map.getZoom() + 3), duration: reducedMotion() ? 0 : 450});
             });
+        return marker;
     }
     function syncVisiblePoints(refreshOverlay = true) {
         if (!state.selected || !state.store || state.moving || document.hidden || state.map.getZoom() < state.config.min_zoom) return;
@@ -228,14 +199,13 @@ function keepLocationBasemapVisible(map) {
                     // members/count change, instead of flashing a replacement.
                     Object.assign(old.group, group);
                     old.group.countLabel.textContent = number.format(group.items.length);
-                    old.marker.setLatLng([group.latitude, group.longitude]);
+                    old.marker.setLngLat([group.longitude, group.latitude]);
                     const title = `${old.group.countLabel.textContent} مکان یافت‌شده`;
-                    old.marker.options.title = title;
-                    const icon = old.marker.getElement?.(); if (icon) icon.title = title;
+                    const icon = old.marker.getElement(); icon.title = title; icon.setAttribute('aria-label', title);
                     old.signature = group.signature;
                 } else {
-                    const marker = groupMarker(group).addTo(state.live);
-                    if (old) state.live.removeLayer(old.marker);
+                    const marker = groupMarker(group).addTo(state.map);
+                    if (old) old.marker.remove();
                     state.rendered.set(group.key, {marker, signature: group.signature, group});
                 }
                 ++drawn;
@@ -243,7 +213,7 @@ function keepLocationBasemapVisible(map) {
             }
             while (offset === pending.length && removed < obsolete.length && drawn < limit && now() - started < 6) {
                 const [key, entry] = obsolete[removed++];
-                state.live.removeLayer(entry.marker); state.rendered.delete(key); ++drawn;
+                entry.marker.remove(); state.rendered.delete(key); ++drawn;
             }
             if (offset < pending.length || removed < obsolete.length) state.frame = requestAnimationFrame(drawBatch);
         }
@@ -306,24 +276,27 @@ function keepLocationBasemapVisible(map) {
         root.scrollLeft = scroll;
     }
     function renderSummary(payload) {
-        state.summary.clearLayers();
+        clearSummary();
         const maximum = Math.max(1, ...payload.provinces.map(province => province.count || 0));
         for (const province of payload.provinces) {
             const scale = compact() ? .75 : 1;
             const size = Math.round(locationMarkerSize(province.count, maximum) * scale);
             const node = document.createElement('div');
-            node.className = 'locations-summary-marker' + (province.count == null ? ' is-unknown' : '');
+            node.className = 'locations-map-marker locations-summary-marker' + (province.count == null ? ' is-unknown' : '');
+            node.setAttribute('role', 'button'); node.setAttribute('tabindex', '0');
             const icon = document.createElement('img');
             icon.src = state.selected.icon_url; icon.alt = ''; icon.width = size; icon.height = size;
             const count = document.createElement('strong');
             count.textContent = province.count == null ? 'نامشخص' : number.format(province.count);
             const name = document.createElement('small'); name.textContent = province.province;
             node.append(icon, count, name);
-            L.marker([province.latitude, province.longitude], {icon: L.divIcon({html: node, className: '',
-                iconSize: [100, size + 52], iconAnchor: [50, size / 2]}),
-                title: `${province.province}؛ ${count.textContent}`})
-                .on('click', () => state.map.setView([province.latitude, province.longitude], state.config.min_zoom))
-                .addTo(state.summary);
+            node.title = `${province.province}؛ ${count.textContent}`; node.setAttribute('aria-label', node.title);
+            const focus = () => focusMap(province.latitude, province.longitude, state.config.min_zoom);
+            node.addEventListener('click', focus);
+            node.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); focus(); } });
+            const marker = new sdk.Marker({element: node, anchor: 'center', offset: [0, 26]}).setLngLat([province.longitude, province.latitude]);
+            if (!state.detailed) marker.addTo(state.map);
+            state.summary.push(marker);
         }
     }
     async function selectCategory(category, fresh = false) {
@@ -333,7 +306,7 @@ function keepLocationBasemapVisible(map) {
         if (state.countController) state.countController.abort();
         state.countController = new AbortController();
         state.selected = category; state.counts = null;
-        state.summary.clearLayers();
+        clearSummary();
         if (compact() && element('locations-search-toggle').getAttribute('aria-expanded') === 'true') setSearchOpen(false);
         else syncCategorySelection();
         element('locations-current-category').textContent = category.title;
@@ -360,15 +333,12 @@ function keepLocationBasemapVisible(map) {
         cancelViewport(); cancelLive(); state.moving = false;
         if (!state.map || !state.selected || document.hidden) return;
         const zoom = state.map.getZoom(), detailed = zoom >= state.config.min_zoom;
+        setDetailed(detailed);
         if (!detailed) {
             state.region = null; state.candidates.clear();
             if (state.editor) state.editor.schedule(state.selected);
-            if (state.map.hasLayer(state.live)) state.map.removeLayer(state.live);
-            if (!state.map.hasLayer(state.summary)) state.summary.addTo(state.map);
             updateCircle(); setStatus('آمار استانی'); return;
         }
-        if (state.map.hasLayer(state.summary)) state.map.removeLayer(state.summary);
-        if (!state.map.hasLayer(state.live)) state.live.addTo(state.map);
         state.region = locationNearbyPlan(state.selected.category, state.map.getCenter(), zoom, state.config, state.map.getBounds());
         syncVisiblePoints(); updateCircle();
         if (!state.region) { setStatus('محدودهٔ ایران را انتخاب کنید.'); return; }
@@ -472,48 +442,47 @@ function keepLocationBasemapVisible(map) {
     async function initialize() {
         if (state.initialized) return;
         state.initialized = true;
+        const previousView = state.map && {center: state.map.getCenter(), zoom: state.map.getZoom()};
+        const previousCategory = state.selected?.category;
         try {
-            const [configResponse, initResponse] = await Promise.all([
-                fetch(api('/api/maps/config'), {credentials: 'include', cache: 'no-store'}),
-                fetch(api('/api/poi-explore/init'), {credentials: 'include', cache: 'no-store'})]);
-            const [mapConfig, init] = await Promise.all([readResponse(configResponse), readResponse(initResponse)]);
-            if (typeof L === 'undefined') throw new Error('بارگذاری نقشهٔ نشان انجام نشد.');
+            if (state.map) {
+                cancelViewport(); cancelLive(); clearLive(); clearSummary();
+                state.countController?.abort(); ++state.categoryGeneration;
+                for (const token of state.inflight) { token.controller.abort(); state.store.abandon(token.cell); }
+                state.inflight.clear(); state.editor?.cancelPending?.();
+                state.resizeObserver?.disconnect(); state.map.remove(); state.map = null;
+            }
+            sdk = window.maplibregl?.default || window.maplibregl;
+            if (!sdk || typeof window.DecompressionStream !== 'function') throw new Error('نمایش نقشهٔ برداری در این مرورگر پشتیبانی نمی‌شود. مرورگر را به‌روز کنید.');
+            const [configResponse, initResponse, styleResponse] = await Promise.all([
+                fetch(api('/api/maps/config?engine=vector'), {credentials: 'include', cache: 'no-store'}),
+                fetch(api('/api/poi-explore/init'), {credentials: 'include', cache: 'no-store'}),
+                fetch('https://static.neshan.org/sdk/maplibre/styles/light.json', {credentials: 'omit', signal: AbortSignal.timeout(15000)})]);
+            if (!styleResponse.ok) throw new Error('بارگذاری نقشهٔ نشان انجام نشد. دوباره تلاش کنید.');
+            const [mapConfig, init, style] = await Promise.all([readResponse(configResponse), readResponse(initResponse), styleResponse.json()]);
             state.config = init.live;
             state.categories = init.categories.map(category => ({...category, icon_url: locationCategoryIcon(category)}));
-            state.store = new LocationDiscovery.Store(init.live.discovery);
-            state.map = new L.Map('locations-map', {key: mapConfig.key, maptype: mapConfig.maptype,
-                minZoom: 4, maxZoom: 19, zoomControl: true, zoomSnap: .25, zoomDelta: .5,
-                zoomAnimation: !reducedMotion(), markerZoomAnimation: !reducedMotion(),
-                fadeAnimation: !reducedMotion(),
-                onMaptypeSwitched() {
-                    // The SDK can finish its initial background setup after our
-                    // overlays mount and remove those overlays in the process.
-                    // Restore them after that switch, before the next gesture.
-                    requestAnimationFrame(() => {
-                        if (!state.map || !state.renderer) return;
-                        for (const layer of [state.provinceRenderer, state.outsideIran, state.provinces, state.renderer]) {
-                            if (layer && !state.map.hasLayer(layer)) layer.addTo(state.map);
-                        }
-                        queueViewport();
-                    });
-                }}).setView([32, 53.5], overviewZoom());
-            state.map.attributionControl.setPrefix(false);
-            keepLocationBasemapVisible(state.map);
-            // One non-interactive SVG path is sufficient for the boundary.
-            // Keep its renderer mounted independently of marker layer switches.
-            const boundaryPane = state.map.createPane('locations-search-boundary');
-            boundaryPane.style.zIndex = '350';
-            boundaryPane.style.pointerEvents = 'none';
-            state.renderer = L.svg({pane: 'locations-search-boundary', padding: .2}).addTo(state.map);
-            // A persistent, non-interactive outline layer stays below the search
-            // circle and place markers; neither category changes nor zooms reload it.
-            const provincePane = state.map.createPane('locations-province-borders');
-            provincePane.style.zIndex = '340';
-            provincePane.style.pointerEvents = 'none';
-            state.provinceRenderer = L.svg({pane: 'locations-province-borders', padding: .2}).addTo(state.map);
-            state.summary = L.layerGroup().addTo(state.map);
-            state.live = L.layerGroup().addTo(state.map);
-            if (typeof LocationEditor === 'function') state.editor = LocationEditor({
+            state.store ||= new LocationDiscovery.Store(init.live.discovery);
+            state.detailed = false; state.circleKey = ''; state.mapFailed = false; state.styleReady = false;
+            state.selected = null; state.counts = null; state.region = null; state.candidates.clear(); state.viewKey = '';
+            sdk.setWorkerCount(compact() ? 2 : 3);
+            element('locations-map').replaceChildren();
+            state.map = new sdk.Map({container: 'locations-map', apiKey: mapConfig.key, style: locationVectorStyle(style),
+                center: previousView ? [previousView.center.lng, previousView.center.lat] : [53.5, 32],
+                zoom: previousView?.zoom ?? overviewZoom(), minZoom: 4, maxZoom: 19,
+                maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+                pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                locale: {'NavigationControl.ZoomIn': 'بزرگ‌نمایی', 'NavigationControl.ZoomOut': 'کوچک‌نمایی', 'Map.Title': 'نقشهٔ اطلاعات مکانی'},
+                logoPosition: 'bottom-left', copyRightPosition: 'bottom-right'});
+            state.map.touchZoomRotate.disableRotation();
+            state.map.addControl(new sdk.NavigationControl({showCompass: false}), 'top-left');
+            state.map.on('style.load', () => { state.styleReady = true; state.circleKey = ''; updateCircle(); });
+            state.map.on('error', () => {
+                state.mapFailed = true;
+                showError('دریافت نقشهٔ نشان انجام نشد. اتصال و دسترسی سرویس نقشه را بررسی کنید.');
+            });
+            if (state.editor) state.editor.setMap(state.map, state.categories);
+            else if (typeof LocationEditor === 'function') state.editor = LocationEditor({
                 map: state.map, categories: state.categories, canEdit: init.permissions?.can_edit === true,
                 getScene() {
                     const bounds = viewBounds(.08);
@@ -535,23 +504,30 @@ function keepLocationBasemapVisible(map) {
             state.map.on('resize', queueViewport);
             if (typeof ResizeObserver !== 'undefined') {
                 let width = element('locations-map').clientWidth, height = element('locations-map').clientHeight;
-                new ResizeObserver(entries => {
+                state.resizeObserver = new ResizeObserver(entries => {
                     const box = entries[0].contentRect;
                     if (Math.round(box.width) === width && Math.round(box.height) === height) return;
                     width = Math.round(box.width); height = Math.round(box.height);
-                    state.map.invalidateSize({animate: false, pan: false});
-                }).observe(element('locations-map'));
+                    state.map.resize();
+                });
+                state.resizeObserver.observe(element('locations-map'));
             }
             renderCategories();
             setStatus(state.categories.length ? 'نوع مکان را انتخاب کنید.' : 'نوع مکانی موجود نیست.');
             clearError();
-            loadProvinceBorders();
+            const category = state.categories.find(item => item.category === previousCategory);
+            if (category) selectCategory(category);
             const linkedVenue=new URLSearchParams(window.location.search||'').get('venue');
             if(linkedVenue && /^[a-f0-9-]{36}$/i.test(linkedVenue)) state.editor?.open?.(linkedVenue);
             const relocateVenue=new URLSearchParams(window.location.search||'').get('relocate');
             if(relocateVenue && /^[a-f0-9-]{36}$/i.test(relocateVenue)) state.editor?.relocate?.(relocateVenue);
             else if(new URLSearchParams(window.location.search||'').get('resume')==='registration') state.editor?.resume?.();
-        } catch (error) { state.initialized = false; showError(error.message); setStatus('راه‌اندازی اطلاعات مکانی انجام نشد.'); }
+        } catch (error) {
+            state.initialized = false;
+            showError(sdk?.GPUInitializationError && error instanceof sdk.GPUInitializationError
+                ? 'نمایش نقشهٔ برداری در این دستگاه پشتیبانی نمی‌شود. مرورگر را به‌روز کنید.' : error.message);
+            setStatus('راه‌اندازی اطلاعات مکانی انجام نشد.');
+        }
     }
     function start() {
         element('location-category-search').addEventListener('input', renderCategories);
@@ -559,13 +535,12 @@ function keepLocationBasemapVisible(map) {
         searchToggle.addEventListener('click', () => {
             setSearchOpen(searchToggle.getAttribute('aria-expanded') !== 'true');
         });
-        element('locations-home').addEventListener('click', () => state.map && state.map.setView([32, 53.5], overviewZoom()));
+        element('locations-home').addEventListener('click', () => state.map && focusMap(32, 53.5, overviewZoom()));
         element('locations-retry').addEventListener('click', () => {
-            clearError();
+            clearError(true);
             state.viewKey = '';
-            if (!state.map) initialize();
+            if (!state.map || !state.initialized || state.mapFailed) { state.initialized = false; initialize(); }
             else {
-                loadProvinceBorders();
                 if (state.selected && !state.counts) selectCategory(state.selected);
                 else scheduleViewport();
             }
@@ -575,7 +550,7 @@ function keepLocationBasemapVisible(map) {
             navigator.geolocation.getCurrentPosition(position => {
                 const {latitude, longitude} = position.coords;
                 if (latitude < 24 || latitude > 41 || longitude < 43 || longitude > 64) { showError('موقعیت شما خارج از محدودهٔ ایران است.'); return; }
-                state.map.setView([latitude, longitude], 15);
+                focusMap(latitude, longitude, 15);
             }, () => showError('دسترسی به موقعیت فراهم نشد؛ نقشه را به محل مورد نظر ببرید.'), {timeout: 7000, maximumAge: 0});
         });
         document.addEventListener('visibilitychange', () => {
@@ -587,7 +562,7 @@ function keepLocationBasemapVisible(map) {
             for (const token of state.inflight) { token.controller.abort(); state.store.abandon(token.cell); }
             state.inflight.clear();
         });
-        window.addEventListener('pageshow', () => { if (state.map) { state.viewKey = ''; scheduleViewport(); } });
+        window.addEventListener('pageshow', () => { if (state.map) { state.map.resize(); state.viewKey = ''; scheduleViewport(); } });
         if (typeof window.binaWhenAuthReady === 'function') window.binaWhenAuthReady(ok => { if (ok) initialize(); });
         else initialize();
     }

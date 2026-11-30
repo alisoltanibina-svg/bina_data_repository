@@ -1,0 +1,5 @@
+@neshan-maps-platform/maplibre-sdk 6.16.0
+Official Neshan Maps Platform SDK, including MapLibre GL JS and its worker.
+Source: https://registry.npmjs.org/@neshan-maps-platform/maplibre-sdk/-/maplibre-sdk-6.16.0.tgz
+Package integrity: sha512-wgXSmyTVIJGTb2RrGJFhKkdkHo5xbFD5mO8udC9omxq/WZbcQskZNunrpQ4tMFHwIqjibhSZp6Dzm0LLEI2WRA==
+Only the UMD bundle, stylesheet and license are deployed. The bundle is unmodified.

@@ -20,6 +20,7 @@ import time
 from contextlib import asynccontextmanager, suppress
 
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -475,9 +476,12 @@ def _compute_atlas() -> dict:
 
 
 @app.get("/api/maps/config")
-def get_map_config():
+def get_map_config(engine: Literal["leaflet", "vector"] = "leaflet"):
     """Browser-visible Neshan web key; restrict its allowed domains in Neshan."""
-    key = get_settings().neshan_map_api_key.get_secret_value().strip()
+    settings = get_settings()
+    key = settings.neshan_map_api_key.get_secret_value().strip()
+    if engine == "vector":
+        key = settings.neshan_vector_map_api_key.get_secret_value().strip() or key
     headers = {"Cache-Control": "no-store"}
     if not key:
         return JSONResponse(
