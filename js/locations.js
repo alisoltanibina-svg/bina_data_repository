@@ -50,6 +50,13 @@ function locationVectorStyle(style) {
             'line-width': ['interpolate', ['linear'], ['zoom'], 3, .8, 8, 1.4, 14, 1.8], 'line-dasharray': [4, 2]}};
         return [{...border, id: 'state border overview', source: 'locations-province-overview', minzoom: 3, maxzoom: 6}, border];
     });
+    // Fade the surrounding map, including labels, with one GPU-rendered fill.
+    // The national outline has no internal province edges; native Neshan
+    // borders remain the only border layer. DOM markers and controls stay clear.
+    sources['locations-country-context'] = {type: 'geojson',
+        data: typeof SITE !== 'undefined' ? SITE.staticFile('data/iran-context.geojson') : '../data/iran-context.geojson'};
+    layers.push({id: 'locations-country-context', type: 'fill', source: 'locations-country-context',
+        paint: {'fill-color': '#e8f4fc', 'fill-opacity': .7}});
     return {...style, projection: {type: 'mercator'}, sources, layers};
 }
 

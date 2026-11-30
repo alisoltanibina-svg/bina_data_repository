@@ -21,7 +21,7 @@ else:
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TOP_LEVEL_FILES = ("index.html", "maintenance.html", "webmanifest.json")
 PUBLIC_DIRS = ("html", "css", "js", "assets")
-PUBLIC_DATA_FILES = ("data/iran.geojson",)
+PUBLIC_DATA_FILES = ("data/iran.geojson", "data/iran-context.geojson")
 DEVELOPMENT_DIRS = {"tests", "__tests__", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
 DEVELOPMENT_SUFFIXES = (".test.js", ".spec.js", ".test.cjs", ".spec.cjs", ".pyc", ".pyo", ".log", ".tmp")
 VERSIONABLE_SUFFIXES = {
