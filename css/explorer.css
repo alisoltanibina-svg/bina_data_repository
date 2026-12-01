@@ -1294,6 +1294,7 @@ body.explorer-body {
 #view-dashboard.ex-monitor-layout.has-selection-panel {
     padding: 0 14px 0 0;
     gap: 14px;
+    overflow-y: auto;
 }
 .ex-monitor-layout .ex-nav-rail {
     position: relative; inset: auto; width: 100%; min-height: 58px;
@@ -1331,7 +1332,7 @@ body.explorer-body {
 #view-dashboard.ex-monitor-layout .ex-dash-body {
     display: grid; direction: ltr;
     grid-template-columns: clamp(200px, 18vw, 276px) minmax(0, 1fr) clamp(260px, 22vw, 340px);
-    grid-template-areas: 'filters chart metadata'; gap: 14px; min-height: 0;
+    grid-template-areas: 'filters chart metadata'; gap: 14px; min-height: min-content;
 }
 .ex-monitor-layout .ex-dash-body > * { direction: rtl; min-width: 0; }
 .ex-monitor-layout .ex-filter-sidebar,
@@ -1339,9 +1340,24 @@ body.explorer-body {
     min-height: 0; height: 100%; background: white; border-radius: 20px;
     box-shadow: var(--ex-panel-shadow);
 }
-.ex-monitor-layout .ex-filter-sidebar { grid-area: filters; display: flex; flex-direction: column; padding: 18px 12px; }
-.ex-monitor-layout .ex-filter-sidebar > h2 { flex: 0 0 auto; margin: 0 4px 16px; font-size: 1.1rem; color: var(--ex-olive); }
-.ex-monitor-layout #dd-filter-menu { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ex-monitor-layout .ex-filter-sidebar { grid-area: filters; display: flex; flex-direction: column; height: auto; padding: 14px 10px; }
+.ex-monitor-layout .ex-filter-sidebar > h2 { flex: 0 0 auto; margin: 0 4px 8px; font-size: 1rem; color: var(--ex-olive); }
+.ex-monitor-layout #dd-filter-menu { flex: 0 0 auto; min-height: auto; overflow: visible; }
+.ex-monitor-layout #dimension-filters { padding: 0 2px; }
+.ex-monitor-layout #dimension-filters fieldset {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px;
+    align-content: start; min-width: 0; padding: 8px 0;
+}
+.ex-monitor-layout #dimension-filters legend { font-size: .8rem; }
+.ex-monitor-layout #dimension-filters .ex-filter-actions { grid-column: 1 / -1; gap: 4px; margin: 4px 0 6px; }
+.ex-monitor-layout #dimension-filters .ex-filter-actions button { padding: 4px 6px; font-size: .75rem; line-height: 1.5; }
+.ex-monitor-layout #dimension-filters label {
+    min-width: 0; min-height: 26px; gap: 5px; padding: 3px 0;
+    font-size: .75rem; line-height: 1.4; overflow-wrap: anywhere;
+}
+.ex-monitor-layout #dimension-filters input { width: 15px; height: 15px; }
+.ex-monitor-layout #dimension-filters .ex-filter-color-key { gap: 2px; max-width: 18px; }
+.ex-monitor-layout #dimension-filters .ex-filter-color-key i { width: 5px; height: 5px; }
 .ex-monitor-layout .ex-metadata-sidebar { grid-area: metadata; overflow-y: auto; overscroll-behavior: contain; }
 .ex-monitor-layout .ex-metadata { overflow: visible; }
 .ex-monitor-layout .ex-metadata-facts { grid-template-columns: 1fr; }
@@ -1399,10 +1415,10 @@ body.explorer-body {
     }
     #view-dashboard.ex-monitor-layout .ex-chart-room { height: max(460px, 60dvh); }
     .ex-monitor-layout .ex-filter-sidebar, .ex-monitor-layout .ex-metadata-sidebar { height: auto; max-height: 520px; }
-    .ex-monitor-layout #dd-filter-menu { max-height: 440px; }
+    .ex-monitor-layout .ex-filter-sidebar { max-height: none; }
 }
 /* The mobile desk follows the reading order: selectors, filters, chart, metadata.
-   Only long option lists and tables scroll inside their cards; the desk itself
+   Only selector menus and tables scroll inside their cards; the desk itself
    belongs to the document so charts and map controls cannot be clipped. */
 @media (max-width: 767px) {
     body.explorer-body {
@@ -1460,8 +1476,8 @@ body.explorer-body {
     .ex-monitor-layout .ex-filter-sidebar { padding: 14px 12px; }
     .ex-monitor-layout .ex-filter-sidebar > h2 { margin-bottom: 8px; font-size: 1rem; }
     .ex-monitor-layout #dd-filter-menu {
-        flex: 0 1 auto; min-height: 0; max-height: clamp(240px, 42svh, 360px); overflow-y: auto;
-        background: transparent; scrollbar-width: thin;
+        flex: 0 0 auto; min-height: auto; max-height: none; overflow: visible;
+        background: transparent;
     }
     .ex-monitor-layout #dimension-filters { padding: 0 4px; }
     .ex-monitor-layout #dimension-filters fieldset { padding: 8px 0; min-width: 0; }
@@ -1471,8 +1487,8 @@ body.explorer-body {
         flex: 1; min-height: 40px; padding: 6px; border: 0; border-radius: 999px;
         background: var(--ex-paper); font-size: .875rem; font-weight: 700;
     }
-    .ex-monitor-layout #dimension-filters label { min-height: 42px; padding-block: 8px; font-size: .95rem; }
-    .ex-monitor-layout #dimension-filters input { width: 19px; height: 19px; }
+    .ex-monitor-layout #dimension-filters label { min-height: 36px; padding-block: 5px; font-size: .85rem; }
+    .ex-monitor-layout #dimension-filters input { width: 18px; height: 18px; }
     #view-dashboard.ex-monitor-layout .ex-chart-room {
         height: auto; min-height: 0; padding: 16px 12px 60px; border-radius: 22px;
         --ex-mobile-view-height: clamp(500px, 132vw, 680px);

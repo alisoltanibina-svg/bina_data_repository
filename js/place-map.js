@@ -42,8 +42,11 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
         try{await ready;
             const data=place.localId?await api('/api/poi-explore/venues/'+encodeURIComponent(place.localId)):
                 await api('/api/poi-explore/venue-match',{method:'POST',body:JSON.stringify({category:place.category||selected?.category,
-                    name:place.name,latitude:place.latitude,longitude:place.longitude})});
-            if(request===profileRequest)showDetails(data);
+                    name:place.name,latitude:place.latitude,longitude:place.longitude})}).catch(error=>{
+                    // A live place may not have a database record yet.
+                    if(error.status===404)return null;throw error;
+                });
+            if(request===profileRequest&&data)showDetails(data);
         }catch(error){if(request===profileRequest)el('locations-detail-lock').textContent=error.message;}
         finally{if(request===profileRequest)el('locations-detail-loading').hidden=true;}
     }

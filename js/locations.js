@@ -56,7 +56,7 @@ function locationVectorStyle(style) {
     sources['locations-country-context'] = {type: 'geojson',
         data: typeof SITE !== 'undefined' ? SITE.staticFile('data/iran-context.geojson') : '../data/iran-context.geojson'};
     layers.push({id: 'locations-country-context', type: 'fill', source: 'locations-country-context',
-        paint: {'fill-color': '#e8f4fc', 'fill-opacity': .7}});
+        paint: {'fill-color': '#e8f4fc', 'fill-opacity': .4}});
     return {...style, projection: {type: 'mercator'}, sources, layers};
 }
 

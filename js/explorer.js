@@ -367,7 +367,7 @@ function positionExplorerSelectionPanel() {
     // Read the responsive CSS width, so the popup stays aligned after rotation.
     const width = panel.getBoundingClientRect().width;
     panel.style.left = `${Math.max(12, Math.min(box.left - desk.left, desk.width - width - 12))}px`;
-    panel.style.top = `${box.bottom - desk.top + 8}px`;
+    panel.style.top = `${box.bottom - desk.top + dashboard.scrollTop + 8}px`;
 }
 
 function renderExplorerModuleOptions() {
@@ -796,7 +796,7 @@ function renderDimensionFilters() {
             actions.append(button);
         });
         group.append(actions);
-        filter.values.forEach(value => {
+        [...filter.values].sort((a, b) => explorerLabelCollator.compare(a.label, b.label)).forEach(value => {
             const label = document.createElement('label');
             const input = document.createElement('input');
             input.type = 'checkbox';
