@@ -3,10 +3,10 @@
 body.locations-body { margin: 0; height: 100dvh; overflow: hidden; background: var(--location-paper); color: var(--location-olive); font-family: 'PeydaFaNumWeb', Tahoma, sans-serif; }
 .locations-workspace { display: flex; gap: 14px; height: calc(100dvh - 110px); margin: 96px 14px 14px; min-height: 0; }
 .locations-sidebar { width: 330px; flex-shrink: 0; padding: 22px 18px; background: white; border-radius: 24px; display: flex; flex-direction: column; min-height: 0; box-shadow: 0 3px 7px #2c2f1920; }
-.locations-back { display:inline-flex; align-items:center; gap:6px; width:fit-content; color: var(--location-gold); font-size: .9rem; text-decoration: none; }
+.locations-back { gap:6px; width:fit-content; }
 .locations-back svg { flex:none; }
 .locations-back-compact { display:none; }
-.locations-back:hover { color: var(--location-olive); }
+.locations-back:hover { color:#fff; filter:brightness(.96); }
 .locations-eyebrow { color: var(--location-gold); margin: 24px 0 4px; font-size: .875rem; }
 .locations-sidebar h1 { font-size: 1.6rem; margin: 0; }
 .locations-manual-icon { border: 2px solid #aa965f; }
@@ -106,18 +106,17 @@ button.locations-map-marker { display:grid; place-items:center; min-width:32px; 
     .locations-sidebar {
         position:relative; z-index:600;
         display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px;
-        grid-template-rows:28px 24px 0 44px;
+        grid-template-rows:40px 24px 0 44px;
         width:100%; padding:10px 12px; flex-shrink:0; max-height:none;
         border-radius:0; border-bottom:1px solid #e9e5d9; box-shadow:none;
     }
     .locations-eyebrow, .locations-intro, .locations-search-label { display: none; }
     .locations-sidebar h1 { grid-column:1; grid-row:2; font-size:1rem; line-height:24px; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .locations-back {
-        position:relative; grid-column:1; grid-row:1; min-height:28px; padding:4px 10px;
-        border:1px solid #ded8c7; border-radius:999px; background:var(--location-paper);
-        color:var(--location-olive); font-size:.75rem; line-height:18px;
+        position:relative; grid-column:1; grid-row:1; min-height:40px; padding:7px 12px;
+        font-size:.75rem; white-space:nowrap;
     }
-    .locations-back::after { content:''; position:absolute; inset:-8px 0; }
+    .locations-back::after { content:''; position:absolute; inset:-2px 0; }
     .locations-back-full { display:none; }
     .locations-back-compact { display:inline; }
     .locations-sidebar-actions { grid-column:2; grid-row:1 / 3; display:flex; align-items:center; gap:6px; border:0; padding:0; margin:0; }
