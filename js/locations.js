@@ -31,7 +31,11 @@ function locationNearbyPlan(category, center, zoom, config, bounds) {
 
 function locationDistance(a, b) { return LocationDiscovery.distance(a, b); }
 
-function locationVectorStyle(style) {
+function locationCountryContextUrl() {
+    return typeof SITE !== 'undefined' ? SITE.staticFile('data/iran-context.geojson') : '../data/iran-context.geojson';
+}
+
+function locationVectorStyle(style, countryContext) {
     if (style?.version !== 8 || !style.sources?.composite || !Array.isArray(style.layers)
         || !style.layers.some(layer => layer.id === 'state border' && layer.type === 'line')) {
         throw new Error('سبک نقشهٔ نشان در دسترس نیست. دوباره تلاش کنید.');
@@ -44,20 +48,76 @@ function locationVectorStyle(style) {
     // Province features start in Neshan's level-5 tiles. Request only the
     // Iran-bounded native tiles for overview borders; keep the basemap coarse.
     sources['locations-province-overview'] = {...sources.composite, minzoom: 5, maxzoom: 5, bounds: [43, 24, 64, 41]};
+    sources['locations-province-borders'] = {type: 'geojson', data: {type: 'FeatureCollection', features: []}, tolerance: 0, maxzoom: 14};
     const layers = style.layers.filter(layer => !layer.source || sources[layer.source]).flatMap(layer => {
         if (layer.id !== 'state border') return [layer];
-        const border = {...layer, minzoom: 6, paint: {...layer.paint, 'line-color': '#737847', 'line-opacity': .85,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 3, .8, 8, 1.4, 14, 1.8], 'line-dasharray': [4, 2]}};
-        return [{...border, id: 'state border overview', source: 'locations-province-overview', minzoom: 3, maxzoom: 6}, border];
+        const paint = {...layer.paint, 'line-color': '#737847', 'line-opacity': .85,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 3, .8, 8, 1.4, 14, 1.8], 'line-dasharray': [4, 2]};
+        const border = {id: 'state border', type: 'line', source: 'locations-province-borders', minzoom: 6, paint};
+        // Keep native admin data loaded, but draw only its country-clipped lines.
+        return [{...layer, id: 'locations-province-data-overview', source: 'locations-province-overview', minzoom: 3, maxzoom: 6,
+            paint: {...layer.paint, 'line-opacity': 0}},
+            {...layer, id: 'locations-province-data', minzoom: 6, paint: {...layer.paint, 'line-opacity': 0}},
+            {...border, id: 'state border overview', minzoom: 3, maxzoom: 6}, border];
     });
     // Fade the surrounding map, including labels, with one GPU-rendered fill.
     // The national outline has no internal province edges; native Neshan
     // borders remain the only border layer. DOM markers and controls stay clear.
     sources['locations-country-context'] = {type: 'geojson',
-        data: typeof SITE !== 'undefined' ? SITE.staticFile('data/iran-context.geojson') : '../data/iran-context.geojson'};
+        data: countryContext};
     layers.push({id: 'locations-country-context', type: 'fill', source: 'locations-country-context',
         paint: {'fill-color': '#e8f4fc', 'fill-opacity': .4}});
     return {...style, projection: {type: 'mercator'}, sources, layers};
+}
+
+function locationProvinceBorders(map, countryContext) {
+    const url = typeof SITE !== 'undefined' ? SITE.staticFile('js/location-province-borders.worker.js') : '../js/location-province-borders.worker.js';
+    const worker = new Worker(url), events = [];
+    let frame = null, generation = 0, request = 0, busy = false, pending = false, disposed = false, applied = '';
+    const paused = () => disposed || document.hidden || map.isMoving();
+    const listen = (name, handler) => { map.on(name, handler); events.push([name, handler]); };
+    worker.postMessage({rings: countryContext.geometry.coordinates.slice(1)});
+    function schedule() {
+        ++generation;
+        if (paused()) return;
+        if (frame == null) frame = requestAnimationFrame(refresh);
+    }
+    function refresh() {
+        frame = null;
+        if (paused()) return;
+        if (busy) { pending = true; return; }
+        const source = map.getZoom() < 6 ? 'locations-province-overview' : 'composite';
+        if (!map.getSource(source) || !map.isSourceLoaded(source)) return;
+        const geometries = map.querySourceFeatures(source, {sourceLayer: 'admin', filter: ['==', ['get', 'admin_level'], 4]})
+            .map(feature => feature.geometry);
+        const signature = JSON.stringify(geometries);
+        if (signature === applied) return;
+        const version = generation, id = ++request;
+        busy = true; pending = false;
+        worker.onmessage = ({data}) => {
+            if (disposed || data.id !== id) return;
+            busy = false;
+            if (version === generation && !paused()) {
+                applied = signature;
+                map.getSource('locations-province-borders')?.setData(data.collection).catch(() => {});
+            }
+            if (pending || version !== generation) schedule();
+        };
+        worker.postMessage({id, geometries});
+    }
+    worker.onerror = () => {
+        if (!disposed) map.fire('error', {error: new Error('Province border rendering failed')});
+    };
+    listen('sourcedata', event => {
+        if (event.sourceDataType === 'content' && ['composite', 'locations-province-overview'].includes(event.sourceId)) schedule();
+    });
+    listen('movestart', () => { ++generation; });
+    listen('moveend', schedule);
+    listen('idle', schedule);
+    return {dispose() {
+        disposed = true; if (frame != null) cancelAnimationFrame(frame);
+        worker.terminate(); events.forEach(([name, handler]) => map.off(name, handler));
+    }};
 }
 
 function locationCircleGeometry(region) {
@@ -166,7 +226,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
         countController: null, inflight: new Set(), nextAllowed: 0, queue: [], moving: false, viewportFrame: null,
         readyAt: 0, candidates: new Map(), failures: new Map(), deferrals: new Map(),
         region: null, viewKey: '', viewCredits: 0, visibleCount: 0, manualCount: 0, initialized: false, editor: null,
-        mapFailed: false, mapMessage: '', basemap: null, styleReady: false, resizeObserver: null};
+        mapFailed: false, mapMessage: '', basemap: null, provinceBorders: null, styleReady: false, resizeObserver: null};
     let sdk;
     const number = new Intl.NumberFormat('fa-IR');
     const element = id => document.getElementById(id);
@@ -555,16 +615,20 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
                 for (const token of state.inflight) { token.controller.abort(); state.store.abandon(token.cell); }
                 state.inflight.clear(); state.editor?.cancelPending?.();
                 state.basemap?.dispose(); state.basemap = null;
+                state.provinceBorders?.dispose(); state.provinceBorders = null;
                 state.resizeObserver?.disconnect(); state.map.remove(); state.map = null;
             }
             sdk = window.maplibregl?.default || window.maplibregl;
             if (!sdk || typeof window.DecompressionStream !== 'function') throw new Error('نمایش نقشهٔ برداری در این مرورگر پشتیبانی نمی‌شود. مرورگر را به‌روز کنید.');
-            const [configResponse, initResponse, styleResponse] = await Promise.all([
+            const [configResponse, initResponse, styleResponse, countryResponse] = await Promise.all([
                 fetch(api('/api/maps/config?engine=vector'), {credentials: 'include', cache: 'no-store'}),
                 fetch(api('/api/poi-explore/init'), {credentials: 'include', cache: 'no-store'}),
-                fetch('https://static.neshan.org/sdk/maplibre/styles/light.json', {credentials: 'omit', signal: AbortSignal.timeout(15000)})]);
+                fetch('https://static.neshan.org/sdk/maplibre/styles/light.json', {credentials: 'omit', signal: AbortSignal.timeout(15000)}),
+                fetch(locationCountryContextUrl(), {credentials: 'omit', signal: AbortSignal.timeout(15000)})]);
             if (!styleResponse.ok) throw new Error('بارگذاری نقشهٔ نشان انجام نشد. دوباره تلاش کنید.');
             const [mapConfig, init, style] = await Promise.all([readResponse(configResponse), readResponse(initResponse), styleResponse.json()]);
+            if (!countryResponse.ok) throw new Error('بارگذاری محدودهٔ ایران انجام نشد. دوباره تلاش کنید.');
+            const countryContext = await countryResponse.json();
             state.config = init.live;
             state.categories = init.categories.map(category => ({...category, icon_url: locationCategoryIcon(category)}));
             state.store ||= new LocationDiscovery.Store(init.live.discovery);
@@ -572,7 +636,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
             state.selected = null; state.counts = null; state.region = null; state.candidates.clear(); state.viewKey = '';
             sdk.setWorkerCount(compact() ? 2 : 3);
             element('locations-map').replaceChildren();
-            state.map = new sdk.Map({container: 'locations-map', apiKey: mapConfig.key, style: locationVectorStyle(style),
+            state.map = new sdk.Map({container: 'locations-map', apiKey: mapConfig.key, style: locationVectorStyle(style, countryContext),
                 center: previousView ? [previousView.center.lng, previousView.center.lat] : [53.5, 32],
                 zoom: previousView?.zoom ?? overviewZoom(), minZoom: 3, maxZoom: 19,
                 maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
@@ -585,6 +649,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
                 logoPosition: 'bottom-left', copyRightPosition: 'bottom-right'});
             state.map.touchZoomRotate.disableRotation();
             state.map.addControl(new sdk.NavigationControl({showCompass: false}), 'top-left');
+            state.provinceBorders = locationProvinceBorders(state.map, countryContext);
             state.map.on('style.load', () => { state.styleReady = true; state.circleKey = ''; updateCircle(); });
             state.basemap = locationBasemapContinuity(state.map, {
                 isPaused: () => state.moving || document.hidden,
