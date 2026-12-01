@@ -33,18 +33,18 @@ body.locations-body { margin: 0; height: 100dvh; overflow: hidden; background: v
 .locations-error button { flex-shrink: 0; }
 .locations-summary-marker { display: flex; flex-direction: column; align-items: center; color: #414b0a; text-shadow: 0 1px white, 1px 0 white, -1px 0 white; }
 .locations-summary-marker img { display: block; object-fit: contain; }
-.locations-summary-marker strong { margin-top: 2px; font: 800 1rem 'PeydaFaNumWeb', Tahoma, sans-serif; background: #ffffffed; border-radius: 10px; padding: 2px 8px; box-shadow: 0 1px 3px #0001; white-space: nowrap; }
-.locations-summary-marker small { font: .8rem 'PeydaFaNumWeb', Tahoma, sans-serif; white-space: nowrap; margin-top: 3px; }
+.locations-summary-marker strong { margin-top: 2px; font: 800 .875rem 'PeydaFaNumWeb', Tahoma, sans-serif; background: #ffffffed; border-radius: 10px; padding: 1px 6px; box-shadow: 0 1px 3px #0001; white-space: nowrap; }
+.locations-summary-marker small { font: .75rem 'PeydaFaNumWeb', Tahoma, sans-serif; white-space: nowrap; margin-top: 3px; }
 .locations-summary-marker.is-unknown img { opacity: .5; }
-.locations-summary-marker.is-unknown strong { color: #84754e; }
 .locations-live-icon { object-fit: contain; border: 1px solid white; border-radius: 50%; background: #fffffff2; padding: 2px; }
 .locations-map-marker { padding:0; border:0; background:transparent; cursor:pointer; font:inherit; color:inherit; text-align:center; }
+button.locations-map-marker { display:grid; place-items:center; min-width:32px; min-height:32px; }
 .locations-map-marker img { display:block; }
 .locations-map-marker:focus-visible { outline:2px solid var(--location-gold); outline-offset:3px; }
 .locations-cluster-marker { background: transparent; border: 0; }
-.locations-cluster { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; position: relative; border: 2px solid white; border-radius: 50%; background: #596315e8; box-shadow: 0 1px 4px #0002; }
-.locations-cluster img { width: 29px; height: 29px; object-fit: contain; }
-.locations-cluster strong { position: absolute; bottom: -6px; right: -4px; min-width: 24px; padding: 1px 5px; background: white; border: 1px solid #ded8c7; border-radius: 14px; color: var(--location-olive); font: 800 .8rem 'PeydaFaNumWeb', Tahoma, sans-serif; text-align: center; }
+.locations-cluster { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; position: relative; border: 2px solid white; border-radius: 50%; background: #596315e8; box-shadow: 0 1px 4px #0002; }
+.locations-cluster img { width: 23px; height: 23px; object-fit: contain; }
+.locations-cluster strong { position: absolute; bottom: -5px; right: -3px; min-width: 20px; padding: 1px 4px; background: white; border: 1px solid #ded8c7; border-radius: 14px; color: var(--location-olive); font: 800 .75rem 'PeydaFaNumWeb', Tahoma, sans-serif; text-align: center; }
 /* Reserve the left control column independently of toolbar height or wrapping. */
 .locations-body #locations-map .maplibregl-ctrl-top-left { top:2px; left:2px; }
 .locations-body #locations-map .maplibregl-ctrl-group button { width:32px; height:32px; }
@@ -139,9 +139,9 @@ body.locations-body { margin: 0; height: 100dvh; overflow: hidden; background: v
     .locations-error { top:62px; right:8px; left:8px; gap:8px; padding:10px; font-size:.8rem; }
     .locations-error button { min-height:40px; padding:6px 10px; font-size:.75rem; }
     .locations-summary-marker { text-shadow:none; }
-    .locations-summary-marker strong { font-size:.8rem; box-shadow:none; padding:2px 6px; }
+    .locations-summary-marker strong { font-size:.75rem; box-shadow:none; padding:1px 4px; }
     .locations-summary-marker small { font-size:.7rem; }
-    .locations-cluster { width:36px; height:36px; box-shadow:none; }
-    .locations-cluster img { width:23px; height:23px; }
+    .locations-cluster { width:30px; height:30px; box-shadow:none; }
+    .locations-cluster img { width:19px; height:19px; }
     .locations-cluster strong { min-width:20px; padding:1px 4px; font-size:.7rem; }
 }

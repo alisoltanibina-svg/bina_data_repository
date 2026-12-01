@@ -1,6 +1,6 @@
 // Location Information: stored province totals plus transient, viewport-driven Nearby results.
 function locationMarkerSize(count, maximum) {
-    return count == null ? 28 : Math.round(24 + 40 * Math.sqrt(Math.max(0, count) / Math.max(1, maximum)));
+    return count == null ? 22 : Math.round(20 + 30 * Math.sqrt(Math.max(0, count) / Math.max(1, maximum)));
 }
 
 function locationCategoryIcon(category) {
@@ -247,7 +247,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
     function placeMarker(place,recordKey) {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'locations-map-marker';
         button.title = place.name; button.setAttribute('aria-label', place.name);
-        const icon = document.createElement('img'); icon.src = state.selected.icon_url; icon.alt = ''; icon.width = icon.height = 30;
+        const icon = document.createElement('img'); icon.src = state.selected.icon_url; icon.alt = ''; icon.width = icon.height = 24;
         icon.className = 'locations-live-icon' + (place.tag ? ' locations-manual-icon' : ''); button.append(icon);
         const marker = new sdk.Marker({element: button, anchor: 'center'}).setLngLat([place.longitude, place.latitude]);
         button.addEventListener('click', () => state.editor?.inspect?.(place,marker,recordKey));
@@ -385,15 +385,19 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
             node.setAttribute('role', 'button'); node.setAttribute('tabindex', '0');
             const icon = document.createElement('img');
             icon.src = state.selected.icon_url; icon.alt = ''; icon.width = size; icon.height = size;
-            const count = document.createElement('strong');
-            count.textContent = province.count == null ? 'نامشخص' : number.format(province.count);
             const name = document.createElement('small'); name.textContent = province.province;
-            node.append(icon, count, name);
-            node.title = `${province.province}؛ ${count.textContent}`; node.setAttribute('aria-label', node.title);
+            node.append(icon);
+            if (province.count != null) {
+                const count = document.createElement('strong'); count.textContent = number.format(province.count);
+                node.append(count);
+            }
+            node.append(name);
+            node.title = province.count == null ? province.province : `${province.province}؛ ${number.format(province.count)}`;
+            node.setAttribute('aria-label', node.title);
             const focus = () => focusMap(province.latitude, province.longitude, state.config.min_zoom);
             node.addEventListener('click', focus);
             node.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); focus(); } });
-            const marker = new sdk.Marker({element: node, anchor: 'center', offset: [0, 26]}).setLngLat([province.longitude, province.latitude]);
+            const marker = new sdk.Marker({element: node, anchor: 'top', offset: [0, -size / 2]}).setLngLat([province.longitude, province.latitude]);
             if (!state.detailed) marker.addTo(state.map);
             state.summary.push(marker);
         }
