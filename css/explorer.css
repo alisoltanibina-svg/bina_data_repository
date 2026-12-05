@@ -1123,22 +1123,60 @@ body.explorer-body {
 }
 .explorer-workspace { padding: 8px 0 20px 14px; }
 .ex-landing { overflow: auto; margin-right: 14px; }
-.ex-module-grid { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 32px; padding: 48px 5%; min-height: 100%; background: #626927; overflow: auto; }
-.ex-module-card { flex: 0 1 calc(50% - 32px); min-height: 260px; padding: 30px 40px; border: 0; border-radius: 16px; background: var(--ex-paper); color: var(--ex-olive); text-align: right; font: inherit; box-shadow: var(--ex-panel-shadow); cursor: pointer; transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
+.explorer-workspace:has(> #view-dashboard.hidden) {
+    margin-top: calc(90px + var(--banner-gap));
+    padding: 0;
+    background: #515811;
+}
+.ex-landing { margin: 0; background: #515811; }
+.ex-module-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-content: center;
+    gap: 24px;
+    padding: 72px 3.125% 140px;
+    min-height: 100%;
+    color: var(--ex-olive);
+}
+.ex-module-card {
+    grid-column: span 2;
+    min-width: 0;
+    min-height: 218px;
+    padding: 30px 32px;
+    border: 0;
+    border-radius: 13px;
+    background: var(--ex-paper);
+    color: var(--ex-olive);
+    text-align: right;
+    font: inherit;
+    box-shadow: var(--ex-panel-shadow);
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.ex-module-card-wide { grid-column: span 3; padding-inline: 56px; }
 .ex-module-card:focus-visible { outline: 3px solid var(--ex-gold); outline-offset: 4px; background: #fffdf7; box-shadow: 0 8px 20px rgba(44, 47, 25, .2), inset 0 0 0 1px var(--ex-gold); }
 @media (hover: hover) {
-    .ex-module-card:hover { transform: translateY(-4px); background: #fffdf7; box-shadow: 0 8px 20px rgba(44, 47, 25, .2), inset 0 0 0 1px var(--ex-gold); }
+    .ex-module-card:hover:not(:disabled) { transform: translateY(-4px); background: #fffdf7; box-shadow: 0 8px 20px rgba(44, 47, 25, .2), inset 0 0 0 1px var(--ex-gold); }
 }
 @media (prefers-reduced-motion: reduce) {
     .ex-module-card { transition: none; }
     .ex-module-card:hover { transform: none; }
 }
-.ex-module-card h1 { width: fit-content; margin: 0 auto 24px; padding-bottom: 12px; border-bottom: 2px solid currentColor; font-size: 2rem; text-align: center; }
-.ex-module-card p { font-size: 1rem; line-height: 1.9; }
-.ex-module-card:disabled { opacity: .8; cursor: default; }
-.ex-module-card span { display: block; text-align: center; }
-.ex-module-card .ex-module-status { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ex-olive); }
-.ex-module-status svg { flex: 0 0 auto; }
+.ex-module-heading { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 26px; }
+.ex-module-icon { display: block; flex: 0 0 64px; width: 64px; height: 60px; object-fit: contain; }
+.ex-module-heading h2 {
+    margin: 0;
+    padding-inline-start: 18px;
+    border-inline-start: 1px solid currentColor;
+    font-size: clamp(1.75rem, 2.65vw, 2.65rem);
+    font-weight: 800;
+    line-height: 1.45;
+}
+.ex-module-heading h2:first-child { border: 0; padding: 0; }
+.ex-module-card p { margin: 0; font-size: .875rem; line-height: 1.95; }
+.ex-module-card:disabled { opacity: 1; cursor: default; }
+/* Keep availability in the accessible name without changing the reference layout. */
+.ex-module-card .ex-module-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #view-dashboard {
     --ex-rail-width: 60px;
     --ex-selection-width: 246px;
@@ -1276,9 +1314,10 @@ body.explorer-body {
 @media (max-width: 900px) {
     #view-dashboard { --ex-rail-width: 56px; --ex-selection-width: 232px; }
     #view-dashboard .chart-mode-btn { min-width: 0; padding-inline: 18px; }
-    .ex-module-grid { padding: 24px; align-content: start; }
-    .ex-module-card { flex-basis: 100%; min-height: 200px; padding: 24px; }
-    .ex-module-card h1 { font-size: 1.5rem; }
+    .ex-module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 40px 24px; align-content: start; }
+    .ex-module-card, .ex-module-card-wide { grid-column: span 1; min-height: 218px; padding: 24px; }
+    .ex-module-heading h2 { font-size: 1.75rem; }
+    .ex-module-icon { flex-basis: 52px; width: 52px; height: 52px; }
 }
 @media (prefers-reduced-motion: no-preference) {
     .ex-rail-guide svg { animation: ex-guide-point-right 1.6s ease-in-out infinite; }
@@ -1447,7 +1486,8 @@ body.explorer-body {
     }
     .ex-landing { overflow: visible; margin: 0; }
     .ex-stage { flex: 1 0 auto; }
-    .ex-module-grid { overflow: visible; border-radius: 20px; gap: 18px; padding: 22px 16px; }
+    .explorer-workspace:has(> #view-dashboard.hidden) { margin-top: 0; }
+    .ex-module-grid { grid-template-columns: minmax(0, 1fr); overflow: visible; gap: 18px; padding: 28px 16px 40px; }
     #view-dashboard.ex-monitor-layout,
     #view-dashboard.ex-monitor-layout.has-selection-panel {
         flex: 0 0 auto; padding: 0; gap: 10px; overflow: visible;

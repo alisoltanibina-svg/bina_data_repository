@@ -541,20 +541,49 @@ function syncExplorerVisibility() {
 }
 
 
+function explorerModulePresentation(module) {
+    const name = String(module.module_name || '').replace(/[\s\u200c-]+/g, '').toLowerCase();
+    if (module.kind === 'monitor' || /نماگر|شاخص|monitor|dideban/.test(name)) {
+        return { title: 'نماگرها', icon: 'dideban.webp', order: 0 };
+    }
+    if (/آمار|امار|stat/.test(name)) return { title: 'آمارنامه‌ها', icon: 'stats.webp', order: 1 };
+    if (module.kind === 'locations' || /مکان|location|poi/.test(name)) {
+        return { title: 'مکان‌ها', icon: 'poi.webp', order: 2 };
+    }
+    if (/پیمایش|survey/.test(name)) return { title: 'پیمایش‌ها', icon: 'surveys.webp', order: 3 };
+    if (/کنشگر|actor/.test(name)) return { title: 'کنشگران', icon: 'actors.webp', order: 4 };
+    return { title: module.module_name, icon: null, order: 5 };
+}
+
 function renderExplorerModules() {
     const container = document.getElementById('explorer-modules');
     container.className = 'ex-module-grid';
     container.replaceChildren();
-    explorerModules.forEach(module => {
+    const modules = explorerModules.map(module => ({ module, presentation: explorerModulePresentation(module) }))
+        .sort((a, b) => a.presentation.order - b.presentation.order);
+    modules.forEach(({ module, presentation }) => {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'ex-module-card';
+        if (presentation.order < 2) card.classList.add('ex-module-card-wide');
         card.disabled = !module.active;
-        const title = document.createElement('h1');
-        title.textContent = module.module_name;
+        const heading = document.createElement('div');
+        heading.className = 'ex-module-heading';
+        if (presentation.icon) {
+            const icon = document.createElement('img');
+            icon.className = 'ex-module-icon';
+            icon.src = SITE.asset(`images/${presentation.icon}`);
+            icon.alt = '';
+            icon.width = 64;
+            icon.height = 64;
+            heading.append(icon);
+        }
+        const title = document.createElement('h2');
+        title.textContent = presentation.title;
+        heading.append(title);
         const description = document.createElement('p');
         description.textContent = module.description || '';
-        card.append(title, description);
+        card.append(heading, description);
         if (!module.active) {
             const status = document.createElement('span');
             status.className = 'ex-module-status';
