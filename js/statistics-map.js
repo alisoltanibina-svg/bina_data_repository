@@ -1,11 +1,10 @@
 // Neshan remains the base layer; geographic switches replace only data overlays.
-function StatisticsMap({formatValue, onSelect, isPanelOpen, config}) {
+function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,mapSettings}) {
     const palette=['#e3e8c1','#c4cf8d','#a0b45e','#788e36','#4c641c'];
-    const map=new L.Map('stat-map',{key:config.key,maptype:config.maptype,zoomControl:false,attributionControl:true,minZoom:4,maxZoom:19,
+    const map=L.map('stat-map',{zoomControl:false,attributionControl:false,minZoom:4,maxZoom:19,zoomAnimation:false,
         preferCanvas:true,zoomSnap:.25,maxBounds:[[16,29],[50,83]],maxBoundsViscosity:.7});
-    map.attributionControl.setPrefix('');
-    map.attributionControl.addAttribution('مرزهای داخلی: داده‌های پروژه');
     map.setView([32,54],5);
+    const basemap=StatisticsBasemap(map,{config,style:baseStyle,settings:mapSettings});
     let activeLayer,contextLayer,nationalLabel,level='national',values={},scale=null,selected=null,pointMode=false,sizeMaximum=0;
     const cache=new Map();
     let generation=0;
@@ -32,8 +31,8 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config}) {
             const hasValue=item(feature)?.status==='value',active=selected===feature.properties.id;
             const value=Number(item(feature)?.value);
             const radius=hasValue && Number.isFinite(value)?sizeRadius(value):2.5;
-            return {radius,fillColor:'#596315',fillOpacity:hasValue ? 0.8 : 0,
-                color:active?'#334510':hasValue?'#4c641c':'#8d987e',weight:active?2:1,opacity:1};
+            return {radius,fill:true,fillColor:'#596315',fillOpacity:0.8,
+                color:active?'#334510':'#4c641c',weight:active?2:1,opacity:1};
         }
         return {fillColor:color(feature),fillOpacity:item(feature)?.status==='value' ? 0.42 : 0.08,color:selected===feature.properties.id?'#334510':'#7d895b',
             weight:selected===feature.properties.id?2.5:level==='national'?1.5:.85,opacity:1};
@@ -111,7 +110,7 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config}) {
     }
     function clear() { selected=null;setValues(null); }
     const resize=new ResizeObserver(()=>map.invalidateSize({pan:false}));resize.observe(document.getElementById('stat-map'));
-    return {showLevel,setValues,clear,fit,zoomIn:()=>map.zoomIn(),zoomOut:()=>map.zoomOut(),
+    return {ready:basemap.ready,setMapSettings:basemap.setSettings,showLevel,setValues,clear,fit,zoomIn:()=>map.zoomIn(),zoomOut:()=>map.zoomOut(),
         panelChanged:()=>{map.invalidateSize({pan:false});fit();},
         getLevel:()=>level,getLayerCount:()=>activeLayer?.getLayers().length || 0};
 }

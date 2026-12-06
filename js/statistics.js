@@ -9,9 +9,31 @@ function formatStatValue(value) {
     const labels={national:'کشور',province:'استان',county:'شهرستان',district:'بخش',settlement:'شهر و روستا'};
     const notes={national:'مرز ایران و کشورهای پیرامون',province:'فقط مرز استان‌ها در داخل ایران',county:'مرز شهرستان‌ها',district:'مرز بخش‌ها',settlement:'نمایش موقعیت شهرها به صورت نقطه‌ای'};
     const dimensionLabels={province:'استان',county:'شهرستان',shahrestan:'شهرستان',district:'بخش',bakhsh:'بخش',city:'شهر',village:'روستا',roosta:'روستا',sex:'جنسیت',residence:'محل سکونت',age:'سن'};
-    const state={catalog:[],selected:null,metadata:null,level:'national',year:'',filters:{},config:null,data:null};
+    const preferencesKey='bina-statistics-map-settings-v1';
+    function savedMapSettings(){try{return normalizeStatisticsMapSettings(JSON.parse(localStorage.getItem(preferencesKey) || 'null'));}catch(_){return normalizeStatisticsMapSettings(null);}}
+    const state={catalog:[],selected:null,metadata:null,level:'national',year:'',filters:{},config:null,data:null,mapSettings:savedMapSettings()};
     let viewer,selectionGeneration=0,dataGeneration=0,selectionController,dataController,retry,layerPromise=Promise.resolve();
     let panelOpen=!matchMedia('(max-width:767px)').matches;
+    let mapTab='level';
+    function setMapTab(tab,focus=false){
+        mapTab=tab;
+        for(const name of ['level','settings']){
+            const active=name===tab,button=$('stat-'+name+'-tab');
+            button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
+            $('stat-'+name+'-panel').hidden=!active;
+        }
+        if(focus)$('stat-'+tab+'-tab').focus();
+    }
+    function renderMapSettings(){for(const input of document.querySelectorAll('[data-map-setting]'))input.checked=state.mapSettings[input.dataset.mapSetting];}
+    function applyMapSettings(){
+        viewer?.setMapSettings(state.mapSettings);renderMapSettings();
+        try{localStorage.setItem(preferencesKey,JSON.stringify(state.mapSettings));}catch(_){}
+    }
+    function setLayersOpen(open,focus=false) {
+        $('stat-layers-popover').hidden=!open;
+        $('stat-layers-toggle').setAttribute('aria-expanded',String(open));
+        if(focus)(open?mapTab==='settings'?$('stat-settings-panel').querySelector('input'):$('stat-levels').querySelector('[aria-pressed="true"]'):$('stat-layers-toggle'))?.focus();
+    }
     function setPanel(open,focus=false) {
         panelOpen=open;$('stat-panel').hidden=!open;$('stat-panel').inert=!open;
         $('stat-panel-open').hidden=open;
@@ -113,6 +135,8 @@ function formatStatValue(value) {
             button.title=state.metadata && !state.metadata.levels.includes(button.dataset.level)?'در این سطح داده‌ای ثبت نشده است.':notes[button.dataset.level];
         }
         const layer=state.config?.layers[state.level];
+        $('stat-layers-toggle').title=`لایه‌ها و تنظیمات نقشه: ${labels[state.level]}`;
+        $('stat-layers-toggle').setAttribute('aria-label',`لایه‌ها و تنظیمات نقشه: ${labels[state.level]}`);
         $('stat-level-note').textContent=layer?.geometry_type==='Point'?`${toFa(layer.count)} نقطه شهر؛ اندازه نقاط نشان‌دهنده مقدار آمار است.`:notes[state.level];renderFilters();
     }
     async function showLevel() {
@@ -158,7 +182,7 @@ function formatStatValue(value) {
         $('stat-legend-rows').replaceChildren();$('stat-legend').hidden=!bins.length;
         const sizes=bins[0]?.type==='size';
         $('stat-legend-title').textContent=`${sizes?'اندازه نقاط':'راهنمای مقدار'} · ${toFa(state.year)}`;
-        $('stat-legend-note').textContent=sizes?'اندازه بر پایه قدرمطلق مقدار؛ حلقه خالی: بدون داده':'خاکستری: بدون داده یا چند مقدار';
+        $('stat-legend-note').textContent=sizes?'اندازه بر پایه قدرمطلق مقدار؛ مقدار ثبت‌نشده با «—» مشخص است.':'خاکستری: بدون داده یا چند مقدار';
         const formatter=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2});
         for(const bin of bins) {
             const row=document.createElement('div');row.className='stat-legend-row'+(sizes?' stat-size-legend-row':'');
@@ -200,14 +224,18 @@ function formatStatValue(value) {
     async function init() {
         try {
             if(typeof L==='undefined')throw new Error('بارگذاری ابزار نقشه انجام نشد. صفحه را دوباره بارگذاری کنید.');
-            const mapResponse=await dashboardFetch(`${window.API_BASE_URL}/api/maps/config`,{credentials:'include',cache:'no-store'});
+            const [mapResponse,styleResponse]=await Promise.all([
+                dashboardFetch(`${window.API_BASE_URL}/api/maps/config?engine=vector`,{credentials:'include',cache:'no-store'}),
+                fetch('https://static.neshan.org/sdk/maplibre/styles/light.json',{credentials:'omit',signal:AbortSignal.timeout(15000)})]);
             if(mapResponse.status===401 || mapResponse.status===403){
                 setAuthNext({page:'statistics',search:location.search});location.replace(authLoginUrl());return;
             }
             if(!mapResponse.ok)throw new Error('تنظیمات نقشه نشان دریافت نشد. دوباره تلاش کنید.');
-            const mapConfig=await mapResponse.json();
+            if(!styleResponse.ok)throw new Error('سبک نقشه نشان دریافت نشد. دوباره تلاش کنید.');
+            const [mapConfig,baseStyle]=await Promise.all([mapResponse.json(),styleResponse.json()]);
             if(typeof mapConfig.key!=='string' || !mapConfig.key.trim())throw new Error('کلید نقشه نشان تنظیم نشده است.');
-            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature,isPanelOpen:()=>panelOpen,config:mapConfig});
+            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature,isPanelOpen:()=>panelOpen,config:mapConfig,baseStyle,mapSettings:state.mapSettings});
+            await viewer.ready;
             state.config=await request('boundaries');
             setPanel(panelOpen);
             const initial=new URLSearchParams(location.search);
@@ -226,9 +254,28 @@ function formatStatValue(value) {
     $('stat-fit').addEventListener('click',()=>viewer?.fit());
     $('stat-zoom-in').addEventListener('click',()=>viewer?.zoomIn());
     $('stat-zoom-out').addEventListener('click',()=>viewer?.zoomOut());
+    $('stat-layers-toggle').addEventListener('click',()=>setLayersOpen($('stat-layers-popover').hidden,true));
+    $('stat-layers-close').addEventListener('click',()=>setLayersOpen(false,true));
+    for(const name of ['level','settings'])$('stat-'+name+'-tab').addEventListener('click',()=>setMapTab(name));
+    document.querySelector('.stat-map-tabs').addEventListener('keydown',event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+        event.preventDefault();setMapTab(event.key==='Home'?'level':event.key==='End'?'settings':mapTab==='level'?'settings':'level',true);
+    });
+    for(const input of document.querySelectorAll('[data-map-setting]'))input.addEventListener('change',()=>{
+        state.mapSettings[input.dataset.mapSetting]=input.checked;applyMapSettings();
+    });
+    $('stat-settings-reset').addEventListener('click',()=>{state.mapSettings=normalizeStatisticsMapSettings(null);applyMapSettings();});
+    document.addEventListener('pointerdown',event=>{
+        if(!$('stat-layers-popover').hidden && !event.target.closest('.stat-layer-control'))setLayersOpen(false);
+    });
+    document.addEventListener('keydown',event=>{
+        if(event.key==='Escape' && !$('stat-layers-popover').hidden){event.preventDefault();setLayersOpen(false,true);}
+    });
     $('stat-feature-close').addEventListener('click',()=>{$('stat-feature').hidden=true;});
     $('stat-levels').addEventListener('click',async event=>{
-        const button=event.target.closest('button[data-level]');if(!button || button.dataset.level===state.level)return;
+        const button=event.target.closest('button[data-level]');if(!button)return;
+        setLayersOpen(false,true);
+        if(button.dataset.level===state.level)return;
         ++dataGeneration;dataController?.abort();state.level=button.dataset.level;state.filters={};clear();renderControls();
         await showLevel();await loadData();
     });
@@ -251,5 +298,5 @@ function formatStatValue(value) {
             anchor.href=url;anchor.download='statistics.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
         }catch(err){showNotice(err.message);}finally{$('stat-export').disabled=!state.data?.observations;}
     });
-    setPanel(panelOpen);onReady(init);
+    renderMapSettings();setPanel(panelOpen);onReady(init);
 })();

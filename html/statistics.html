@@ -8,11 +8,14 @@
     <link rel="stylesheet" href="../assets/fonts/peyda.css">
     <link rel="stylesheet" href="../css/global.css">
     <link rel="stylesheet" href="../css/treat-v1.css">
-    <link rel="stylesheet" href="https://static.neshan.org/sdk/leaflet/v1.9.4/neshan-sdk/v1.0.8/index.css">
+    <link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="../assets/vendor/neshan-maplibre/neshan-maplibre-sdk.css">
     <link rel="stylesheet" href="../css/statistics.css">
     <script src="../js/config.js"></script>
     <script src="../js/shared.js"></script>
-    <script src="https://static.neshan.org/sdk/leaflet/v1.9.4/neshan-sdk/v1.0.8/index.js" defer></script>
+    <script src="../assets/vendor/leaflet/leaflet.js" defer></script>
+    <script src="../assets/vendor/neshan-maplibre/neshan-maplibre-sdk.umd.js" defer></script>
+    <script src="../js/statistics-basemap.js" defer></script>
     <script src="../js/statistics-map.js" defer></script>
     <script src="../js/statistics.js" defer></script>
     <script src="../js/auth.js" defer></script>
@@ -26,6 +29,31 @@
             <button type="button" id="stat-fit" title="نمایش سراسر ایران" aria-label="نمایش سراسر ایران">⌖</button>
             <button type="button" id="stat-zoom-in" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی">+</button>
             <button type="button" id="stat-zoom-out" title="کوچک‌نمایی" aria-label="کوچک‌نمایی">−</button>
+            <div class="stat-layer-control">
+                <button type="button" id="stat-layers-toggle" title="لایه‌های نقشه" aria-label="انتخاب لایه نقشه" aria-controls="stat-layers-popover" aria-expanded="false" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/></svg></button>
+                <section id="stat-layers-popover" class="stat-layers-popover" role="dialog" aria-labelledby="stat-level-label" hidden>
+                    <header><h2 id="stat-level-label">نمایش نقشه</h2><button id="stat-layers-close" type="button" aria-label="بستن تنظیمات نقشه">×</button></header>
+                    <div class="stat-map-tabs" role="tablist" aria-label="تنظیمات نمایش نقشه"><button id="stat-level-tab" type="button" role="tab" aria-selected="true" aria-controls="stat-level-panel">سطح جغرافیایی</button><button id="stat-settings-tab" type="button" role="tab" aria-selected="false" aria-controls="stat-settings-panel" tabindex="-1">تنظیمات نقشه</button></div>
+                    <div id="stat-level-panel" role="tabpanel" aria-labelledby="stat-level-tab">
+                    <div id="stat-levels" class="stat-levels" role="group" aria-label="سطح جغرافیایی">
+                        <button type="button" data-level="national" aria-pressed="true"><span aria-hidden="true">◉</span>کشور</button>
+                        <button type="button" data-level="province" aria-pressed="false"><span aria-hidden="true">▥</span>استان</button>
+                        <button type="button" data-level="county" aria-pressed="false"><span aria-hidden="true">▦</span>شهرستان</button>
+                        <button type="button" data-level="district" aria-pressed="false"><span aria-hidden="true">▧</span>بخش</button>
+                        <button type="button" data-level="settlement" aria-pressed="false"><span aria-hidden="true">⌂</span>شهر و روستا</button>
+                    </div><p id="stat-level-note" class="stat-note">مرز ایران و کشورهای پیرامون</p></div>
+                    <section id="stat-settings-panel" role="tabpanel" aria-labelledby="stat-settings-tab" hidden>
+                        <p class="stat-settings-intro">جزئیات نقشه نشان را برای نمایش بهتر آمار تنظیم کنید.</p>
+                        <label class="stat-setting"><span>راه‌ها و خیابان‌ها</span><input type="checkbox" role="switch" data-map-setting="roads" checked></label>
+                        <label class="stat-setting"><span>نام‌ها و برچسب‌ها</span><input type="checkbox" role="switch" data-map-setting="labels" checked></label>
+                        <label class="stat-setting"><span>مکان‌های نشان<small>فروشگاه‌ها، خدمات و مکان‌های عمومی</small></span><input type="checkbox" role="switch" data-map-setting="places"></label>
+                        <label class="stat-setting"><span>ساختمان‌ها<small>در بزرگ‌نمایی بیشتر دیده می‌شوند</small></span><input type="checkbox" role="switch" data-map-setting="buildings" checked></label>
+                        <label class="stat-setting"><span>مرزهای نقشه پایه</span><input type="checkbox" role="switch" data-map-setting="borders" checked></label>
+                        <button id="stat-settings-reset" type="button">بازگشت به تنظیمات پیش‌فرض</button>
+                        <p class="stat-note">انتخاب‌ها در این مرورگر ذخیره می‌شوند. داده‌های آماری و اندازه نقاط تغییر نمی‌کنند.</p>
+                    </section>
+                </section>
+            </div>
         </div>
         <button id="stat-panel-open" class="stat-panel-open" type="button" aria-controls="stat-panel" aria-expanded="false" hidden><span aria-hidden="true">☰</span> انتخاب آمار</button>
         <aside id="stat-panel" class="stat-panel" aria-label="انتخاب و تنظیم آمار">
@@ -38,15 +66,6 @@
                     <label class="stat-sr-only" for="stat-search">جستجو در آمارنامه‌ها</label><input id="stat-search" type="search" placeholder="جستجوی کتاب، جدول یا آمار…" autocomplete="off">
                     <div id="stat-catalog" class="stat-catalog" aria-label="فهرست کتاب‌ها و جدول‌ها"></div>
                 </details>
-                <section class="stat-section" aria-labelledby="stat-level-label"><h3 id="stat-level-label">سطح جغرافیایی</h3>
-                    <div id="stat-levels" class="stat-levels" role="group" aria-label="سطح جغرافیایی">
-                        <button type="button" data-level="national" aria-pressed="true"><span aria-hidden="true">◉</span>کشور</button>
-                        <button type="button" data-level="province" aria-pressed="false"><span aria-hidden="true">▥</span>استان</button>
-                        <button type="button" data-level="county" aria-pressed="false"><span aria-hidden="true">▦</span>شهرستان</button>
-                        <button type="button" data-level="district" aria-pressed="false"><span aria-hidden="true">▧</span>بخش</button>
-                        <button type="button" data-level="settlement" aria-pressed="false"><span aria-hidden="true">⌂</span>شهر و روستا</button>
-                    </div><p id="stat-level-note" class="stat-note">مرز ایران و کشورهای پیرامون</p>
-                </section>
                 <section id="stat-controls" class="stat-section" aria-label="فیلتر داده‌ها" hidden>
                     <label class="stat-year-label" for="stat-year">سال آماری<select id="stat-year"></select></label>
                     <div class="stat-filter-heading"><h3>تفکیک داده‌ها</h3><button id="stat-reset" type="button">بازنشانی</button></div>
