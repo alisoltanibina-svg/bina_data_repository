@@ -1,12 +1,12 @@
-// Offline Leaflet choropleth. Only the selected geographic level draws borders.
-function StatisticsMap({formatValue, onSelect, isPanelOpen}) {
+// Neshan remains the base layer; geographic switches replace only data overlays.
+function StatisticsMap({formatValue, onSelect, isPanelOpen, config}) {
     const palette=['#e3e8c1','#c4cf8d','#a0b45e','#788e36','#4c641c'];
-    const map=L.map('stat-map',{zoomControl:false,attributionControl:true,minZoom:4,maxZoom:14,
+    const map=new L.Map('stat-map',{key:config.key,maptype:config.maptype,zoomControl:false,attributionControl:true,minZoom:4,maxZoom:19,
         preferCanvas:true,zoomSnap:.25,maxBounds:[[16,29],[50,83]],maxBoundsViscosity:.7});
     map.attributionControl.setPrefix('');
-    map.attributionControl.addAttribution('مرزهای داخلی: داده‌های پروژه · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>');
+    map.attributionControl.addAttribution('مرزهای داخلی: داده‌های پروژه');
     map.setView([32,54],5);
-    let activeLayer,contextLayer,countryLabels,nationalLabel,level='national',values={},scale=null,selected=null;
+    let activeLayer,contextLayer,nationalLabel,level='national',values={},scale=null,selected=null,pointMode=false,sizeMaximum=0;
     const cache=new Map();
     let generation=0;
 
@@ -28,9 +28,18 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen}) {
         return palette[index];
     }
     function style(feature) {
-        return {fillColor:color(feature),fillOpacity:.92,color:selected===feature.properties.id?'#334510':'#ffffff',
+        if(feature.geometry?.type==='Point') {
+            const hasValue=item(feature)?.status==='value',active=selected===feature.properties.id;
+            const value=Number(item(feature)?.value);
+            const radius=hasValue && Number.isFinite(value)?sizeRadius(value):2.5;
+            return {radius,fillColor:'#596315',fillOpacity:hasValue ? 0.8 : 0,
+                color:active?'#334510':hasValue?'#4c641c':'#8d987e',weight:active?2:1,opacity:1};
+        }
+        return {fillColor:color(feature),fillOpacity:item(feature)?.status==='value' ? 0.42 : 0.08,color:selected===feature.properties.id?'#334510':'#7d895b',
             weight:selected===feature.properties.id?2.5:level==='national'?1.5:.85,opacity:1};
     }
+    // Circle area follows absolute value; a small minimum keeps zero observable.
+    function sizeRadius(value) { return sizeMaximum>0?Math.max(3,22*Math.sqrt(Math.abs(value)/sizeMaximum)):3; }
     function tooltip(feature) {
         const result=item(feature),root=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong');
         name.textContent=feature.properties.name;
@@ -39,34 +48,22 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen}) {
     }
     async function showLevel(nextLevel,config) {
         const request=++generation;
-        level=nextLevel;selected=null;values={};scale=null;
+        level=nextLevel;selected=null;values={};scale=null;sizeMaximum=0;pointMode=false;
         if (activeLayer) { activeLayer.remove();activeLayer=null; }
         if (contextLayer) { contextLayer.remove();contextLayer=null; }
-        if (countryLabels) { countryLabels.remove();countryLabels=null; }
         if (nationalLabel) { nationalLabel.remove();nationalLabel=null; }
         const source=config.layers[level];
-        // A missing settlement boundary layer is shown explicitly; never borrow
-        // district/rural-area polygons or construct buffers around points.
+        // Locations remain points; never construct settlement borders or buffers.
         if (!source?.available) {
             const outline=await polygons(config.layers.national.file);
             if(request!==generation)return false;
-            contextLayer=L.geoJSON(outline,{interactive:false,style:{color:'#bec7b5',weight:1,fillColor:'#d9ded3',fillOpacity:.65}}).addTo(map);
+            contextLayer=L.geoJSON(outline,{interactive:false,style:{color:'#7d895b',weight:1,fill:false}}).addTo(map);
             fit();return false;
         }
-        const requests=[polygons(source.file)];
-        if (level==='national' && config.layers.context?.available) requests.push(polygons(config.layers.context.file));
-        const [geojson,context]=await Promise.all(requests);
+        const geojson=await polygons(source.file);
         if (request!==generation) return false;
-        if (context) {
-            contextLayer=L.geoJSON(context,{interactive:false,style:{color:'#c6ccbd',weight:1,fillColor:'#f2f1e8',fillOpacity:1}}).addTo(map);
-            countryLabels=L.layerGroup().addTo(map);
-            for (const feature of context.features) {
-                if (!feature.properties.label) continue;
-                const text=document.createElement('div');text.textContent=feature.properties.name;
-                L.marker(feature.properties.label,{interactive:false,keyboard:false,icon:L.divIcon({html:text,className:'stat-country-label',iconSize:[130,18]})}).addTo(countryLabels);
-            }
-        }
-        activeLayer=L.geoJSON(geojson,{style,onEachFeature:(feature,layer)=>{
+        pointMode=geojson.features.length>0 && geojson.features.every(feature=>feature.geometry.type==='Point');
+        activeLayer=L.geoJSON(geojson,{style,pointToLayer:(feature,latlng)=>L.circleMarker(latlng,style(feature)),onEachFeature:(feature,layer)=>{
             layer.bindTooltip(()=>tooltip(feature),{sticky:true,className:'stat-map-tooltip',direction:'top'});
             layer.on('mouseover',()=>layer.setStyle({weight:2,color:'#7b8855'}));
             layer.on('mouseout',()=>layer.setStyle(style(feature)));
@@ -82,7 +79,9 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen}) {
         const observations=Object.values(values).filter(item=>item.status==='value' && item.value!=null && Number.isFinite(Number(item.value)));
         const numbers=observations.map(item=>Number(item.value));
         scale=numbers.length?{min:Math.min(...numbers),max:Math.max(...numbers)}:null;
+        sizeMaximum=numbers.length?Math.max(...numbers.map(Math.abs)):0;
         activeLayer?.setStyle(style);
+        if(pointMode)activeLayer?.getLayers().sort((a,b)=>b.getRadius()-a.getRadius()).forEach(layer=>layer.bringToFront());
         if(nationalLabel){nationalLabel.remove();nationalLabel=null;}
         if(level==='national' && values['national:IR']?.status==='value') {
             const label=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong');
@@ -91,6 +90,10 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen}) {
                 className:'stat-national-label',iconSize:[180,60],iconAnchor:[90,30]})}).addTo(map);
         }
         const legend=[];
+        if(pointMode && observations.length) {
+            const samples=sizeMaximum>0?[sizeMaximum/4,sizeMaximum/2,sizeMaximum]:[0];
+            return samples.map(value=>({type:'size',value,radius:sizeRadius(value),color:'#596315'}));
+        }
         if (scale) {
             if (scale.min===scale.max) legend.push({color:palette[2],min:scale.min,max:scale.max,label:observations[0].value});
             else for (let index=0;index<5;index++) legend.push({color:palette[index],

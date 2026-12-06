@@ -18,7 +18,8 @@ def boundary_config():
         entry=manifest.get(level,{})
         available=(ASSETS/(level+'.geojson')).is_file()
         layers[level]=dict(available=available,file=level+'.geojson' if available else None,
-            count=entry.get('count',0),source=entry.get('source',''))
+            count=entry.get('count',0),source=entry.get('source',''),
+            geometry_type=entry.get('geometry_type','Polygon'),point_count=entry.get('point_count',0))
     return {'layers':layers}
 
 
@@ -48,7 +49,7 @@ def map_observations(rows, lookup, level, features):
     by_code,by_name=defaultdict(list),defaultdict(list)
     for feature in features:
         props=feature['properties']
-        by_code[canonical_code(props['code'],level)].append(props)
+        if props.get('code'):by_code[canonical_code(props['code'],level)].append(props)
         by_name[clean_name(props['name'])].append(props)
     grouped=defaultdict(list);unmatched=[]
 
@@ -65,7 +66,11 @@ def map_observations(rows, lookup, level, features):
             if not ident: continue
             value,name,_=ident
             pc=props.get(parent+'_code');pn=props.get(parent+'_name')
-            if pc is None and not pn: continue
+            if pc is None and not pn:
+                # Name-only city points cannot confirm an observation's more
+                # specific parent when the source location has no such context.
+                if level=='settlement' and not props.get('code'):return False
+                continue
             if canonical_code(value,parent)!=canonical_code(pc,parent) and clean_name(name)!=clean_name(pn):
                 return False
         return True

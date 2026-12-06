@@ -2,15 +2,18 @@
 
 Optional city/village inputs must be actual Polygon/MultiPolygon features with
 code, name, and (where available) province/county/district code/name properties.
-Point locations and rural-district polygons are never substituted for settlements.
+The existing city locations can be displayed as points via --city-points. They
+remain points; rural-district polygons are never substituted for settlements.
 Usage: python -m scripts.build_statistics_boundaries --world tmp/statistics-world-countries.geojson
        [--cities path/to/cities.geojson] [--villages path/to/villages.geojson]
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from shapely.geometry import shape, mapping, box
 from shapely.ops import unary_union
+from shapely.strtree import STRtree
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'assets/maps/statistics'
@@ -39,7 +42,37 @@ def feature(geometry, props, tolerance=.002):
 def read(path): return json.loads(path.read_text(encoding='utf-8-sig'))['features']
 
 
-def build(world, cities=None, villages=None):
+def city_point_features(path, districts, district_source):
+    """Keep source coordinates; source id is a repeated type flag, not a city code."""
+    parents={item['properties']['code']:item['properties'] for item in districts['features']}
+    source=read(district_source)
+    shapes=[shape(item['geometry']) for item in source]
+    tree=STRtree(shapes)
+    result=[]
+    for item in read(path):
+        point=shape(item['geometry']);p=item['properties']
+        if point.geom_type!='Point' or point.is_empty or not (43<=point.x<=64 and 24<=point.y<=41):
+            raise ValueError('City location must be a WGS84 point within Iran')
+        name=str(p.get('Name') or p.get('name') or '').strip()
+        province=str(p.get('ostan') or p.get('province_name') or '').strip()
+        if not name or not province:raise ValueError('City points require name and province')
+        identity=json.dumps([name,province,point.x,point.y],ensure_ascii=False,separators=(',',':'))
+        identifier='city:point:'+hashlib.sha256(identity.encode()).hexdigest()[:20]
+        props=dict(id=identifier,code='',name=name,kind='city',province_name=province)
+        normalize=lambda value: ''.join(str(value).replace('ي','ی').replace('ك','ک').replace('‌','').split())
+        hits=[]
+        for index in tree.query(point):
+            raw=source[int(index)]['properties'];parent=parents[code(raw['dCode'],6)]
+            if normalize(parent['province_name'])==normalize(province) and shapes[int(index)].covers(point):hits.append(parent)
+        if len(hits)==1:
+            parent=hits[0]
+            props.update(province_code=parent['province_code'],county_code=parent['county_code'],
+                county_name=parent['county_name'],district_code=parent['code'],district_name=parent['name'])
+        result.append(dict(type='Feature',id=identifier,properties=props,geometry=dict(type='Point',coordinates=[point.x,point.y])))
+    return result
+
+
+def build(world, cities=None, villages=None, city_points=ROOT/'data/area_to_search4.geojson'):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     output, source = {}, {}
     province_source = ROOT / 'data/area_to_search2.geojson'
@@ -74,6 +107,8 @@ def build(world, cities=None, villages=None):
             features.append(feature(shape(item['geometry']),props))
         output[level]=collection(features);source[level]=path.relative_to(ROOT).as_posix()
     settlements=[]
+    if not cities and city_points:
+        settlements.extend(city_point_features(city_points,output['district'],ROOT/'data/area_to_search3.geojson'))
     for kind, path in [('city',cities),('village',villages)]:
         if not path: continue
         for item in read(path):
@@ -82,7 +117,9 @@ def build(world, cities=None, villages=None):
             props={key:p[key] for key in ('province_code','province_name','county_code','county_name','district_code','district_name') if key in p}
             c=code(p['code']);props.update(id=kind+':'+c,code=c,name=p['name'],kind=kind)
             settlements.append(feature(shape(item['geometry']),props,.00005))
-    if settlements: output['settlement']=collection(settlements);source['settlement']='Operator supplied city/village polygons'
+    if settlements:
+        output['settlement']=collection(settlements)
+        source['settlement']='Existing city points: data/area_to_search4.geojson' if not cities else 'Operator supplied city/village polygons'
     neighbors=[]
     translations={'Afghanistan':'افغانستان','Pakistan':'پاکستان','Turkmenistan':'ترکمنستان','Azerbaijan':'جمهوری آذربایجان',
         'Armenia':'ارمنستان','Turkey':'ترکیه','Türkiye':'ترکیه','Iraq':'عراق','Kuwait':'کویت','Saudi Arabia':'عربستان',
@@ -101,7 +138,10 @@ def build(world, cities=None, villages=None):
         if len(set(ids))!=len(ids):raise ValueError('Duplicate boundary codes at '+level)
         filename=level+'.geojson'
         (OUTPUT/filename).write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-        manifest[level]=dict(file=filename,count=len(ids),source=source[level])
+        kinds={item['geometry']['type'] for item in data['features']}
+        manifest[level]=dict(file=filename,count=len(ids),source=source[level],
+            geometry_type='Point' if kinds=={'Point'} else 'Polygon' if kinds<={'Polygon','MultiPolygon'} else 'Mixed',
+            point_count=sum(item['geometry']['type']=='Point' for item in data['features']))
     # Preserve a previously prepared settlement file when rebuilding other levels.
     if not settlements and (OUTPUT/'settlement.geojson').exists():
         manifest['settlement']=dict(file='settlement.geojson',count=len(read(OUTPUT/'settlement.geojson')),source='Operator supplied city/village polygons')
@@ -114,4 +154,5 @@ if __name__=='__main__':
     parser.add_argument('--world',type=Path,required=True)
     parser.add_argument('--cities',type=Path)
     parser.add_argument('--villages',type=Path)
-    args=parser.parse_args();build(args.world,args.cities,args.villages)
+    parser.add_argument('--city-points',type=Path,default=ROOT/'data/area_to_search4.geojson')
+    args=parser.parse_args();build(args.world,args.cities,args.villages,args.city_points)

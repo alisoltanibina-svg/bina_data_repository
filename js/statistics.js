@@ -7,7 +7,7 @@ function formatStatValue(value) {
 (function () {
     const $=id=>document.getElementById(id);
     const labels={national:'کشور',province:'استان',county:'شهرستان',district:'بخش',settlement:'شهر و روستا'};
-    const notes={national:'مرز ایران و کشورهای پیرامون',province:'فقط مرز استان‌ها در داخل ایران',county:'مرز شهرستان‌ها',district:'مرز بخش‌ها',settlement:'مرز شهرها و روستاها پس از آماده‌سازی لایه مرزی'};
+    const notes={national:'مرز ایران و کشورهای پیرامون',province:'فقط مرز استان‌ها در داخل ایران',county:'مرز شهرستان‌ها',district:'مرز بخش‌ها',settlement:'نمایش موقعیت شهرها به صورت نقطه‌ای'};
     const dimensionLabels={province:'استان',county:'شهرستان',shahrestan:'شهرستان',district:'بخش',bakhsh:'بخش',city:'شهر',village:'روستا',roosta:'روستا',sex:'جنسیت',residence:'محل سکونت',age:'سن'};
     const state={catalog:[],selected:null,metadata:null,level:'national',year:'',filters:{},config:null,data:null};
     let viewer,selectionGeneration=0,dataGeneration=0,selectionController,dataController,retry,layerPromise=Promise.resolve();
@@ -112,7 +112,8 @@ function formatStatValue(value) {
             button.classList.toggle('no-observations',!!state.metadata && !state.metadata.levels.includes(button.dataset.level));
             button.title=state.metadata && !state.metadata.levels.includes(button.dataset.level)?'در این سطح داده‌ای ثبت نشده است.':notes[button.dataset.level];
         }
-        $('stat-level-note').textContent=notes[state.level];renderFilters();
+        const layer=state.config?.layers[state.level];
+        $('stat-level-note').textContent=layer?.geometry_type==='Point'?`${toFa(layer.count)} نقطه شهر؛ اندازه نقاط نشان‌دهنده مقدار آمار است.`:notes[state.level];renderFilters();
     }
     async function showLevel() {
         if(!state.config || !viewer)return;
@@ -123,8 +124,8 @@ function formatStatValue(value) {
             const available=await layerPromise;
             if(level!==state.level)return;
             if(!available && !state.config.layers[level]?.available) {
-                $('stat-level-note').textContent='لایه مرزی شهرها و روستاها هنوز آماده نشده است.';
-                status('مرز شهرها و روستاها هنوز آماده نشده است.');
+                $('stat-level-note').textContent='لایه موقعیت شهرها و روستاها هنوز آماده نشده است.';
+                status('موقعیت شهرها و روستاها هنوز آماده نشده است.');
             }
         }catch(err){error(err,async()=>{await showLevel();await loadData();});}
     }
@@ -155,12 +156,15 @@ function formatStatValue(value) {
     }
     function renderLegend(bins) {
         $('stat-legend-rows').replaceChildren();$('stat-legend').hidden=!bins.length;
-        $('stat-legend-title').textContent=`راهنمای مقدار · ${toFa(state.year)}`;
+        const sizes=bins[0]?.type==='size';
+        $('stat-legend-title').textContent=`${sizes?'اندازه نقاط':'راهنمای مقدار'} · ${toFa(state.year)}`;
+        $('stat-legend-note').textContent=sizes?'اندازه بر پایه قدرمطلق مقدار؛ حلقه خالی: بدون داده':'خاکستری: بدون داده یا چند مقدار';
         const formatter=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2});
         for(const bin of bins) {
-            const row=document.createElement('div');row.className='stat-legend-row';
+            const row=document.createElement('div');row.className='stat-legend-row'+(sizes?' stat-size-legend-row':'');
             const color=document.createElement('i');color.style.backgroundColor=bin.color;
-            const text=document.createElement('span');text.textContent=bin.label!=null?formatStatValue(bin.label):`${formatter.format(bin.min)} — ${formatter.format(bin.max)}`;
+            if(sizes){color.style.width=2*bin.radius+'px';color.style.height=2*bin.radius+'px';}
+            const text=document.createElement('span');text.textContent=sizes?formatter.format(bin.value):bin.label!=null?formatStatValue(bin.label):`${formatter.format(bin.min)} — ${formatter.format(bin.max)}`;
             row.append(color,text);$('stat-legend-rows').append(row);
         }
     }
@@ -176,13 +180,14 @@ function formatStatValue(value) {
             await layerPromise;if(generation!==dataGeneration)return;
             state.data=data;renderLegend(viewer.setValues(data));
             $('stat-export').disabled=!data.observations;
-            $('stat-summary').textContent=`${toFa(data.matched)} ناحیه دارای داده · ${toFa(data.observations)} مشاهده · ${labels[state.level]}`;
+            const pointLayer=state.config.layers[state.level]?.geometry_type==='Point';
+            $('stat-summary').textContent=`${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'} دارای داده · ${toFa(data.observations)} مشاهده · ${labels[state.level]}`;
             const messages=[];
             if(data.ambiguous)messages.push(`${toFa(data.ambiguous)} ناحیه چند مقدار دارد؛ تفکیک‌ها را انتخاب کنید. هیچ مقداری با هم جمع نشده است.`);
-            if(data.unmatched && data.boundaries_available)messages.push(`${toFa(data.unmatched)} مشاهده با مرزها تطبیق داده نشد.`);
-            if(!data.boundaries_available)messages.push('لایه مرزی شهرها و روستاها هنوز آماده نشده است.');
+            if(data.unmatched && data.boundaries_available)messages.push(`${toFa(data.unmatched)} مشاهده با ${pointLayer?'موقعیت‌ها':'مرزها'} تطبیق داده نشد.`);
+            if(!data.boundaries_available)messages.push('لایه موقعیت شهرها و روستاها هنوز آماده نشده است.');
             $('stat-data-note').textContent=messages.join(' ');
-            status(!data.boundaries_available?'لایه مرزی این سطح هنوز آماده نشده است.':data.ambiguous?'برای رنگ‌آمیزی نقشه، تفکیک‌ها را محدود کنید.':data.matched?`${labels[state.level]} · سال ${toFa(state.year)} · ${toFa(data.matched)} ناحیه`:'برای این سال و سطح، داده قابل نمایش وجود ندارد.');
+            status(!data.boundaries_available?'لایه موقعیت این سطح هنوز آماده نشده است.':data.ambiguous?pointLayer?'برای نمایش اندازه نقاط، تفکیک‌ها را محدود کنید.':'برای رنگ‌آمیزی نقشه، تفکیک‌ها را محدود کنید.':data.matched?`${labels[state.level]} · سال ${toFa(state.year)} · ${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'}`:pointLayer?`${toFa(state.config.layers[state.level].count)} نقطه شهر · بدون داده برای این انتخاب`:'برای این سال و سطح، داده قابل نمایش وجود ندارد.');
         }catch(err){if(generation===dataGeneration)error(err,()=>selectStat(state.selected,new URLSearchParams(location.search)));}
         finally{if(generation===dataGeneration)$('stat-map').setAttribute('aria-busy','false');}
     }
@@ -195,7 +200,14 @@ function formatStatValue(value) {
     async function init() {
         try {
             if(typeof L==='undefined')throw new Error('بارگذاری ابزار نقشه انجام نشد. صفحه را دوباره بارگذاری کنید.');
-            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature,isPanelOpen:()=>panelOpen});
+            const mapResponse=await dashboardFetch(`${window.API_BASE_URL}/api/maps/config`,{credentials:'include',cache:'no-store'});
+            if(mapResponse.status===401 || mapResponse.status===403){
+                setAuthNext({page:'statistics',search:location.search});location.replace(authLoginUrl());return;
+            }
+            if(!mapResponse.ok)throw new Error('تنظیمات نقشه نشان دریافت نشد. دوباره تلاش کنید.');
+            const mapConfig=await mapResponse.json();
+            if(typeof mapConfig.key!=='string' || !mapConfig.key.trim())throw new Error('کلید نقشه نشان تنظیم نشده است.');
+            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature,isPanelOpen:()=>panelOpen,config:mapConfig});
             state.config=await request('boundaries');
             setPanel(panelOpen);
             const initial=new URLSearchParams(location.search);

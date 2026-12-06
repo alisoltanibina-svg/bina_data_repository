@@ -2,26 +2,43 @@
   "province": {
     "file": "province.geojson",
     "count": 31,
-    "source": "data/area_to_search2.geojson"
+    "source": "data/area_to_search2.geojson",
+    "geometry_type": "Polygon",
+    "point_count": 0
   },
   "national": {
     "file": "national.geojson",
     "count": 1,
-    "source": "Union of the supplied province polygons; no internal borders"
+    "source": "Union of the supplied province polygons; no internal borders",
+    "geometry_type": "Polygon",
+    "point_count": 0
   },
   "county": {
     "file": "county.geojson",
     "count": 485,
-    "source": "data/search area/area_to_search3.geojson"
+    "source": "data/search area/area_to_search3.geojson",
+    "geometry_type": "Polygon",
+    "point_count": 0
   },
   "district": {
     "file": "district.geojson",
     "count": 1196,
-    "source": "data/area_to_search3.geojson"
+    "source": "data/area_to_search3.geojson",
+    "geometry_type": "Polygon",
+    "point_count": 0
+  },
+  "settlement": {
+    "file": "settlement.geojson",
+    "count": 1457,
+    "source": "Existing city points: data/area_to_search4.geojson",
+    "geometry_type": "Point",
+    "point_count": 1457
   },
   "context": {
     "file": "context.geojson",
     "count": 25,
-    "source": "Natural Earth Admin 0 Countries 1:50m v5.1.1 (public domain)"
+    "source": "Natural Earth Admin 0 Countries 1:50m v5.1.1 (public domain)",
+    "geometry_type": "Polygon",
+    "point_count": 0
   }
 }
