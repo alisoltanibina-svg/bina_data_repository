@@ -1,292 +1,243 @@
-// Statistical yearbooks: exact-value tables, independent geographic levels and shareable filters.
+﻿// Map-first statistical yearbooks; values are kept as decimal strings in details/exports.
 function formatStatValue(value) {
     if (value === null || value === undefined) return '—';
-    const [integer, fraction] = String(value).split('.');
-    return toFa(integer.replace(/\B(?=(\d{3})+(?!\d))/g, '٬') + (fraction ? '٫' + fraction : ''));
+    const [integer,fraction]=String(value).split('.');
+    return toFa(integer.replace(/\B(?=(\d{3})+(?!\d))/g,'٬')+(fraction?'٫'+fraction:''));
 }
-
 (function () {
-    const $ = id => document.getElementById(id);
-    const levelLabels = {national: 'کشور', province: 'استان', county: 'شهرستان'};
-    const dimensionLabels = {province: 'استان', county: 'شهرستان', shahrestan: 'شهرستان', country: 'کشور', sex: 'جنسیت', residence: 'محل سکونت', age: 'سن'};
-    const state = {catalog: [], selected: null, metadata: null, level: 'national', filters: {}, from: '', to: '', offset: 0, view: 'table', data: null};
-    let selectionRequest = 0, dataRequest = 0, selectionController, dataController, chart, retry;
-
-    function message(title, text) {
-        $('stat-empty-title').textContent = title;
-        $('stat-empty-text').textContent = text;
-        $('stat-empty').hidden = false;
+    const $=id=>document.getElementById(id);
+    const labels={national:'کشور',province:'استان',county:'شهرستان',district:'بخش',settlement:'شهر و روستا'};
+    const notes={national:'مرز ایران و کشورهای پیرامون',province:'فقط مرز استان‌ها در داخل ایران',county:'مرز شهرستان‌ها',district:'مرز بخش‌ها',settlement:'مرز شهرها و روستاها پس از آماده‌سازی لایه مرزی'};
+    const dimensionLabels={province:'استان',county:'شهرستان',shahrestan:'شهرستان',district:'بخش',bakhsh:'بخش',city:'شهر',village:'روستا',roosta:'روستا',sex:'جنسیت',residence:'محل سکونت',age:'سن'};
+    const state={catalog:[],selected:null,metadata:null,level:'national',year:'',filters:{},config:null,data:null};
+    let viewer,selectionGeneration=0,dataGeneration=0,selectionController,dataController,retry,layerPromise=Promise.resolve();
+    let panelOpen=!matchMedia('(max-width:767px)').matches;
+    function setPanel(open,focus=false) {
+        panelOpen=open;$('stat-panel').hidden=!open;$('stat-panel').inert=!open;
+        $('stat-panel-open').hidden=open;
+        $('stat-panel-open').setAttribute('aria-expanded',String(open));
+        $('stat-panel-close').setAttribute('aria-expanded',String(open));
+        viewer?.panelChanged();
+        if(focus)(open?$('stat-panel-close'):$('stat-panel-open')).focus();
     }
-    function clearResults() {
-        state.data = null;
-        if (chart) { chart.destroy(); chart = null; }
-        for (const id of ['stat-table-wrap', 'stat-chart-wrap', 'stat-pagination', 'stat-chart-note']) $(id).hidden = true;
-        $('stat-export').disabled = true;
+    function status(text) {$('stat-status-text').textContent=text;}
+    function clear() {
+        state.data=null;viewer?.clear();$('stat-legend').hidden=true;$('stat-feature').hidden=true;
+        $('stat-export').disabled=true;$('stat-data-note').textContent='';
     }
-    function error(err, action) {
-        if (err.name === 'AbortError') return;
-        $('stat-error-text').textContent = err.message || 'دریافت اطلاعات انجام نشد.';
-        $('stat-error').hidden = false;
-        document.querySelector('.stat-results').setAttribute('aria-busy', 'false');
-        retry = action;
-        $('stat-summary').textContent = 'دریافت داده‌ها انجام نشد.';
-        message('دریافت اطلاعات انجام نشد', 'اتصال را بررسی کنید و دوباره تلاش کنید.');
+    function error(err,action) {
+        if(err.name==='AbortError')return;
+        $('stat-error-text').textContent=err.message || 'دریافت اطلاعات انجام نشد.';
+        $('stat-error').hidden=false;retry=action;
+        status('دریافت اطلاعات انجام نشد؛ دوباره تلاش کنید.');
+        $('stat-map').setAttribute('aria-busy','false');
     }
-    async function request(endpoint, params, signal, blob = false) {
-        const response = await dashboardFetch(`${window.API_BASE_URL}/api/statistics/${endpoint}?${params}`, {credentials: 'include', signal});
-        if (response.status === 401 || response.status === 403) {
-            setAuthNext({page: 'statistics', search: location.search});
-            location.replace(authLoginUrl());
+    async function request(endpoint,params=new URLSearchParams(),signal,blob=false) {
+        const response=await dashboardFetch(`${window.API_BASE_URL}/api/statistics/${endpoint}?${params}`,{credentials:'include',signal});
+        if(response.status===401 || response.status===403) {
+            setAuthNext({page:'statistics',search:location.search});location.replace(authLoginUrl());
             throw new Error('برای مشاهده داده‌ها وارد حساب خود شوید.');
         }
-        if (!response.ok) {
-            let detail;
-            try { detail = (await response.json()).detail; } catch (_) { /* Use the readable fallback. */ }
-            throw new Error(typeof detail === 'string' ? detail : detail?.message || 'دریافت اطلاعات انجام نشد؛ دوباره تلاش کنید.');
+        if(!response.ok) {
+            let detail;try {detail=(await response.json()).detail;}catch(_){}
+            throw new Error(typeof detail==='string'?detail:detail?.message || 'دریافت اطلاعات انجام نشد.');
         }
-        return blob ? response.blob() : response.json();
+        return blob?response.blob():response.json();
     }
-    function selectionParams() { return new URLSearchParams(state.selected); }
-    function dataParams() {
-        const params = selectionParams();
-        params.set('level', state.level);
-        if (state.from) params.set('year_from', state.from);
-        if (state.to) params.set('year_to', state.to);
-        params.set('filters', JSON.stringify(state.filters));
-        return params;
+    function params() {
+        const result=new URLSearchParams(state.selected || {});result.set('level',state.level);
+        if(state.year)result.set('year',state.year);
+        result.set('filters',JSON.stringify(state.filters));return result;
     }
     function updateUrl() {
-        if (!state.selected) return;
-        const params = dataParams();
-        params.set('view', state.view);
-        history.replaceState(null, '', `${location.pathname}?${params}`);
-        $('stat-share').disabled = false;
+        if(!state.selected)return;
+        history.replaceState(null,'',`${location.pathname}?${params()}`);$('stat-share').disabled=false;
     }
-    function option(value, label) { const el = document.createElement('option'); el.value = value; el.textContent = label; return el; }
+    function option(value,label) {const item=document.createElement('option');item.value=value;item.textContent=label;return item;}
     function renderCatalog() {
-        const query = $('stat-search').value.trim().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, '');
-        const groups = new Map();
-        let count = 0;
-        for (const item of state.catalog) {
-            if (query && ![item.book, item.table, item.stat_name].join(' ').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, '').includes(query)) continue;
-            if (!groups.has(item.book)) groups.set(item.book, new Map());
-            const tables = groups.get(item.book);
-            if (!tables.has(item.table)) tables.set(item.table, []);
-            tables.get(item.table).push(item);
-            count++;
+        const normalize=value=>value.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,'');
+        const query=normalize($('stat-search').value.trim());const groups=new Map();let count=0;
+        for(const item of state.catalog) {
+            if(query && !normalize([item.book,item.table,item.stat_name].join(' ')).includes(query))continue;
+            if(!groups.has(item.book))groups.set(item.book,new Map());
+            const tables=groups.get(item.book);if(!tables.has(item.table))tables.set(item.table,[]);
+            tables.get(item.table).push(item);count++;
         }
-        $('stat-catalog-count').textContent = `${toFa(count)} آمار در ${toFa(groups.size)} کتاب`;
-        $('stat-catalog').replaceChildren();
-        for (const [book, tables] of groups) {
-            const section = document.createElement('details');
-            const heading = document.createElement('summary'); heading.textContent = book;
-            section.append(heading); section.open = !!query || state.selected?.book === book;
-            for (const [table, items] of tables) {
-                const nested = document.createElement('details');
-                const title = document.createElement('summary'); title.textContent = table; nested.append(title);
-                nested.open = !!query || (state.selected?.book === book && state.selected?.table === table);
-                for (const item of items) {
-                    const button = document.createElement('button'); button.type = 'button'; button.textContent = item.stat_name;
-                    const current = state.selected && ['book', 'table', 'stat_name'].every(key => item[key] === state.selected[key]);
-                    button.setAttribute('aria-current', String(!!current));
-                    button.addEventListener('click', () => selectStat(item)); nested.append(button);
+        $('stat-catalog-count').textContent=`${toFa(count)} آمار`;$('stat-catalog').replaceChildren();
+        for(const [book,tables] of groups) {
+            const section=document.createElement('details'),heading=document.createElement('summary');heading.textContent=book;
+            section.append(heading);section.open=!!query || state.selected?.book===book;
+            for(const [table,items] of tables) {
+                const nested=document.createElement('details'),title=document.createElement('summary');title.textContent=table;nested.append(title);
+                nested.open=!!query || state.selected?.book===book && state.selected?.table===table;
+                for(const item of items) {
+                    const button=document.createElement('button');button.type='button';button.textContent=item.stat_name;
+                    button.setAttribute('aria-current',String(!!state.selected && ['book','table','stat_name'].every(key=>state.selected[key]===item[key])));
+                    button.addEventListener('click',()=>selectStat(item));nested.append(button);
                 }
                 section.append(nested);
             }
             $('stat-catalog').append(section);
         }
-        if (!count) $('stat-catalog').textContent = query ? 'نتیجه‌ای یافت نشد.' : 'هنوز کتابی ثبت نشده است.';
+        if(!count)$('stat-catalog').textContent=query?'نتیجه‌ای یافت نشد.':'هنوز کتابی ثبت نشده است.';
     }
     function renderFilters() {
         $('stat-filters').replaceChildren();
-        for (const filter of state.metadata.filters[state.level] || []) {
-            const label = document.createElement('label'); label.textContent = dimensionLabels[filter.name] || filter.name;
-            const select = document.createElement('select'); select.dataset.dimension = filter.name;
-            select.append(option('', 'همه موارد'));
-            for (const item of filter.values) select.append(option(item.value, item.label));
-            select.value = state.filters[filter.name] || '';
-            select.addEventListener('change', () => {
-                if (select.value) state.filters[filter.name] = select.value; else delete state.filters[filter.name];
-                state.offset = 0; loadData();
-            });
-            label.append(select); $('stat-filters').append(label);
+        for(const filter of state.metadata?.filters[state.level] || []) {
+            const label=document.createElement('label');label.textContent=dimensionLabels[filter.name] || filter.name;
+            const select=document.createElement('select');select.dataset.dimension=filter.name;
+            select.append(option('','همه موارد'));
+            for(const item of filter.values)select.append(option(item.value,item.label));
+            select.value=state.filters[filter.name] || '';
+            select.addEventListener('change',()=>{
+                if(select.value)state.filters[filter.name]=select.value;else delete state.filters[filter.name];
+                loadData();
+            });label.append(select);$('stat-filters').append(label);
         }
-        if (!$('stat-filters').children.length) $('stat-filters').textContent = 'تفکیک دیگری برای این سطح ثبت نشده است.';
+        if(!$('stat-filters').children.length) {
+            const note=document.createElement('p');note.className='stat-note';note.textContent='تفکیک دیگری برای این سطح ثبت نشده است.';$('stat-filters').append(note);
+        }
     }
     function renderControls() {
-        const years = state.metadata.years;
-        for (const id of ['stat-year-from', 'stat-year-to']) {
-            $(id).replaceChildren(...years.map(year => option(year, toFa(year))));
+        const years=state.metadata?.years || [];
+        $('stat-year').replaceChildren(...years.map(year=>option(year,toFa(year))));$('stat-year').value=state.year;
+        $('stat-controls').hidden=!years.length;$('stat-timeline').hidden=!years.length;
+        $('stat-year-slider').max=Math.max(0,years.length-1);$('stat-year-slider').value=Math.max(0,years.map(String).indexOf(state.year));
+        $('stat-year-current').textContent=toFa(state.year);
+        $('stat-year-prev').disabled=years.map(String).indexOf(state.year)<=0;
+        $('stat-year-next').disabled=years.map(String).indexOf(state.year)>=years.length-1;
+        for(const button of $('stat-levels').querySelectorAll('button')) {
+            const active=state.level===button.dataset.level;
+            button.setAttribute('aria-pressed',String(active));
+            button.classList.toggle('no-observations',!!state.metadata && !state.metadata.levels.includes(button.dataset.level));
+            button.title=state.metadata && !state.metadata.levels.includes(button.dataset.level)?'در این سطح داده‌ای ثبت نشده است.':notes[button.dataset.level];
         }
-        $('stat-year-from').value = state.from;
-        $('stat-year-to').value = state.to;
-        for (const button of $('stat-levels').querySelectorAll('button')) {
-            button.disabled = !state.metadata.levels.includes(button.dataset.level);
-            button.setAttribute('aria-pressed', String(button.dataset.level === state.level));
-            button.title = button.disabled ? 'در این سطح داده‌ای ثبت نشده است.' : '';
-        }
-        $('stat-controls').hidden = !years.length;
-        renderFilters();
+        $('stat-level-note').textContent=notes[state.level];renderFilters();
     }
-    async function selectStat(item, initial = null) {
-        const token = ++selectionRequest;
-        ++dataRequest;
-        selectionController?.abort(); dataController?.abort();
-        selectionController = new AbortController();
-        state.selected = {book: item.book, table: item.table, stat_name: item.stat_name};
-        state.metadata = null; state.filters = {}; state.offset = 0;
-        $('stat-error').hidden = true; $('stat-controls').hidden = true;
-        document.querySelector('.stat-results').setAttribute('aria-busy', 'true');
-        clearResults(); renderCatalog(); updateUrl();
-        $('stat-title').textContent = item.stat_name;
-        $('stat-breadcrumb').textContent = `آمارنامه‌ها / ${item.book}`;
-        $('stat-subtitle').textContent = item.table;
-        $('stat-summary').textContent = 'در حال دریافت اطلاعات آمار…';
-        message('در حال آماده‌سازی داده‌ها', 'سال‌ها و تفکیک‌های موجود در حال دریافت هستند.');
+    async function showLevel() {
+        if(!state.config || !viewer)return;
+        $('stat-feature').hidden=true;
+        const level=state.level;
+        layerPromise=viewer.showLevel(level,state.config);
         try {
-            const metadata = await request('selection', selectionParams(), selectionController.signal);
-            if (token !== selectionRequest) return;
-            state.metadata = metadata;
-            state.level = metadata.levels.includes(initial?.get('level')) ? initial.get('level') : metadata.levels[0] || 'national';
-            state.from = String(metadata.years[0] || ''); state.to = String(metadata.years.at(-1) || '');
-            if (initial) {
-                for (const [param, key] of [['year_from', 'from'], ['year_to', 'to']]) {
-                    if (metadata.years.map(String).includes(initial.get(param))) state[key] = initial.get(param);
-                }
-                if (Number(state.from) > Number(state.to)) [state.from, state.to] = [state.to, state.from];
-                state.view = ['table', 'trend', 'compare'].includes(initial.get('view')) ? initial.get('view') : 'table';
-                try {
-                    const filters = JSON.parse(initial.get('filters') || '{}');
-                    for (const filter of metadata.filters[state.level] || []) {
-                        if (filter.values.some(value => value.value === filters?.[filter.name])) state.filters[filter.name] = filters[filter.name];
-                    }
-                } catch (_) { /* Ignore malformed bookmark filters. */ }
+            const available=await layerPromise;
+            if(level!==state.level)return;
+            if(!available && !state.config.layers[level]?.available) {
+                $('stat-level-note').textContent='لایه مرزی شهرها و روستاها هنوز آماده نشده است.';
+                status('مرز شهرها و روستاها هنوز آماده نشده است.');
             }
-            renderControls(); await loadData();
-        } catch (err) { if (token === selectionRequest) error(err, () => selectStat(item, initial)); }
+        }catch(err){error(err,async()=>{await showLevel();await loadData();});}
+    }
+    async function selectStat(item,initial=null) {
+        const generation=++selectionGeneration;++dataGeneration;
+        selectionController?.abort();dataController?.abort();selectionController=new AbortController();
+        state.selected={book:item.book,table:item.table,stat_name:item.stat_name};state.metadata=null;state.filters={};
+        clear();$('stat-error').hidden=true;renderCatalog();
+        $('stat-title').textContent=item.stat_name;$('stat-breadcrumb').textContent=`آمارنامه‌ها / ${item.book}`;
+        $('stat-subtitle').textContent=item.table;status('در حال دریافت سال‌ها و تفکیک‌ها…');
+        try {
+            const metadata=await request('selection',new URLSearchParams(state.selected),selectionController.signal);
+            if(generation!==selectionGeneration)return;
+            state.metadata=metadata;
+            if(initial && labels[initial.get('level')])state.level=initial.get('level');
+            else if(!metadata.levels.includes(state.level) && metadata.levels.length)state.level=metadata.levels[0];
+            const requested=initial?.get('year') || initial?.get('year_to');
+            state.year=metadata.years.map(String).includes(requested)?requested:String(metadata.years.at(-1) || '');
+            if(initial)try {
+                const filters=JSON.parse(initial.get('filters') || '{}');
+                for(const filter of metadata.filters[state.level] || [])
+                    if(filter.values.some(item=>item.value===filters?.[filter.name]))state.filters[filter.name]=filters[filter.name];
+            }catch(_){}
+            renderControls();await showLevel();
+            if(generation!==selectionGeneration)return;
+            updateUrl();await loadData();
+        }catch(err){if(generation===selectionGeneration)error(err,()=>selectStat(item,initial));}
+    }
+    function renderLegend(bins) {
+        $('stat-legend-rows').replaceChildren();$('stat-legend').hidden=!bins.length;
+        $('stat-legend-title').textContent=`راهنمای مقدار · ${toFa(state.year)}`;
+        const formatter=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2});
+        for(const bin of bins) {
+            const row=document.createElement('div');row.className='stat-legend-row';
+            const color=document.createElement('i');color.style.backgroundColor=bin.color;
+            const text=document.createElement('span');text.textContent=bin.label!=null?formatStatValue(bin.label):`${formatter.format(bin.min)} — ${formatter.format(bin.max)}`;
+            row.append(color,text);$('stat-legend-rows').append(row);
+        }
     }
     async function loadData() {
-        const token = ++dataRequest;
-        dataController?.abort(); dataController = new AbortController();
-        clearResults(); updateUrl(); $('stat-error').hidden = true;
-        $('stat-summary').textContent = 'در حال دریافت داده‌ها…';
-        document.querySelector('.stat-results').setAttribute('aria-busy', 'true');
-        message('در حال دریافت داده‌ها', 'انتخاب شما در حال بارگذاری است.');
-        const params = dataParams(); params.set('offset', state.offset); params.set('limit', 50);
+        const generation=++dataGeneration;dataController?.abort();dataController=new AbortController();
+        clear();updateUrl();$('stat-error').hidden=true;
+        if(!state.selected || !state.year) {
+            status('برای نمایش داده‌ها یک آمار دارای مشاهده انتخاب کنید.');$('stat-summary').textContent='در این آمار هنوز مشاهده‌ای ثبت نشده است.';return;
+        }
+        status('در حال دریافت داده‌های نقشه…');$('stat-map').setAttribute('aria-busy','true');
         try {
-            const data = await request('data', params, dataController.signal);
-            if (token !== dataRequest) return;
-            state.data = data;
-            $('stat-summary').textContent = `${toFa(data.total_series)} ردیف · ${toFa(data.total_observations)} مشاهده · سطح ${levelLabels[state.level]}`;
-            $('stat-export').disabled = !data.total_observations;
-            renderResults();
-        } catch (err) { if (token === dataRequest) error(err, loadData); }
-        finally { if (token === dataRequest) document.querySelector('.stat-results').setAttribute('aria-busy', 'false'); }
+            const data=await request('map-data',params(),dataController.signal);
+            await layerPromise;if(generation!==dataGeneration)return;
+            state.data=data;renderLegend(viewer.setValues(data));
+            $('stat-export').disabled=!data.observations;
+            $('stat-summary').textContent=`${toFa(data.matched)} ناحیه دارای داده · ${toFa(data.observations)} مشاهده · ${labels[state.level]}`;
+            const messages=[];
+            if(data.ambiguous)messages.push(`${toFa(data.ambiguous)} ناحیه چند مقدار دارد؛ تفکیک‌ها را انتخاب کنید. هیچ مقداری با هم جمع نشده است.`);
+            if(data.unmatched && data.boundaries_available)messages.push(`${toFa(data.unmatched)} مشاهده با مرزها تطبیق داده نشد.`);
+            if(!data.boundaries_available)messages.push('لایه مرزی شهرها و روستاها هنوز آماده نشده است.');
+            $('stat-data-note').textContent=messages.join(' ');
+            status(!data.boundaries_available?'لایه مرزی این سطح هنوز آماده نشده است.':data.ambiguous?'برای رنگ‌آمیزی نقشه، تفکیک‌ها را محدود کنید.':data.matched?`${labels[state.level]} · سال ${toFa(state.year)} · ${toFa(data.matched)} ناحیه`:'برای این سال و سطح، داده قابل نمایش وجود ندارد.');
+        }catch(err){if(generation===dataGeneration)error(err,()=>selectStat(state.selected,new URLSearchParams(location.search)));}
+        finally{if(generation===dataGeneration)$('stat-map').setAttribute('aria-busy','false');}
     }
-    function renderResults() {
-        const data = state.data;
-        if (!data) return;
-        for (const button of $('stat-views').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
-        $('stat-empty').hidden = !!data.series.length;
-        $('stat-table-wrap').hidden = !data.series.length || state.view !== 'table';
-        $('stat-chart-wrap').hidden = !data.series.length || state.view === 'table';
-        $('stat-chart-note').hidden = state.view === 'table' || !data.series.length;
-        $('stat-pagination').hidden = !data.series.length;
-        if (!data.series.length) {
-            message('داده‌ای برای این انتخاب موجود نیست', 'سطح جغرافیایی، بازه سال یا تفکیک‌ها را تغییر دهید. داده‌ها پس از ثبت در آمارنامه اینجا نمایش داده می‌شوند.');
-            return;
-        }
-        $('stat-page-label').textContent = `ردیف ${toFa(state.offset + 1)} تا ${toFa(state.offset + data.series.length)} از ${toFa(data.total_series)}`;
-        $('stat-prev').disabled = state.offset === 0;
-        $('stat-next').disabled = state.offset + data.series.length >= data.total_series;
-        if (chart) { chart.destroy(); chart = null; }
-        if (state.view === 'table') {
-            const thead = $('stat-data-table').querySelector('thead'); const tbody = $('stat-data-table').querySelector('tbody');
-            thead.replaceChildren(); tbody.replaceChildren();
-            const row = document.createElement('tr');
-            for (const label of ['جغرافیا / تفکیک', ...data.years.map(toFa)]) {
-                const th = document.createElement('th'); th.scope = 'col'; th.textContent = label; row.append(th);
-            }
-            thead.append(row);
-            for (const series of data.series) {
-                const tr = document.createElement('tr'); const heading = document.createElement('th');
-                heading.scope = 'row'; heading.textContent = series.label; tr.append(heading);
-                for (const year of data.years) { const td = document.createElement('td'); td.textContent = formatStatValue(series.values[year]); tr.append(td); }
-                tbody.append(tr);
-            }
-            $('stat-caption').textContent = `${state.selected.stat_name} — ${levelLabels[state.level]}`;
-            return;
-        }
-        if (typeof Chart === 'undefined') {
-            $('stat-chart-wrap').hidden = true;
-            message('نمودار در دسترس نیست', 'برای مشاهده داده‌ها، نمایش جدول را انتخاب کنید.'); return;
-        }
-        const series = data.series.slice(0, 12);
-        const colors = ['#596315', '#ab965d', '#527b80', '#b77654', '#837698', '#8eaa64', '#5273a1', '#bba158', '#588b6b', '#a16e86', '#807d57', '#7ca0a8'];
-        const numeric = value => value == null || !Number.isFinite(Number(value)) ? null : Number(value);
-        const latest = data.years.at(-1);
-        const datasets = state.view === 'compare' ? [{label: toFa(latest), data: series.map(item => numeric(item.values[latest])), backgroundColor: colors, borderRadius: 4}] :
-            series.map((item, index) => ({label: item.label, data: data.years.map(year => numeric(item.values[year])), borderColor: colors[index], backgroundColor: colors[index], tension: .2, spanGaps: false, pointRadius: 3}));
-        chart = new Chart($('stat-chart'), {type: state.view === 'compare' ? 'bar' : 'line', data: {
-            labels: state.view === 'compare' ? series.map(item => item.label) : data.years.map(toFa), datasets}, options: {
-            responsive: true, maintainAspectRatio: false, locale: 'fa-IR', animation: false,
-            plugins: {legend: {display: state.view !== 'compare', position: 'bottom', rtl: true, labels: {font: {family: 'PeydaFaNumWeb'}, boxWidth: 10}}},
-            scales: {x: {ticks: {font: {family: 'PeydaFaNumWeb'}, maxRotation: 45}}, y: {ticks: {font: {family: 'PeydaFaNumWeb'}}}}}});
-        $('stat-chart-note').textContent = `نمودار، ${toFa(series.length)} ردیف نخست این صفحه را نشان می‌دهد${state.view === 'compare' ? `؛ سال ${toFa(latest)}` : ''}. مقادیر دقیق در جدول و فایل خروجی قرار دارند.`;
+    function selectFeature(props,result) {
+        $('stat-feature-name').textContent=props.name;$('stat-feature-level').textContent=labels[state.level];
+        $('stat-feature-value').textContent=result?.status==='ambiguous'?'چند مقدار':formatStatValue(result?.value);
+        $('stat-feature-detail').textContent=result?.status==='ambiguous'?'برای مشاهده مقدار دقیق، یک ترکیب از تفکیک‌ها را انتخاب کنید.':`${state.selected?.stat_name || 'داده‌ای انتخاب نشده است'}${state.year?' · '+toFa(state.year):''}`;
+        $('stat-feature').hidden=false;
     }
     async function init() {
-        const initial = new URLSearchParams(location.search);
-        $('stat-error').hidden = true;
         try {
-            const catalog = await request('catalog', new URLSearchParams());
-            state.catalog = catalog.items; renderCatalog();
-            if (!state.catalog.length) {
-                $('stat-summary').textContent = 'هنوز داده‌ای منتشر نشده است.';
-                message('آمارنامه‌ها به‌زودی در دسترس خواهند بود', 'پس از ثبت کتاب‌ها و داده‌های آماری، می‌توانید آن‌ها را در سطح کشور، استان و شهرستان بررسی کنید.');
-                return;
-            }
-            const selected = state.catalog.find(item => ['book', 'table', 'stat_name'].every(key => item[key] === initial.get(key))) || state.catalog[0];
-            await selectStat(selected, initial);
-        } catch (err) { error(err, init); }
+            if(typeof L==='undefined')throw new Error('بارگذاری ابزار نقشه انجام نشد. صفحه را دوباره بارگذاری کنید.');
+            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature,isPanelOpen:()=>panelOpen});
+            state.config=await request('boundaries');
+            setPanel(panelOpen);
+            const initial=new URLSearchParams(location.search);
+            if(labels[initial.get('level')])state.level=initial.get('level');
+            await showLevel();renderControls();
+            const catalog=await request('catalog');state.catalog=catalog.items;renderCatalog();
+            if(!state.catalog.length){status('یک آمار را پس از ثبت کتاب‌ها انتخاب کنید.');$('stat-summary').textContent='هنوز آمارنامه‌ای منتشر نشده است.';return;}
+            const item=state.catalog.find(item=>['book','table','stat_name'].every(key=>item[key]===initial.get(key))) || state.catalog[0];
+            await selectStat(item,initial);
+        }catch(err){error(err,()=>location.reload());}
     }
-    $('stat-search').addEventListener('input', renderCatalog);
-    $('stat-retry').addEventListener('click', () => retry?.());
-    $('stat-levels').addEventListener('click', event => {
-        const button = event.target.closest('button[data-level]');
-        if (!button || button.disabled || !state.metadata || state.level === button.dataset.level) return;
-        state.level = button.dataset.level; state.filters = {}; state.offset = 0; renderControls(); loadData();
+    $('stat-panel-open').addEventListener('click',()=>setPanel(true,true));
+    $('stat-panel-close').addEventListener('click',()=>setPanel(false,true));
+    $('stat-search').addEventListener('input',renderCatalog);
+    $('stat-retry').addEventListener('click',()=>retry?.());
+    $('stat-fit').addEventListener('click',()=>viewer?.fit());
+    $('stat-zoom-in').addEventListener('click',()=>viewer?.zoomIn());
+    $('stat-zoom-out').addEventListener('click',()=>viewer?.zoomOut());
+    $('stat-feature-close').addEventListener('click',()=>{$('stat-feature').hidden=true;});
+    $('stat-levels').addEventListener('click',async event=>{
+        const button=event.target.closest('button[data-level]');if(!button || button.dataset.level===state.level)return;
+        ++dataGeneration;dataController?.abort();state.level=button.dataset.level;state.filters={};clear();renderControls();
+        await showLevel();await loadData();
     });
-    for (const id of ['stat-year-from', 'stat-year-to']) $(id).addEventListener('change', () => {
-        state.from = $('stat-year-from').value; state.to = $('stat-year-to').value;
-        if (+state.from > +state.to) {
-            if (id === 'stat-year-from') state.to = state.from; else state.from = state.to;
-        }
-        state.offset = 0; renderControls(); loadData();
+    function selectYear(year){state.year=String(year);renderControls();loadData();}
+    $('stat-year').addEventListener('change',()=>selectYear($('stat-year').value));
+    $('stat-year-slider').addEventListener('input',()=>{const year=state.metadata?.years[Number($('stat-year-slider').value)];if(year!=null)selectYear(year);});
+    for(const [id,direction] of [['stat-year-prev',-1],['stat-year-next',1]])$(id).addEventListener('click',()=>{
+        const years=state.metadata?.years || [];const index=years.map(String).indexOf(state.year)+direction;if(years[index]!=null)selectYear(years[index]);
     });
-    $('stat-reset').addEventListener('click', () => {
-        if (!state.metadata) return;
-        state.filters = {}; state.offset = 0;
-        state.from = String(state.metadata.years[0] || ''); state.to = String(state.metadata.years.at(-1) || '');
-        renderControls(); loadData();
+    $('stat-reset').addEventListener('click',()=>{state.filters={};renderControls();loadData();});
+    $('stat-share').addEventListener('click',async()=>{
+        try{await navigator.clipboard.writeText(location.href);showNotice('پیوند انتخاب شما کپی شد.');}
+        catch(_){showNotice('نشانی صفحه را از نوار مرورگر کپی کنید.');}
     });
-    $('stat-views').addEventListener('click', event => {
-        const button = event.target.closest('button[data-view]'); if (!button) return;
-        state.view = button.dataset.view; updateUrl(); renderResults();
+    $('stat-export').addEventListener('click',async()=>{
+        $('stat-export').disabled=true;
+        try{
+            const selected=params();selected.delete('year');selected.set('year_from',state.year);selected.set('year_to',state.year);
+            const blob=await request('export',selected,undefined,true);const url=URL.createObjectURL(blob),anchor=document.createElement('a');
+            anchor.href=url;anchor.download='statistics.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        }catch(err){showNotice(err.message);}finally{$('stat-export').disabled=!state.data?.observations;}
     });
-    $('stat-prev').addEventListener('click', () => { state.offset = Math.max(0, state.offset - 50); loadData(); });
-    $('stat-next').addEventListener('click', () => { state.offset += 50; loadData(); });
-    $('stat-share').addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(location.href); showNotice('پیوند انتخاب شما کپی شد.'); }
-        catch (_) { showNotice('برای اشتراک، نشانی صفحه را از نوار مرورگر کپی کنید.'); }
-    });
-    $('stat-export').addEventListener('click', async () => {
-        $('stat-export').disabled = true;
-        try {
-            const blob = await request('export', dataParams(), undefined, true);
-            const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
-            anchor.href = url; anchor.download = 'statistics.csv'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch (err) { showNotice(err.message); }
-        finally { $('stat-export').disabled = !state.data?.total_observations; }
-    });
-    onReady(init);
+    setPanel(panelOpen);onReady(init);
 })();

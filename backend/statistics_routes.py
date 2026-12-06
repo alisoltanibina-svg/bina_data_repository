@@ -8,6 +8,9 @@ from fastapi.responses import JSONResponse, Response
 from backend import database
 from backend.statistics import (BASE_WHERE, csv_text, level_sql, national_codes,
     parse_filters, selection_metadata, series_label)
+from backend.statistics_map import boundary_config, boundaries, map_observations
+
+GeographicLevel = Literal['national', 'province', 'county', 'district', 'settlement']
 
 
 def build_router(require_user):
@@ -18,6 +21,11 @@ def build_router(require_user):
 
     def lookup(conn):
         return database.fetchall_dicts(conn, 'SELECT dimension_name, dimension_value, dimension_key FROM analytics.dimensions')
+
+    @router.get('/boundaries')
+    def boundary_catalog(request: Request):
+        require_user(request)
+        return response(boundary_config())
 
     def require_selection(conn, params):
         if not database.fetchone_dict(conn, f'SELECT 1 FROM statistics.stat_books WHERE {BASE_WHERE}', params):
@@ -70,7 +78,7 @@ def build_router(require_user):
     @router.get('/data')
     def data(request: Request, book: str = Query(min_length=1, max_length=500),
              table: str = Query(min_length=1, max_length=500), stat_name: str = Query(min_length=1, max_length=500),
-             level: Literal['national', 'province', 'county'] = 'national',
+             level: GeographicLevel = 'national',
              year_from: int | None = Query(default=None, ge=1, le=9999),
              year_to: int | None = Query(default=None, ge=1, le=9999),
              filters: str = Query(default='{}', max_length=8000),
@@ -102,7 +110,7 @@ def build_router(require_user):
     @router.get('/export')
     def export(request: Request, book: str = Query(min_length=1, max_length=500),
                table: str = Query(min_length=1, max_length=500), stat_name: str = Query(min_length=1, max_length=500),
-               level: Literal['national', 'province', 'county'] = 'national',
+               level: GeographicLevel = 'national',
                year_from: int | None = Query(default=None, ge=1, le=9999),
                year_to: int | None = Query(default=None, ge=1, le=9999), filters: str = Query(default='{}', max_length=8000)):
         require_user(request)
@@ -114,5 +122,22 @@ def build_router(require_user):
                 raise HTTPException(413, 'برای دریافت فایل، بازه سال یا تفکیک‌ها را محدود کنید. حداکثر خروجی ۱۰۰٬۰۰۰ مشاهده است.')
         return Response(csv_text(rows, definitions), media_type='text/csv; charset=utf-8', headers={
             'Content-Disposition': 'attachment; filename="statistics.csv"', 'Cache-Control': 'private, no-store', 'Vary': 'Cookie'})
+
+    @router.get('/map-data')
+    def map_data(request: Request, book: str = Query(min_length=1,max_length=500),
+                 table: str = Query(min_length=1,max_length=500), stat_name: str = Query(min_length=1,max_length=500),
+                 level: GeographicLevel = 'national', year: int = Query(ge=1,le=9999),
+                 filters: str = Query(default='{}',max_length=8000)):
+        require_user(request)
+        features=boundaries(level)
+        with database.db_connection() as conn:
+            where,params,definitions=query_selection(conn,book,table,stat_name,level,year,year,filters)
+            rows=database.fetchall_dicts(conn,f'''SELECT dim_cat_values, value::text AS value
+                FROM statistics.stat_values WHERE {where} ORDER BY dim_cat_values LIMIT 20001''',params)
+            if len(rows)>20000:
+                raise HTTPException(422,'برای نمایش نقشه، تفکیک‌ها را محدود کنید. حداکثر ۲۰٬۰۰۰ مشاهده در یک سال قابل نمایش است.')
+        result=map_observations(rows,definitions,level,features) if features else dict(
+            values={},matched=0,ambiguous=0,unmatched=len(rows),unmatched_labels=[],observations=len(rows))
+        return response(dict(**result,level=level,year=year,boundaries_available=bool(features)))
 
     return router

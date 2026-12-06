@@ -1,0 +1,27 @@
+{
+  "province": {
+    "file": "province.geojson",
+    "count": 31,
+    "source": "data/area_to_search2.geojson"
+  },
+  "national": {
+    "file": "national.geojson",
+    "count": 1,
+    "source": "Union of the supplied province polygons; no internal borders"
+  },
+  "county": {
+    "file": "county.geojson",
+    "count": 485,
+    "source": "data/search area/area_to_search3.geojson"
+  },
+  "district": {
+    "file": "district.geojson",
+    "count": 1196,
+    "source": "data/area_to_search3.geojson"
+  },
+  "context": {
+    "file": "context.geojson",
+    "count": 25,
+    "source": "Natural Earth Admin 0 Countries 1:50m v5.1.1 (public domain)"
+  }
+}

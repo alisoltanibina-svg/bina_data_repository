@@ -43,6 +43,7 @@ MAINTENANCE.md
 SCHEMA_CUTOVER.md
 POI_EDITORIAL.md
 POI_REPAIR_GUIDE.md
+STATISTICAL_YEARBOOKS.md
 
 backend/_storage_audit*.json
 backend/_api_hashes.json

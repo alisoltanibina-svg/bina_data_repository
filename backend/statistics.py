@@ -6,11 +6,18 @@ from collections import defaultdict
 
 from backend.explorer_dimensions import dimension_values
 
-LEVELS = ('national', 'province', 'county')
+LEVELS = ('national', 'province', 'county', 'district', 'settlement')
 PROVINCE_KEYS = ('province', 'استان')
 COUNTY_KEYS = ('county', 'shahrestan', 'شهرستان')
+DISTRICT_KEYS = ('district', 'bakhsh', 'بخش')
+CITY_KEYS = ('city', 'shahr', 'شهر')
+VILLAGE_KEYS = ('village', 'rural_settlement', 'roosta', 'روستا', 'آبادی')
+GEO_KEYS = {'province': PROVINCE_KEYS, 'county': COUNTY_KEYS, 'district': DISTRICT_KEYS,
+            'settlement': CITY_KEYS + VILLAGE_KEYS}
+ALL_GEO_KEYS = tuple(key for keys in GEO_KEYS.values() for key in keys)
 NATIONAL_LABELS = {'کلکشور', 'کشور', 'ایران', 'جمهوریاسلامیایران', 'جمع', 'کل', 'مجموع'}
 TOTAL_LABELS = NATIONAL_LABELS | {'کلاستان', 'تمامشهرستانها', 'همهشهرستانها'}
+TOTAL_LABELS |= {'کلشهرستان', 'کلبخش', 'همهشهرها', 'همهروستاها', 'جمعشهرها', 'جمعروستاها'}
 BASE_WHERE = 'book=:book AND "table"=:table AND stat_name=:stat_name'
 
 
@@ -22,24 +29,24 @@ def national_codes(lookup):
     result = defaultdict(list)
     for row in lookup:
         key = row['dimension_name']
-        totals = TOTAL_LABELS if key in COUNTY_KEYS else NATIONAL_LABELS
-        if key in PROVINCE_KEYS + COUNTY_KEYS and normalized_label(row['dimension_key']) in totals:
+        totals = NATIONAL_LABELS if key in PROVINCE_KEYS else TOTAL_LABELS
+        if key in ALL_GEO_KEYS and normalized_label(row['dimension_key']) in totals:
             result[key].append(str(row['dimension_value']))
     return dict(result)
 
 
 def geographic_level(dims, codes):
-    if any(key in dims and dims[key] not in codes.get(key, []) for key in COUNTY_KEYS):
-        return 'county'
-    if any(key in dims and dims[key] not in codes.get(key, []) for key in PROVINCE_KEYS):
-        return 'province'
+    for level in ('settlement', 'district', 'county', 'province'):
+        if any(key in dims and dims[key] not in codes.get(key, []) for key in GEO_KEYS[level]):
+            return level
     return 'national'
 
 
 def level_sql():
     def detail(keys):
         return ' OR '.join(f"(dim_cat_values ? '{key}' AND NOT COALESCE((CAST(:national_codes AS jsonb)->'{key}') ? (dim_cat_values->>'{key}'), false))" for key in keys)
-    return f"CASE WHEN {detail(COUNTY_KEYS)} THEN 'county' WHEN {detail(PROVINCE_KEYS)} THEN 'province' ELSE 'national' END"
+    return 'CASE ' + ' '.join(f"WHEN {detail(GEO_KEYS[level])} THEN '{level}'" for level in
+        ('settlement', 'district', 'county', 'province')) + " ELSE 'national' END"
 
 
 def series_label(dims, lookup):

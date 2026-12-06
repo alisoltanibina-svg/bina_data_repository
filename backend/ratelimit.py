@@ -46,6 +46,7 @@ _EXPENSIVE_PATHS = frozenset(
         "/api/explorer/indicator",
         "/api/statistics/selection",
         "/api/statistics/data",
+        "/api/statistics/map-data",
         "/api/statistics/export",
         "/api/atlas/topic-trends",
         "/api/bubble/init",

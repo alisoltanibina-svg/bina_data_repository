@@ -1,54 +1,67 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fa" dir="rtl" class="treat-v1 auth-pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>آمارنامه‌ها — دیده‌بان فرهنگ</title>
+    <title>اطلس آمارنامه‌ها — دیده‌بان فرهنگ</title>
     <link rel="icon" href="../assets/images/Logo_tab.webp" type="image/webp">
     <link rel="stylesheet" href="../assets/fonts/peyda.css">
     <link rel="stylesheet" href="../css/global.css">
     <link rel="stylesheet" href="../css/treat-v1.css">
+    <link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="../css/statistics.css">
     <script src="../js/config.js"></script>
     <script src="../js/shared.js"></script>
-    <script src="../assets/vendor/chart.js/chart.umd.min.js" defer></script>
+    <script src="../assets/vendor/leaflet/leaflet.js" defer></script>
+    <script src="../js/statistics-map.js" defer></script>
     <script src="../js/statistics.js" defer></script>
     <script src="../js/auth.js" defer></script>
 </head>
 <body class="statistics-body">
     <div id="top-banner" data-page="explorer"></div>
     <script src="../js/banner.js"></script>
-    <main class="stat-workspace">
-        <aside class="stat-sidebar" aria-label="انتخاب آمار">
-            <a class="stat-back" href="explorer.html">بازگشت به ماژول‌ها ←</a>
-            <div class="stat-brand"><img src="../assets/images/stats.webp" alt="" width="48" height="48"><div><p>کاوشگر / داده‌های رسمی</p><h1>آمارنامه‌ها</h1></div></div>
-            <p class="stat-intro">از کتاب تا آمار؛ داده‌ها را در مقیاس دلخواه بررسی کنید.</p>
-            <label for="stat-search">جستجو در آمارنامه‌ها</label>
-            <input id="stat-search" type="search" placeholder="نام کتاب، جدول یا آمار…" autocomplete="off">
-            <p id="stat-catalog-count" class="stat-muted" role="status"></p>
-            <div id="stat-catalog" class="stat-catalog" aria-label="فهرست کتاب‌ها و جدول‌ها"></div>
-        </aside>
-        <section class="stat-main" aria-labelledby="stat-title">
-            <header class="stat-heading">
-                <div><p id="stat-breadcrumb" class="stat-eyebrow">آمارنامه‌ها</p><h2 id="stat-title">داده‌های آماری، در یک نگاه</h2><p id="stat-subtitle">یک آمار را از فهرست کتاب‌ها انتخاب کنید.</p></div>
-                <div class="stat-actions"><button id="stat-share" type="button" disabled>کپی پیوند</button><button id="stat-export" class="stat-primary" type="button" disabled>دریافت CSV ↓</button></div>
-            </header>
-            <div id="stat-error" class="stat-error" role="alert" hidden><span id="stat-error-text"></span><button id="stat-retry" type="button">تلاش دوباره</button></div>
-            <div id="stat-controls" class="stat-controls" hidden>
-                <div class="stat-control-top"><div><p class="stat-label">سطح جغرافیایی</p><div id="stat-levels" class="stat-segment" role="group" aria-label="سطح جغرافیایی"><button type="button" data-level="national" aria-pressed="true">کشور</button><button type="button" data-level="province" aria-pressed="false">استان</button><button type="button" data-level="county" aria-pressed="false">شهرستان</button></div></div><div class="stat-years"><label for="stat-year-from">از سال<select id="stat-year-from"></select></label><span aria-hidden="true">—</span><label for="stat-year-to">تا سال<select id="stat-year-to"></select></label></div></div>
-                <div class="stat-filters-heading"><p class="stat-label">تفکیک داده‌ها</p><button id="stat-reset" type="button">بازنشانی فیلترها</button></div>
-                <div id="stat-filters" class="stat-filters"></div>
+    <main class="stat-workspace" aria-label="اطلس آمارنامه‌ها">
+        <div id="stat-map" aria-label="نقشه تعاملی داده‌های آمارنامه" tabindex="0"></div>
+        <div class="stat-map-tools" aria-label="ابزارهای نقشه">
+            <button type="button" id="stat-fit" title="نمایش سراسر ایران" aria-label="نمایش سراسر ایران">⌖</button>
+            <button type="button" id="stat-zoom-in" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی">+</button>
+            <button type="button" id="stat-zoom-out" title="کوچک‌نمایی" aria-label="کوچک‌نمایی">−</button>
+        </div>
+        <button id="stat-panel-open" class="stat-panel-open" type="button" aria-controls="stat-panel" aria-expanded="false" hidden><span aria-hidden="true">☰</span> انتخاب آمار</button>
+        <aside id="stat-panel" class="stat-panel" aria-label="انتخاب و تنظیم آمار">
+            <header class="stat-panel-heading"><div class="stat-brand"><img src="../assets/images/stats.webp" alt="" width="37" height="37"><div><p>کاوشگر / اطلس داده‌ها</p><h1>آمارنامه‌ها</h1></div></div><button id="stat-panel-close" type="button" aria-controls="stat-panel" aria-expanded="true" aria-label="جمع کردن پنل انتخاب آمار" title="جمع کردن پنل">⇥</button></header>
+            <div class="stat-panel-scroll">
+                <a class="stat-back" href="explorer.html">بازگشت به ماژول‌ها ←</a>
+                <div class="stat-selection-title"><p id="stat-breadcrumb">آمارنامه‌ها</p><h2 id="stat-title">داده‌ها روی نقشه</h2><p id="stat-subtitle">یک آمار را از کتاب‌ها انتخاب کنید.</p></div>
+                <details id="stat-catalog-section" class="stat-section" open>
+                    <summary>کتاب، جدول و آمار <span id="stat-catalog-count"></span></summary>
+                    <label class="stat-sr-only" for="stat-search">جستجو در آمارنامه‌ها</label><input id="stat-search" type="search" placeholder="جستجوی کتاب، جدول یا آمار…" autocomplete="off">
+                    <div id="stat-catalog" class="stat-catalog" aria-label="فهرست کتاب‌ها و جدول‌ها"></div>
+                </details>
+                <section class="stat-section" aria-labelledby="stat-level-label"><h3 id="stat-level-label">سطح جغرافیایی</h3>
+                    <div id="stat-levels" class="stat-levels" role="group" aria-label="سطح جغرافیایی">
+                        <button type="button" data-level="national" aria-pressed="true"><span aria-hidden="true">◉</span>کشور</button>
+                        <button type="button" data-level="province" aria-pressed="false"><span aria-hidden="true">▥</span>استان</button>
+                        <button type="button" data-level="county" aria-pressed="false"><span aria-hidden="true">▦</span>شهرستان</button>
+                        <button type="button" data-level="district" aria-pressed="false"><span aria-hidden="true">▧</span>بخش</button>
+                        <button type="button" data-level="settlement" aria-pressed="false"><span aria-hidden="true">⌂</span>شهر و روستا</button>
+                    </div><p id="stat-level-note" class="stat-note">مرز ایران و کشورهای پیرامون</p>
+                </section>
+                <section id="stat-controls" class="stat-section" aria-label="فیلتر داده‌ها" hidden>
+                    <label class="stat-year-label" for="stat-year">سال آماری<select id="stat-year"></select></label>
+                    <div class="stat-filter-heading"><h3>تفکیک داده‌ها</h3><button id="stat-reset" type="button">بازنشانی</button></div>
+                    <div id="stat-filters" class="stat-filters"></div>
+                </section>
+                <div id="stat-error" class="stat-error" role="alert" hidden><p id="stat-error-text"></p><button id="stat-retry" type="button">تلاش دوباره</button></div>
+                <p id="stat-summary" class="stat-summary" role="status" aria-live="polite">در حال دریافت فهرست آمارنامه‌ها…</p>
+                <p id="stat-data-note" class="stat-note"></p>
             </div>
-            <section class="stat-results" aria-label="نمایش داده‌ها" aria-busy="false">
-                <div class="stat-results-toolbar"><p id="stat-summary" role="status" aria-live="polite">در حال دریافت فهرست آمارنامه‌ها…</p><div id="stat-views" class="stat-segment" role="group" aria-label="شیوه نمایش"><button type="button" data-view="table" aria-pressed="true">جدول</button><button type="button" data-view="trend" aria-pressed="false">روند زمانی</button><button type="button" data-view="compare" aria-pressed="false">مقایسه</button></div></div>
-                <div id="stat-empty" class="stat-empty"><span aria-hidden="true">▥</span><h3 id="stat-empty-title">از یک کتاب شروع کنید</h3><p id="stat-empty-text">فهرست کتاب‌ها و جدول‌ها در کنار صفحه قرار دارد.</p></div>
-                <div id="stat-table-wrap" class="stat-table-wrap" tabindex="0" role="region" aria-label="جدول داده‌های آماری" hidden><table id="stat-data-table"><caption id="stat-caption"></caption><thead></thead><tbody></tbody></table></div>
-                <div id="stat-chart-wrap" class="stat-chart-wrap" hidden><canvas id="stat-chart" role="img" aria-label="نمودار داده‌های انتخاب‌شده"></canvas></div>
-                <p id="stat-chart-note" class="stat-chart-note" hidden></p>
-                <footer id="stat-pagination" class="stat-pagination" hidden><span id="stat-page-label"></span><div><button id="stat-prev" type="button">قبلی</button><button id="stat-next" type="button">بعدی</button></div></footer>
-            </section>
-            <p class="stat-footnote">«—» یعنی مقدار ثبت نشده است. سطوح جغرافیایی مستقل نمایش داده می‌شوند؛ مقدار کشوری از جمع استان‌ها محاسبه نمی‌شود.</p>
-        </section>
+            <footer class="stat-panel-footer"><button id="stat-share" type="button" disabled>کپی پیوند</button><button id="stat-export" type="button" class="stat-primary" disabled>دریافت CSV ↓</button></footer>
+        </aside>
+        <div id="stat-map-status" class="stat-map-status" role="status" aria-live="polite"><span class="stat-status-dot" aria-hidden="true"></span><span id="stat-status-text">در حال آماده‌سازی نقشه…</span></div>
+        <aside id="stat-legend" class="stat-legend" aria-label="راهنمای رنگ نقشه" hidden><h3 id="stat-legend-title">مقدار آمار</h3><div id="stat-legend-rows"></div><p>خاکستری: بدون داده یا چند مقدار</p></aside>
+        <section id="stat-feature" class="stat-feature" aria-labelledby="stat-feature-name" hidden><button type="button" id="stat-feature-close" aria-label="بستن اطلاعات ناحیه">×</button><p id="stat-feature-level"></p><h3 id="stat-feature-name"></h3><strong id="stat-feature-value"></strong><p id="stat-feature-detail"></p></section>
+        <div id="stat-timeline" class="stat-timeline" hidden><button id="stat-year-prev" type="button" aria-label="سال قبل">‹</button><div><label for="stat-year-slider">سال <strong id="stat-year-current"></strong></label><input id="stat-year-slider" type="range" min="0" max="0" value="0" aria-label="انتخاب سال روی نقشه"></div><button id="stat-year-next" type="button" aria-label="سال بعد">›</button></div>
     </main>
 </body>
 </html>
