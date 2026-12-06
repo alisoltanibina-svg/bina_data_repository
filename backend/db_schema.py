@@ -1,6 +1,7 @@
 """Database namespaces. Table names and API field names remain unchanged."""
 
 TABLE_SCHEMAS = {
+    **dict.fromkeys(("stat_books", "stat_values"), "statistics"),
     **dict.fromkeys((
         "topics", "dimensions", "modules", "kdescription", "kindicator_score", "trend_score",
         "province_pop", "clusters", "provinces", "pyramid",

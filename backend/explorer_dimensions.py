@@ -52,6 +52,12 @@ def location_module(row):
         'poi', 'poi_explorecat', 'poi.poi_explorecat', 'poi_places', 'poi.poi_places'}
 
 
+def statistics_module(row):
+    name = str(row.get('module_name') or '').replace('‌', '').replace(' ', '').lower()
+    return name in {'آمارنامهها', 'آمارنامه', 'statisticalyearbooks', 'statisticalyearbook', 'statistics'} or str(
+        row.get('ref_table') or '').lower() == 'statistics.stat_books'
+
+
 def resolve_module_mapping(module):
     """Resolve optional mappings in memory; never write defaults to the database."""
     resolved = dict(module)

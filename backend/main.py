@@ -35,7 +35,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from backend.explorer_dimensions import catalog_sql, monitor_module, pack_scores, resolve_module_mapping, location_module
+from backend.explorer_dimensions import catalog_sql, monitor_module, pack_scores, resolve_module_mapping, location_module, statistics_module
 
 from backend.database import (
     NATIONAL_NAME,
@@ -538,7 +538,7 @@ def _compute_explorer_init() -> dict:
         catalogs = []
         for item in modules:
             module = resolve_module_mapping({k.lower(): v for k, v in item['data'].items()})
-            module['kind'] = 'locations' if location_module(module) else 'monitor' if monitor_module(module) else None
+            module['kind'] = 'statistics' if statistics_module(module) else 'locations' if location_module(module) else 'monitor' if monitor_module(module) else None
             module['active'] = module['kind'] is not None
             module['hierarchy'] = {}
             module['indicator_dimensions'] = {}
@@ -1271,6 +1271,9 @@ app.include_router(build_support_router(_require_admin, _raise_membership, _requ
 
 from backend.poi_routes import build_router as build_poi_router
 app.include_router(build_poi_router(_require_admin, _require_user))
+
+from backend.statistics_routes import build_router as build_statistics_router
+app.include_router(build_statistics_router(_require_user))
 
 from backend.poi_explore import build_router as build_poi_explore_router
 app.include_router(build_poi_explore_router(_require_admin, _require_user))

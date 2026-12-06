@@ -200,13 +200,17 @@ async function loadExplorerData() {
         const queryTopic = urlParams.get('topic');
         const querySource = urlParams.get('source');
         const queryOpenTopic = urlParams.get('openTopic');
+        if (urlParams.get('module') === 'statistics') {
+            window.location.replace(SITE.page('statistics.html'));
+            return;
+        }
         if (urlParams.get('module') === 'locations') {
             const locations = explorerModules.find(module => module.kind === 'locations' && module.active);
             if (locations) { enterExplorerModule(locations); return; }
         }
 
         if (queryIndicator && queryTopic) {
-            const module = explorerModules.find(m => m.active && m.kind !== 'locations');
+            const module = explorerModules.find(m => m.active && m.kind !== 'locations' && m.kind !== 'statistics');
             if (module) enterExplorerModule(module, {autoSelect: false});
             if (querySource === 'search') {
                 const navSubtopicsBtn = document.getElementById('btn-nav-subtopics');
@@ -214,7 +218,7 @@ async function loadExplorerData() {
             }
             setTimeout(() => loadIndicator(queryIndicator, queryTopic), 50);
         } else if (queryOpenTopic) {
-            const module = explorerModules.find(m => m.active && m.kind !== 'locations');
+            const module = explorerModules.find(m => m.active && m.kind !== 'locations' && m.kind !== 'statistics');
             if (module) enterExplorerModule(module, {autoSelect: false});
             openTopicIndex(queryOpenTopic);
         }
@@ -500,6 +504,7 @@ function selectDefaultExplorerIndicator(topics) {
 
 function enterExplorerModule(module, {autoSelect = true} = {}) {
     if (!module.active) return;
+    if (module.kind === 'statistics') { window.location.assign(SITE.page('statistics.html')); return; }
     if (module.kind === 'locations') { window.location.assign(SITE.page('locations.html')); return; }
     activeExplorerModule = module;
     topicsHierarchy = module.hierarchy;

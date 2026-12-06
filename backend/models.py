@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
@@ -11,11 +12,13 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     LargeBinary,
     Integer,
     MetaData,
+    Numeric,
     REAL,
     String,
     Text,
@@ -492,3 +495,37 @@ class ExplorerModule(Base):
     subtopic: Mapped[str] = mapped_column(Text, nullable=False)
     indicator: Mapped[str] = mapped_column(Text, nullable=False)
     filter: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class StatBook(Base):
+    __tablename__ = 'stat_books'
+    __table_args__ = (
+        CheckConstraint('btrim(book) <> \'\' AND btrim("table") <> \'\' AND btrim(stat_name) <> \'\'', name='ck_stat_books_names'),
+        {'schema': 'statistics'},
+    )
+    book: Mapped[str] = mapped_column(Text, primary_key=True)
+    table: Mapped[str] = mapped_column(Text, primary_key=True)
+    stat_name: Mapped[str] = mapped_column(Text, primary_key=True)
+
+
+class StatValue(Base):
+    __tablename__ = 'stat_values'
+    __table_args__ = (
+        ForeignKeyConstraint(['book', 'table', 'stat_name'],
+            ['statistics.stat_books.book', 'statistics.stat_books.table', 'statistics.stat_books.stat_name'],
+            name='fk_stat_values_catalog', onupdate='CASCADE', ondelete='RESTRICT'),
+        UniqueConstraint('book', 'table', 'stat_name', 'year', 'dim_cat_values', name='uq_stat_values_observation'),
+        CheckConstraint('year BETWEEN 1 AND 9999', name='ck_stat_values_year'),
+        CheckConstraint("jsonb_typeof(dim_cat_values) = 'object'", name='ck_stat_values_dimensions'),
+        CheckConstraint("value IS NULL OR value::text NOT IN ('NaN', 'Infinity', '-Infinity')", name='ck_stat_values_finite'),
+        Index('idx_stat_values_selection', 'book', 'table', 'stat_name', 'year'),
+        Index('idx_stat_values_dimensions', 'dim_cat_values', postgresql_using='gin'),
+        {'schema': 'statistics'},
+    )
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    book: Mapped[str] = mapped_column(Text, nullable=False)
+    table: Mapped[str] = mapped_column(Text, nullable=False)
+    stat_name: Mapped[str] = mapped_column(Text, nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    value: Mapped[Decimal | None] = mapped_column(Numeric)
+    dim_cat_values: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
