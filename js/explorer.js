@@ -183,7 +183,7 @@ async function loadExplorerData() {
         const data = await response.json();
 
         if (!response.ok) throw new Error(data.detail || "Explorer unavailable");
-        explorerModules = (data.modules || []).map(normalizeExplorerModule);
+        explorerModules = data.modules || [];
         topicsColorData = data.colors;
         topicsHierarchy = data.hierarchy;
         provincesList = data.provinces;
@@ -509,7 +509,7 @@ function normalizeExplorerModule(module) {
     // describe its module as inactive or omit its kind until the backend refreshes.
     if (module.kind === 'statistics' || name.startsWith('امارنامه') ||
         ['statistics', 'stats', 'statisticalyearbook', 'statisticalyearbooks', 'yearbook', 'yearbooks'].includes(name) ||
-        ['statistics.stat_books', 'stat_books', 'sudescription', 'analytics.sudescription'].includes(reference)) {
+        ['statistics.stat_books', 'stat_books'].includes(reference)) {
         return {...module, kind: 'statistics', active: true};
     }
     return module;
@@ -565,7 +565,7 @@ function explorerModulePresentation(module) {
     if (module.kind === 'monitor' || /نماگر|شاخص|monitor|dideban/.test(name)) {
         return { title: 'نماگرها', icon: 'dideban.webp', order: 0 };
     }
-    if (module.kind === 'statistics' || /آمار|امار|stat/.test(name)) return { title: 'آمارنامه‌ها', icon: 'stats.webp', order: 1 };
+    if (/آمار|امار|stat/.test(name)) return { title: 'آمارنامه‌ها', icon: 'stats.webp', order: 1 };
     if (module.kind === 'locations' || /مکان|location|poi/.test(name)) {
         return { title: 'مکان‌ها', icon: 'poi.webp', order: 2 };
     }
@@ -578,7 +578,7 @@ function renderExplorerModules() {
     const container = document.getElementById('explorer-modules');
     container.className = 'ex-module-grid';
     container.replaceChildren();
-    const modules = explorerModules.map(normalizeExplorerModule).map(module => ({ module, presentation: explorerModulePresentation(module) }))
+    const modules = explorerModules.map(module => ({ module: normalizeExplorerModule(module), presentation: explorerModulePresentation(module) }))
         .sort((a, b) => a.presentation.order - b.presentation.order);
     modules.forEach(({ module, presentation }) => {
         const card = document.createElement('button');

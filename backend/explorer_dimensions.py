@@ -57,7 +57,7 @@ def statistics_module(row):
     reference = str(row.get('ref_table') or '').strip().lower()
     return name.startswith('امارنامه') or name in {
         'statisticalyearbooks', 'statisticalyearbook', 'statistics', 'stats', 'yearbook', 'yearbooks'
-    } or reference in {'statistics.stat_books', 'stat_books', 'sudescription', 'analytics.sudescription'}
+    } or reference in {'statistics.stat_books', 'stat_books'}
 
 
 def resolve_module_mapping(module):
