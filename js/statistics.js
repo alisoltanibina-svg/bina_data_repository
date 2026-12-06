@@ -51,6 +51,7 @@ function formatStatValue(value) {
         if(err.name==='AbortError')return;
         $('stat-error-text').textContent=err.message || 'دریافت اطلاعات انجام نشد.';
         $('stat-error').hidden=false;retry=action;
+        $('stat-data-status').dataset.state='error';$('stat-summary').textContent='دریافت داده‌ها انجام نشد.';
         status('دریافت اطلاعات انجام نشد؛ دوباره تلاش کنید.');
         $('stat-map').setAttribute('aria-busy','false');
     }
@@ -78,30 +79,37 @@ function formatStatValue(value) {
     function option(value,label) {const item=document.createElement('option');item.value=value;item.textContent=label;return item;}
     function renderCatalog() {
         const normalize=value=>value.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,'');
-        const query=normalize($('stat-search').value.trim());const groups=new Map();let count=0;
-        for(const item of state.catalog) {
-            if(query && !normalize([item.book,item.table,item.stat_name].join(' ')).includes(query))continue;
-            if(!groups.has(item.book))groups.set(item.book,new Map());
-            const tables=groups.get(item.book);if(!tables.has(item.table))tables.set(item.table,[]);
-            tables.get(item.table).push(item);count++;
+        const books=[...new Set(state.catalog.map(item=>item.book))];
+        function choices(id,items,current,empty){
+            const select=$(id);select.replaceChildren(...(items.length?items.map(value=>option(value,value)):[option('',empty)]));
+            select.disabled=!items.length;select.value=items.includes(current)?current:items[0] || '';select.title=select.value;
         }
-        $('stat-catalog-count').textContent=`${toFa(count)} آمار`;$('stat-catalog').replaceChildren();
-        for(const [book,tables] of groups) {
-            const section=document.createElement('details'),heading=document.createElement('summary');heading.textContent=book;
-            section.append(heading);section.open=!!query || state.selected?.book===book;
-            for(const [table,items] of tables) {
-                const nested=document.createElement('details'),title=document.createElement('summary');title.textContent=table;nested.append(title);
-                nested.open=!!query || state.selected?.book===book && state.selected?.table===table;
-                for(const item of items) {
-                    const button=document.createElement('button');button.type='button';button.textContent=item.stat_name;
-                    button.setAttribute('aria-current',String(!!state.selected && ['book','table','stat_name'].every(key=>state.selected[key]===item[key])));
-                    button.addEventListener('click',()=>selectStat(item));nested.append(button);
-                }
-                section.append(nested);
-            }
-            $('stat-catalog').append(section);
+        choices('stat-book',books,state.selected?.book,'هنوز کتابی ثبت نشده است');
+        const tables=[...new Set(state.catalog.filter(item=>item.book===$('stat-book').value).map(item=>item.table))];
+        choices('stat-table',tables,state.selected?.table,'جدولی برای این کتاب وجود ندارد');
+        const statistics=state.catalog.filter(item=>item.book===$('stat-book').value && item.table===$('stat-table').value).map(item=>item.stat_name);
+        choices('stat-statistic',statistics,state.selected?.stat_name,'آماری برای این جدول وجود ندارد');
+        $('stat-change').disabled=!state.catalog.length;
+        const query=normalize($('stat-search').value.trim()),terms=query.split(/\s+/).filter(Boolean);
+        $('stat-search-clear').hidden=!query;$('stat-catalog').hidden=!query;$('stat-catalog').replaceChildren();
+        if(!query){$('stat-catalog-count').textContent=`${toFa(books.length)} کتاب · ${toFa(state.catalog.length)} آمار`;return;}
+        const matches=state.catalog.filter(item=>terms.every(term=>normalize([item.book,item.table,item.stat_name].join(' ')).includes(term)));
+        $('stat-catalog-count').textContent=matches.length>20?`${toFa(matches.length)} نتیجه · نمایش ${toFa(20)} مورد نخست`:`${toFa(matches.length)} نتیجه پیدا شد`;
+        for(const item of matches.slice(0,20)){
+            const button=document.createElement('button');button.type='button';button.className='stat-search-result';
+            const title=document.createElement('span');title.textContent=item.stat_name;
+            const context=document.createElement('small');context.textContent=`${item.book} / ${item.table}`;
+            button.append(title,context);button.setAttribute('aria-current',String(!!state.selected && ['book','table','stat_name'].every(key=>state.selected[key]===item[key])));
+            button.addEventListener('click',()=>{$('stat-search').value='';$('stat-catalog-section').open=false;selectStat(item);});
+            $('stat-catalog').append(button);
         }
-        if(!count)$('stat-catalog').textContent=query?'نتیجه‌ای یافت نشد.':'هنوز کتابی ثبت نشده است.';
+        if(!matches.length){const empty=document.createElement('p');empty.className='stat-search-empty';empty.textContent='آماری با این نام پیدا نشد. واژهٔ دیگری را امتحان کنید.';$('stat-catalog').append(empty);}
+    }
+    function renderFilterSummary(){
+        const count=Object.keys(state.filters).length;
+        $('stat-filter-count').hidden=!count;$('stat-filter-count').textContent=toFa(count)+' فعال';
+        $('stat-reset').disabled=!count;
+        $('stat-filters-section').hidden=!(state.metadata?.filters[state.level] || []).length;
     }
     function renderFilters() {
         $('stat-filters').replaceChildren();
@@ -113,12 +121,10 @@ function formatStatValue(value) {
             select.value=state.filters[filter.name] || '';
             select.addEventListener('change',()=>{
                 if(select.value)state.filters[filter.name]=select.value;else delete state.filters[filter.name];
-                loadData();
+                renderFilterSummary();loadData();
             });label.append(select);$('stat-filters').append(label);
         }
-        if(!$('stat-filters').children.length) {
-            const note=document.createElement('p');note.className='stat-note';note.textContent='تفکیک دیگری برای این سطح ثبت نشده است.';$('stat-filters').append(note);
-        }
+        renderFilterSummary();
     }
     function renderControls() {
         const years=state.metadata?.years || [];
@@ -126,6 +132,8 @@ function formatStatValue(value) {
         $('stat-controls').hidden=!years.length;$('stat-timeline').hidden=!years.length;
         $('stat-year-slider').max=Math.max(0,years.length-1);$('stat-year-slider').value=Math.max(0,years.map(String).indexOf(state.year));
         $('stat-year-current').textContent=toFa(state.year);
+        $('stat-context-level').textContent=labels[state.level];$('stat-context-year').hidden=!state.year;
+        $('stat-context-year').textContent='سال '+toFa(state.year);
         $('stat-year-prev').disabled=years.map(String).indexOf(state.year)<=0;
         $('stat-year-next').disabled=years.map(String).indexOf(state.year)>=years.length-1;
         for(const button of $('stat-levels').querySelectorAll('button')) {
@@ -156,9 +164,10 @@ function formatStatValue(value) {
     async function selectStat(item,initial=null) {
         const generation=++selectionGeneration;++dataGeneration;
         selectionController?.abort();dataController?.abort();selectionController=new AbortController();
-        state.selected={book:item.book,table:item.table,stat_name:item.stat_name};state.metadata=null;state.filters={};
-        clear();$('stat-error').hidden=true;renderCatalog();
-        $('stat-title').textContent=item.stat_name;$('stat-breadcrumb').textContent=`آمارنامه‌ها / ${item.book}`;
+        state.selected={book:item.book,table:item.table,stat_name:item.stat_name};state.metadata=null;state.filters={};state.year='';
+        clear();$('stat-error').hidden=true;$('stat-search').value='';renderCatalog();renderControls();
+        $('stat-data-status').dataset.state='loading';$('stat-summary').textContent='در حال دریافت اطلاعات آمار…';$('stat-context-year').hidden=true;
+        $('stat-title').textContent=item.stat_name;$('stat-breadcrumb').textContent=item.book;
         $('stat-subtitle').textContent=item.table;status('در حال دریافت سال‌ها و تفکیک‌ها…');
         try {
             const metadata=await request('selection',new URLSearchParams(state.selected),selectionController.signal);
@@ -196,13 +205,15 @@ function formatStatValue(value) {
         const generation=++dataGeneration;dataController?.abort();dataController=new AbortController();
         clear();updateUrl();$('stat-error').hidden=true;
         if(!state.selected || !state.year) {
-            status('برای نمایش داده‌ها یک آمار دارای مشاهده انتخاب کنید.');$('stat-summary').textContent='در این آمار هنوز مشاهده‌ای ثبت نشده است.';return;
+            status('برای نمایش داده‌ها یک آمار دارای مشاهده انتخاب کنید.');$('stat-summary').textContent='در این آمار هنوز مشاهده‌ای ثبت نشده است.';$('stat-data-status').dataset.state='empty';return;
         }
         status('در حال دریافت داده‌های نقشه…');$('stat-map').setAttribute('aria-busy','true');
+        $('stat-data-status').dataset.state='loading';$('stat-summary').textContent='در حال به‌روزرسانی نقشه…';
         try {
             const data=await request('map-data',params(),dataController.signal);
             await layerPromise;if(generation!==dataGeneration)return;
             state.data=data;renderLegend(viewer.setValues(data));
+            $('stat-data-status').dataset.state=data.matched?'ready':'empty';
             $('stat-export').disabled=!data.observations;
             const pointLayer=state.config.layers[state.level]?.geometry_type==='Point';
             $('stat-summary').textContent=`${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'} دارای داده · ${toFa(data.observations)} مشاهده · ${labels[state.level]}`;
@@ -239,10 +250,12 @@ function formatStatValue(value) {
             state.config=await request('boundaries');
             setPanel(panelOpen);
             const initial=new URLSearchParams(location.search);
+            $('stat-catalog-section').open=!initial.has('stat_name');
+            $('stat-change').setAttribute('aria-expanded',String($('stat-catalog-section').open));
             if(labels[initial.get('level')])state.level=initial.get('level');
             await showLevel();renderControls();
             const catalog=await request('catalog');state.catalog=catalog.items;renderCatalog();
-            if(!state.catalog.length){status('یک آمار را پس از ثبت کتاب‌ها انتخاب کنید.');$('stat-summary').textContent='هنوز آمارنامه‌ای منتشر نشده است.';return;}
+            if(!state.catalog.length){status('یک آمار را پس از ثبت کتاب‌ها انتخاب کنید.');$('stat-summary').textContent='هنوز آمارنامه‌ای منتشر نشده است.';$('stat-data-status').dataset.state='empty';return;}
             const item=state.catalog.find(item=>['book','table','stat_name'].every(key=>item[key]===initial.get(key))) || state.catalog[0];
             await selectStat(item,initial);
         }catch(err){error(err,()=>location.reload());}
@@ -250,6 +263,23 @@ function formatStatValue(value) {
     $('stat-panel-open').addEventListener('click',()=>setPanel(true,true));
     $('stat-panel-close').addEventListener('click',()=>setPanel(false,true));
     $('stat-search').addEventListener('input',renderCatalog);
+    $('stat-search-clear').addEventListener('click',()=>{$('stat-search').value='';renderCatalog();$('stat-search').focus();});
+    $('stat-search').addEventListener('keydown',event=>{
+        if(event.key==='ArrowDown' || event.key==='Enter'){
+            const first=$('stat-catalog').querySelector('button');if(!first)return;
+            event.preventDefault();if(event.key==='Enter')first.click();else first.focus();
+        }else if(event.key==='Escape'){$('stat-search').value='';renderCatalog();}
+    });
+    $('stat-catalog').addEventListener('keydown',event=>{
+        const buttons=[...$('stat-catalog').querySelectorAll('button')],index=buttons.indexOf(document.activeElement);
+        if(event.key==='ArrowDown' || event.key==='ArrowUp'){event.preventDefault();buttons[(index+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();}
+        if(event.key==='Escape'){$('stat-search').value='';renderCatalog();$('stat-search').focus();}
+    });
+    $('stat-change').addEventListener('click',()=>{$('stat-catalog-section').open=true;$('stat-book').focus();});
+    $('stat-catalog-section').addEventListener('toggle',()=>$('stat-change').setAttribute('aria-expanded',String($('stat-catalog-section').open)));
+    $('stat-book').addEventListener('change',()=>{const item=state.catalog.find(item=>item.book===$('stat-book').value);if(item)selectStat(item);});
+    $('stat-table').addEventListener('change',()=>{const item=state.catalog.find(item=>item.book===$('stat-book').value && item.table===$('stat-table').value);if(item)selectStat(item);});
+    $('stat-statistic').addEventListener('change',()=>{const item=state.catalog.find(item=>item.book===$('stat-book').value && item.table===$('stat-table').value && item.stat_name===$('stat-statistic').value);if(item)selectStat(item);});
     $('stat-retry').addEventListener('click',()=>retry?.());
     $('stat-fit').addEventListener('click',()=>viewer?.fit());
     $('stat-zoom-in').addEventListener('click',()=>viewer?.zoomIn());
