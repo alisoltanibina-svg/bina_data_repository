@@ -174,7 +174,7 @@ async function loadExplorerData() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
-        const response = await dashboardFetch(`${API_BASE_URL}/api/explorer/init`, { credentials: 'include', signal: controller.signal });
+        const response = await dashboardFetch(`${API_BASE_URL}/api/explorer/init`, { credentials: 'include', cache: 'no-cache', signal: controller.signal });
         if (response.status === 401 || response.status === 403) {
             setAuthNext({ page: 'explorer', search: window.location.search || '' });
             window.location.replace(authLoginUrl());
@@ -183,7 +183,7 @@ async function loadExplorerData() {
         const data = await response.json();
 
         if (!response.ok) throw new Error(data.detail || "Explorer unavailable");
-        explorerModules = data.modules || [];
+        explorerModules = (data.modules || []).map(normalizeExplorerModule);
         topicsColorData = data.colors;
         topicsHierarchy = data.hierarchy;
         provincesList = data.provinces;
@@ -377,7 +377,7 @@ function positionExplorerSelectionPanel() {
 function renderExplorerModuleOptions() {
     const root = document.getElementById('explorer-module-options');
     root.replaceChildren();
-    explorerModules.forEach(module => {
+    explorerModules.map(normalizeExplorerModule).forEach(module => {
         const button = document.createElement('button');
         button.type = 'button';
         button.disabled = !module.active;
@@ -502,7 +502,21 @@ function selectDefaultExplorerIndicator(topics) {
     return false;
 }
 
+function normalizeExplorerModule(module) {
+    const name = String(module.module_name || '').replace(/[\s\u200c-]+/g, '').replace(/آ/g, 'ا').toLowerCase();
+    const reference = String(module.ref_table || '').trim().toLowerCase();
+    // The yearbooks page ships with this frontend. Legacy catalogs may still
+    // describe its module as inactive or omit its kind until the backend refreshes.
+    if (module.kind === 'statistics' || name.startsWith('امارنامه') ||
+        ['statistics', 'stats', 'statisticalyearbook', 'statisticalyearbooks', 'yearbook', 'yearbooks'].includes(name) ||
+        ['statistics.stat_books', 'stat_books', 'sudescription', 'analytics.sudescription'].includes(reference)) {
+        return {...module, kind: 'statistics', active: true};
+    }
+    return module;
+}
+
 function enterExplorerModule(module, {autoSelect = true} = {}) {
+    module = normalizeExplorerModule(module);
     if (!module.active) return;
     if (module.kind === 'statistics') { window.location.assign(SITE.page('statistics.html')); return; }
     if (module.kind === 'locations') { window.location.assign(SITE.page('locations.html')); return; }
@@ -551,7 +565,7 @@ function explorerModulePresentation(module) {
     if (module.kind === 'monitor' || /نماگر|شاخص|monitor|dideban/.test(name)) {
         return { title: 'نماگرها', icon: 'dideban.webp', order: 0 };
     }
-    if (/آمار|امار|stat/.test(name)) return { title: 'آمارنامه‌ها', icon: 'stats.webp', order: 1 };
+    if (module.kind === 'statistics' || /آمار|امار|stat/.test(name)) return { title: 'آمارنامه‌ها', icon: 'stats.webp', order: 1 };
     if (module.kind === 'locations' || /مکان|location|poi/.test(name)) {
         return { title: 'مکان‌ها', icon: 'poi.webp', order: 2 };
     }
@@ -564,7 +578,7 @@ function renderExplorerModules() {
     const container = document.getElementById('explorer-modules');
     container.className = 'ex-module-grid';
     container.replaceChildren();
-    const modules = explorerModules.map(module => ({ module, presentation: explorerModulePresentation(module) }))
+    const modules = explorerModules.map(normalizeExplorerModule).map(module => ({ module, presentation: explorerModulePresentation(module) }))
         .sort((a, b) => a.presentation.order - b.presentation.order);
     modules.forEach(({ module, presentation }) => {
         const card = document.createElement('button');

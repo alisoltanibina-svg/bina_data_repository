@@ -53,9 +53,11 @@ def location_module(row):
 
 
 def statistics_module(row):
-    name = str(row.get('module_name') or '').replace('‌', '').replace(' ', '').lower()
-    return name in {'آمارنامهها', 'آمارنامه', 'statisticalyearbooks', 'statisticalyearbook', 'statistics'} or str(
-        row.get('ref_table') or '').lower() == 'statistics.stat_books'
+    name = re.sub(r'[\s\u200c-]+', '', str(row.get('module_name') or '')).replace('آ', 'ا').lower()
+    reference = str(row.get('ref_table') or '').strip().lower()
+    return name.startswith('امارنامه') or name in {
+        'statisticalyearbooks', 'statisticalyearbook', 'statistics', 'stats', 'yearbook', 'yearbooks'
+    } or reference in {'statistics.stat_books', 'stat_books', 'sudescription', 'analytics.sudescription'}
 
 
 def resolve_module_mapping(module):

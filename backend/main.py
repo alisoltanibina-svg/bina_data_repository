@@ -327,7 +327,7 @@ def _warm_cache() -> None:
     # A catalog mapping error must not take authentication and other modules offline.
     # Store Python catalog objects separately from serialized API response bytes.
     try:
-        cache.get("explorer-catalog-v2", _compute_explorer_init)
+        cache.get("explorer-catalog-v3", _compute_explorer_init)
     except HTTPException as exc:
         if exc.status_code != 503:
             raise
@@ -568,7 +568,7 @@ def _compute_explorer_init() -> dict:
 @app.get("/api/explorer/init")
 def get_explorer_init(request: Request):
     _require_user(request)
-    return _cached_json("explorer-init-v2", _compute_explorer_init, request, private=True)
+    return _cached_json("explorer-init-v3", _compute_explorer_init, request, private=True)
 
 
 def _compute_indicator_names() -> list[str]:
@@ -591,7 +591,7 @@ def _compute_explorer_indicator(name: str) -> dict:
             "WHERE indicator_name=:name ORDER BY id", {'name': name})
         lookup = fetchall_dicts(conn, "SELECT dimension_name, dimension_value, dimension_key FROM analytics.dimensions")
     try:
-        catalog = get_cache().get('explorer-catalog-v2', _compute_explorer_init)
+        catalog = get_cache().get('explorer-catalog-v3', _compute_explorer_init)
         declared = next((m['indicator_dimensions'][name] for m in catalog['modules']
                          if m['active'] and name in m.get('indicator_dimensions', {})),
                         (desc_row or {}).get('dimensions'))
