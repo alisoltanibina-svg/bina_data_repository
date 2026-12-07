@@ -71,7 +71,8 @@ function StatisticsBasemap(leaflet,{config,style,settings}) {
             L.DomUtil.setPosition(container,map.containerPointToLayerPoint([0,0]));
             const center=map.getCenter();
             vector=new sdk.Map({container,apiKey:config.key,style:prepared,center:[center.lng,center.lat],zoom:map.getZoom()-1,
-                interactive:false,trackResize:false,maxPitch:0,minZoom:1.5,maxZoom:19,renderWorldCopies:false,
+                // Allow the same unbounded longitudes as Leaflet instead of clamping the basemap at the world edge.
+                interactive:false,trackResize:false,maxPitch:0,minZoom:1.5,maxZoom:19,renderWorldCopies:true,
                 pixelRatio:Math.min(window.devicePixelRatio || 1,2),logoPosition:'bottom-left',copyRightPosition:'bottom-right'});
             vector.on('style.load',()=>{
                 styleReady=true;
