@@ -24,6 +24,7 @@
     <div id="top-banner" data-page="explorer"></div>
     <script src="../js/banner.js"></script>
     <main class="stat-workspace" aria-label="اطلس آمارنامه‌ها">
+        <h1 class="stat-sr-only">اطلس آمارنامه‌ها</h1>
         <div id="stat-map" aria-label="نقشه تعاملی داده‌های آمارنامه" tabindex="0"></div>
         <div class="stat-map-tools" aria-label="ابزارهای نقشه">
             <button type="button" id="stat-fit" title="نمایش سراسر ایران" aria-label="نمایش سراسر ایران">⌖</button>
@@ -57,11 +58,10 @@
         </div>
         <button id="stat-panel-open" class="stat-panel-open" type="button" aria-controls="stat-panel" aria-expanded="false" hidden><span aria-hidden="true">☰</span> انتخاب آمار</button>
         <aside id="stat-panel" class="stat-panel" aria-label="انتخاب و تنظیم آمار">
-            <header class="stat-panel-heading"><div class="stat-brand"><span class="stat-brand-icon"><img src="../assets/images/stats.webp" alt="" width="30" height="30"></span><div><a class="stat-back" href="explorer.html">بازگشت به کاوشگر</a><h1>آمارنامه‌ها</h1></div></div><button id="stat-panel-close" type="button" aria-controls="stat-panel" aria-expanded="true" aria-label="جمع کردن پنل انتخاب آمار" title="جمع کردن پنل"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/><path d="M20 5v14"/></svg></button></header>
             <div class="stat-panel-scroll">
                 <section class="stat-search-section" aria-label="پیدا کردن آمار">
-                    <label for="stat-search">چه آماری را می‌خواهید ببینید؟</label>
-                    <div class="stat-search-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="stat-search" type="search" placeholder="مثلاً جمعیت یا ازدواج" autocomplete="off" aria-controls="stat-catalog"><button id="stat-search-clear" type="button" aria-label="پاک کردن جستجو" hidden>×</button></div>
+                    <label class="stat-sr-only" for="stat-search">جستجوی آمار</label>
+                    <div class="stat-search-row"><div class="stat-search-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="stat-search" type="search" placeholder="مثلاً جمعیت یا ازدواج" autocomplete="off" aria-controls="stat-catalog"><button id="stat-search-clear" type="button" aria-label="پاک کردن جستجو" hidden>×</button></div><button id="stat-panel-close" type="button" aria-controls="stat-panel" aria-expanded="true" aria-label="جمع کردن پنل انتخاب آمار" title="جمع کردن پنل"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/><path d="M20 5v14"/></svg></button></div>
                     <p id="stat-catalog-count" role="status" aria-live="polite">در حال دریافت فهرست…</p>
                     <div id="stat-catalog" class="stat-catalog" aria-label="نتایج جستجوی آمار" hidden></div>
                 </section>
@@ -74,16 +74,10 @@
                         <label for="stat-statistic"><span><i aria-hidden="true">۳</i>آمار</span><select id="stat-statistic" disabled><option>ابتدا جدول را انتخاب کنید</option></select></label>
                     </div>
                 </details>
-                <section id="stat-controls" aria-label="سال و فیلترهای آمار" hidden>
-                    <div class="stat-year-card"><label class="stat-year-label" for="stat-year"><span>سال آماری<small>سال نمایش داده‌ها روی نقشه</small></span><select id="stat-year"></select></label></div>
-                    <section id="stat-filters-section" class="stat-filter-card" aria-label="محدود کردن داده‌ها"><div class="stat-filter-heading"><h3>فیلترها <span id="stat-filter-count" hidden></span></h3><button id="stat-reset" type="button" disabled>پاک کردن</button></div><div id="stat-filters" class="stat-filters"></div></section>
-                </section>
-                <div id="stat-error" class="stat-error" role="alert" hidden><p id="stat-error-text"></p><button id="stat-retry" type="button">تلاش دوباره</button></div>
-                <section id="stat-data-status" class="stat-data-status" data-state="loading" aria-label="وضعیت داده‌های نقشه"><span class="stat-data-dot" aria-hidden="true"></span><div><h3>داده‌های روی نقشه</h3><p id="stat-summary" class="stat-summary" role="status" aria-live="polite">در حال دریافت فهرست آمارنامه‌ها…</p><p id="stat-data-note" class="stat-note"></p></div></section>
             </div>
-            <footer class="stat-panel-footer"><button id="stat-export" type="button" class="stat-primary" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>دریافت داده‌ها<span class="stat-export-format">CSV</span></button><button id="stat-share" type="button" title="کپی پیوند انتخاب فعلی" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m9 15 6-6M7 17l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 8a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1" transform="translate(1 1) scale(.9)"/></svg>پیوند</button></footer>
         </aside>
-        <div id="stat-map-status" class="stat-map-status" role="status" aria-live="polite"><span class="stat-status-dot" aria-hidden="true"></span><span id="stat-status-text">در حال آماده‌سازی نقشه…</span></div>
+        <div id="stat-map-status" class="stat-map-status" role="status" aria-live="polite"><span class="stat-status-dot" aria-hidden="true"></span><div><span id="stat-status-text">در حال آماده‌سازی نقشه…</span><p id="stat-data-note" class="stat-note" hidden></p></div></div>
+        <div id="stat-error" class="stat-error" role="alert" hidden><p id="stat-error-text"></p><button id="stat-retry" type="button">تلاش دوباره</button></div>
         <aside id="stat-legend" class="stat-legend" aria-label="راهنمای مقدار نقشه" hidden><h3 id="stat-legend-title">مقدار آمار</h3><div id="stat-legend-rows"></div><p id="stat-legend-note">خاکستری: بدون داده یا چند مقدار</p></aside>
         <section id="stat-feature" class="stat-feature" aria-labelledby="stat-feature-name" hidden><button type="button" id="stat-feature-close" aria-label="بستن اطلاعات ناحیه">×</button><p id="stat-feature-level"></p><h3 id="stat-feature-name"></h3><strong id="stat-feature-value"></strong><p id="stat-feature-detail"></p></section>
         <div id="stat-timeline" class="stat-timeline" hidden><button id="stat-year-prev" type="button" aria-label="سال قبل">‹</button><div><label for="stat-year-slider">سال <strong id="stat-year-current"></strong></label><input id="stat-year-slider" type="range" min="0" max="0" value="0" aria-label="انتخاب سال روی نقشه"></div><button id="stat-year-next" type="button" aria-label="سال بعد">›</button></div>

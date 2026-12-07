@@ -1,4 +1,4 @@
-﻿// Map-first statistical yearbooks; values are kept as decimal strings in details/exports.
+﻿// Map-first statistical yearbooks; values are kept as decimal strings in details.
 function formatStatValue(value) {
     if (value === null || value === undefined) return '—';
     const [integer,fraction]=String(value).split('.');
@@ -8,7 +8,6 @@ function formatStatValue(value) {
     const $=id=>document.getElementById(id);
     const labels={national:'کشور',province:'استان',county:'شهرستان',district:'بخش',settlement:'شهر و روستا'};
     const notes={national:'مرز ایران و کشورهای پیرامون',province:'فقط مرز استان‌ها در داخل ایران',county:'مرز شهرستان‌ها',district:'مرز بخش‌ها',settlement:'نمایش موقعیت شهرها به صورت نقطه‌ای'};
-    const dimensionLabels={province:'استان',county:'شهرستان',shahrestan:'شهرستان',district:'بخش',bakhsh:'بخش',city:'شهر',village:'روستا',roosta:'روستا',sex:'جنسیت',residence:'محل سکونت',age:'سن'};
     const preferencesKey='bina-statistics-map-settings-v1';
     function savedMapSettings(){try{return normalizeStatisticsMapSettings(JSON.parse(localStorage.getItem(preferencesKey) || 'null'));}catch(_){return normalizeStatisticsMapSettings(null);}}
     const state={catalog:[],selected:null,metadata:null,level:'national',year:'',filters:{},config:null,data:null,mapSettings:savedMapSettings()};
@@ -45,17 +44,16 @@ function formatStatValue(value) {
     function status(text) {$('stat-status-text').textContent=text;}
     function clear() {
         state.data=null;viewer?.clear();$('stat-legend').hidden=true;$('stat-feature').hidden=true;
-        $('stat-export').disabled=true;$('stat-data-note').textContent='';
+        $('stat-data-note').textContent='';$('stat-data-note').hidden=true;
     }
     function error(err,action) {
         if(err.name==='AbortError')return;
         $('stat-error-text').textContent=err.message || 'دریافت اطلاعات انجام نشد.';
         $('stat-error').hidden=false;retry=action;
-        $('stat-data-status').dataset.state='error';$('stat-summary').textContent='دریافت داده‌ها انجام نشد.';
         status('دریافت اطلاعات انجام نشد؛ دوباره تلاش کنید.');
         $('stat-map').setAttribute('aria-busy','false');
     }
-    async function request(endpoint,params=new URLSearchParams(),signal,blob=false) {
+    async function request(endpoint,params=new URLSearchParams(),signal) {
         const response=await dashboardFetch(`${window.API_BASE_URL}/api/statistics/${endpoint}?${params}`,{credentials:'include',signal});
         if(response.status===401 || response.status===403) {
             setAuthNext({page:'statistics',search:location.search});location.replace(authLoginUrl());
@@ -65,7 +63,7 @@ function formatStatValue(value) {
             let detail;try {detail=(await response.json()).detail;}catch(_){}
             throw new Error(typeof detail==='string'?detail:detail?.message || 'دریافت اطلاعات انجام نشد.');
         }
-        return blob?response.blob():response.json();
+        return response.json();
     }
     function params() {
         const result=new URLSearchParams(state.selected || {});result.set('level',state.level);
@@ -74,7 +72,7 @@ function formatStatValue(value) {
     }
     function updateUrl() {
         if(!state.selected)return;
-        history.replaceState(null,'',`${location.pathname}?${params()}`);$('stat-share').disabled=false;
+        history.replaceState(null,'',`${location.pathname}?${params()}`);
     }
     function option(value,label) {const item=document.createElement('option');item.value=value;item.textContent=label;return item;}
     function renderCatalog() {
@@ -105,31 +103,9 @@ function formatStatValue(value) {
         }
         if(!matches.length){const empty=document.createElement('p');empty.className='stat-search-empty';empty.textContent='آماری با این نام پیدا نشد. واژهٔ دیگری را امتحان کنید.';$('stat-catalog').append(empty);}
     }
-    function renderFilterSummary(){
-        const count=Object.keys(state.filters).length;
-        $('stat-filter-count').hidden=!count;$('stat-filter-count').textContent=toFa(count)+' فعال';
-        $('stat-reset').disabled=!count;
-        $('stat-filters-section').hidden=!(state.metadata?.filters[state.level] || []).length;
-    }
-    function renderFilters() {
-        $('stat-filters').replaceChildren();
-        for(const filter of state.metadata?.filters[state.level] || []) {
-            const label=document.createElement('label');label.textContent=dimensionLabels[filter.name] || filter.name;
-            const select=document.createElement('select');select.dataset.dimension=filter.name;
-            select.append(option('','همه موارد'));
-            for(const item of filter.values)select.append(option(item.value,item.label));
-            select.value=state.filters[filter.name] || '';
-            select.addEventListener('change',()=>{
-                if(select.value)state.filters[filter.name]=select.value;else delete state.filters[filter.name];
-                renderFilterSummary();loadData();
-            });label.append(select);$('stat-filters').append(label);
-        }
-        renderFilterSummary();
-    }
     function renderControls() {
         const years=state.metadata?.years || [];
-        $('stat-year').replaceChildren(...years.map(year=>option(year,toFa(year))));$('stat-year').value=state.year;
-        $('stat-controls').hidden=!years.length;$('stat-timeline').hidden=!years.length;
+        $('stat-timeline').hidden=!years.length;
         $('stat-year-slider').max=Math.max(0,years.length-1);$('stat-year-slider').value=Math.max(0,years.map(String).indexOf(state.year));
         $('stat-year-current').textContent=toFa(state.year);
         $('stat-context-level').textContent=labels[state.level];$('stat-context-year').hidden=!state.year;
@@ -145,7 +121,7 @@ function formatStatValue(value) {
         const layer=state.config?.layers[state.level];
         $('stat-layers-toggle').title=`لایه‌ها و تنظیمات نقشه: ${labels[state.level]}`;
         $('stat-layers-toggle').setAttribute('aria-label',`لایه‌ها و تنظیمات نقشه: ${labels[state.level]}`);
-        $('stat-level-note').textContent=layer?.geometry_type==='Point'?`${toFa(layer.count)} نقطه شهر؛ اندازه نقاط نشان‌دهنده مقدار آمار است.`:notes[state.level];renderFilters();
+        $('stat-level-note').textContent=layer?.geometry_type==='Point'?`${toFa(layer.count)} نقطه شهر؛ اندازه نقاط نشان‌دهنده مقدار آمار است.`:notes[state.level];
     }
     async function showLevel() {
         if(!state.config || !viewer)return;
@@ -166,9 +142,8 @@ function formatStatValue(value) {
         selectionController?.abort();dataController?.abort();selectionController=new AbortController();
         state.selected={book:item.book,table:item.table,stat_name:item.stat_name};state.metadata=null;state.filters={};state.year='';
         clear();$('stat-error').hidden=true;$('stat-search').value='';renderCatalog();renderControls();
-        $('stat-data-status').dataset.state='loading';$('stat-summary').textContent='در حال دریافت اطلاعات آمار…';$('stat-context-year').hidden=true;
         $('stat-title').textContent=item.stat_name;$('stat-breadcrumb').textContent=item.book;
-        $('stat-subtitle').textContent=item.table;status('در حال دریافت سال‌ها و تفکیک‌ها…');
+        $('stat-subtitle').textContent=item.table;status('در حال دریافت اطلاعات آمار…');
         try {
             const metadata=await request('selection',new URLSearchParams(state.selected),selectionController.signal);
             if(generation!==selectionGeneration)return;
@@ -205,31 +180,27 @@ function formatStatValue(value) {
         const generation=++dataGeneration;dataController?.abort();dataController=new AbortController();
         clear();updateUrl();$('stat-error').hidden=true;
         if(!state.selected || !state.year) {
-            status('برای نمایش داده‌ها یک آمار دارای مشاهده انتخاب کنید.');$('stat-summary').textContent='در این آمار هنوز مشاهده‌ای ثبت نشده است.';$('stat-data-status').dataset.state='empty';return;
+            status('در این آمار هنوز مشاهده‌ای ثبت نشده است.');return;
         }
         status('در حال دریافت داده‌های نقشه…');$('stat-map').setAttribute('aria-busy','true');
-        $('stat-data-status').dataset.state='loading';$('stat-summary').textContent='در حال به‌روزرسانی نقشه…';
         try {
             const data=await request('map-data',params(),dataController.signal);
             await layerPromise;if(generation!==dataGeneration)return;
             state.data=data;renderLegend(viewer.setValues(data));
-            $('stat-data-status').dataset.state=data.matched?'ready':'empty';
-            $('stat-export').disabled=!data.observations;
             const pointLayer=state.config.layers[state.level]?.geometry_type==='Point';
-            $('stat-summary').textContent=`${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'} دارای داده · ${toFa(data.observations)} مشاهده · ${labels[state.level]}`;
             const messages=[];
-            if(data.ambiguous)messages.push(`${toFa(data.ambiguous)} ناحیه چند مقدار دارد؛ تفکیک‌ها را انتخاب کنید. هیچ مقداری با هم جمع نشده است.`);
+            if(data.ambiguous)messages.push(`${toFa(data.ambiguous)} ناحیه چند مقدار دارد و مقدار یکتایی برای نمایش وجود ندارد. هیچ مقداری با هم جمع نشده است.`);
             if(data.unmatched && data.boundaries_available)messages.push(`${toFa(data.unmatched)} مشاهده با ${pointLayer?'موقعیت‌ها':'مرزها'} تطبیق داده نشد.`);
             if(!data.boundaries_available)messages.push('لایه موقعیت شهرها و روستاها هنوز آماده نشده است.');
-            $('stat-data-note').textContent=messages.join(' ');
-            status(!data.boundaries_available?'لایه موقعیت این سطح هنوز آماده نشده است.':data.ambiguous?pointLayer?'برای نمایش اندازه نقاط، تفکیک‌ها را محدود کنید.':'برای رنگ‌آمیزی نقشه، تفکیک‌ها را محدود کنید.':data.matched?`${labels[state.level]} · سال ${toFa(state.year)} · ${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'}`:pointLayer?`${toFa(state.config.layers[state.level].count)} نقطه شهر · بدون داده برای این انتخاب`:'برای این سال و سطح، داده قابل نمایش وجود ندارد.');
+            $('stat-data-note').textContent=messages.join(' ');$('stat-data-note').hidden=!messages.length;
+            status(!data.boundaries_available?'لایه موقعیت این سطح هنوز آماده نشده است.':data.ambiguous?'برای این انتخاب، مقدار یکتایی در دسترس نیست.':data.matched?`${labels[state.level]} · سال ${toFa(state.year)} · ${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'}`:pointLayer?`${toFa(state.config.layers[state.level].count)} نقطه شهر · بدون داده برای این انتخاب`:'برای این سال و سطح، داده قابل نمایش وجود ندارد.');
         }catch(err){if(generation===dataGeneration)error(err,()=>selectStat(state.selected,new URLSearchParams(location.search)));}
         finally{if(generation===dataGeneration)$('stat-map').setAttribute('aria-busy','false');}
     }
     function selectFeature(props,result) {
         $('stat-feature-name').textContent=props.name;$('stat-feature-level').textContent=labels[state.level];
         $('stat-feature-value').textContent=result?.status==='ambiguous'?'چند مقدار':formatStatValue(result?.value);
-        $('stat-feature-detail').textContent=result?.status==='ambiguous'?'برای مشاهده مقدار دقیق، یک ترکیب از تفکیک‌ها را انتخاب کنید.':`${state.selected?.stat_name || 'داده‌ای انتخاب نشده است'}${state.year?' · '+toFa(state.year):''}`;
+        $('stat-feature-detail').textContent=result?.status==='ambiguous'?'برای این ناحیه چند مقدار ثبت شده است و مقدار یکتایی برای نمایش وجود ندارد.':`${state.selected?.stat_name || 'داده‌ای انتخاب نشده است'}${state.year?' · '+toFa(state.year):''}`;
         $('stat-feature').hidden=false;
     }
     async function init() {
@@ -255,7 +226,7 @@ function formatStatValue(value) {
             if(labels[initial.get('level')])state.level=initial.get('level');
             await showLevel();renderControls();
             const catalog=await request('catalog');state.catalog=catalog.items;renderCatalog();
-            if(!state.catalog.length){status('یک آمار را پس از ثبت کتاب‌ها انتخاب کنید.');$('stat-summary').textContent='هنوز آمارنامه‌ای منتشر نشده است.';$('stat-data-status').dataset.state='empty';return;}
+            if(!state.catalog.length){status('هنوز آمارنامه‌ای منتشر نشده است.');return;}
             const item=state.catalog.find(item=>['book','table','stat_name'].every(key=>item[key]===initial.get(key))) || state.catalog[0];
             await selectStat(item,initial);
         }catch(err){error(err,()=>location.reload());}
@@ -310,23 +281,9 @@ function formatStatValue(value) {
         await showLevel();await loadData();
     });
     function selectYear(year){state.year=String(year);renderControls();loadData();}
-    $('stat-year').addEventListener('change',()=>selectYear($('stat-year').value));
     $('stat-year-slider').addEventListener('input',()=>{const year=state.metadata?.years[Number($('stat-year-slider').value)];if(year!=null)selectYear(year);});
     for(const [id,direction] of [['stat-year-prev',-1],['stat-year-next',1]])$(id).addEventListener('click',()=>{
         const years=state.metadata?.years || [];const index=years.map(String).indexOf(state.year)+direction;if(years[index]!=null)selectYear(years[index]);
-    });
-    $('stat-reset').addEventListener('click',()=>{state.filters={};renderControls();loadData();});
-    $('stat-share').addEventListener('click',async()=>{
-        try{await navigator.clipboard.writeText(location.href);showNotice('پیوند انتخاب شما کپی شد.');}
-        catch(_){showNotice('نشانی صفحه را از نوار مرورگر کپی کنید.');}
-    });
-    $('stat-export').addEventListener('click',async()=>{
-        $('stat-export').disabled=true;
-        try{
-            const selected=params();selected.delete('year');selected.set('year_from',state.year);selected.set('year_to',state.year);
-            const blob=await request('export',selected,undefined,true);const url=URL.createObjectURL(blob),anchor=document.createElement('a');
-            anchor.href=url;anchor.download='statistics.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-        }catch(err){showNotice(err.message);}finally{$('stat-export').disabled=!state.data?.observations;}
     });
     renderMapSettings();setPanel(panelOpen);onReady(init);
 })();
