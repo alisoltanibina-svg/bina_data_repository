@@ -2,7 +2,7 @@
 function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,mapSettings}) {
     const palette=['#e3e8c1','#c4cf8d','#a0b45e','#788e36','#4c641c'];
     const map=L.map('stat-map',{zoomControl:false,attributionControl:false,minZoom:4,maxZoom:19,zoomAnimation:false,
-        preferCanvas:true,zoomSnap:.25,maxBounds:[[16,29],[50,83]],maxBoundsViscosity:.7});
+        preferCanvas:true,zoomSnap:.25});
     map.setView([32,54],5);
     const basemap=StatisticsBasemap(map,{config,style:baseStyle,settings:mapSettings});
     let activeLayer,contextLayer,nationalLabel,level='national',values={},scale=null,selected=null,pointMode=false,sizeMaximum=0;
