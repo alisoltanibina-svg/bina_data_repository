@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 
 from backend import database
+from backend import access_control as access
 from backend.statistics import (BASE_WHERE, csv_text, level_sql, national_codes,
     parse_filters, selection_metadata, series_label)
 from backend.statistics_map import boundary_config, boundaries, map_observations, protect_geographic_names
@@ -36,7 +37,10 @@ def build_router(require_user):
     def catalog(request: Request):
         require_user(request)
         with database.db_connection() as conn:
-            rows = database.fetchall_dicts(conn, 'SELECT book, "table", stat_name FROM statistics.stat_books ORDER BY book, "table", stat_name')
+            params={'access_catalog_all':not (access.current() and access.current().selected)};predicate=access.statistics_predicate(conn,lookup(conn) if access.current() and access.current().selected else [],params,'v.dim_cat_values')
+            rows = database.fetchall_dicts(conn, f'''SELECT b.book,b."table",b.stat_name FROM statistics.stat_books b
+                WHERE (:access_catalog_all OR EXISTS(SELECT 1 FROM statistics.stat_values v WHERE v.book=b.book AND v."table"=b."table" AND v.stat_name=b.stat_name AND ({predicate})))
+                ORDER BY b.book,b."table",b.stat_name''',params)
         return response({'items': rows})
 
     @router.get('/selection')
@@ -46,17 +50,19 @@ def build_router(require_user):
         params = dict(book=book, table=table, stat_name=stat_name)
         with database.db_connection() as conn:
             require_selection(conn, params)
-            rows = database.fetchall_dicts(conn, f'SELECT DISTINCT dim_cat_values FROM statistics.stat_values WHERE {BASE_WHERE} LIMIT {MAX_MAP_OBSERVATIONS+1}', params)
+            definitions=lookup(conn);predicate=access.statistics_predicate(conn,definitions,params)
+            rows = database.fetchall_dicts(conn, f'SELECT DISTINCT dim_cat_values FROM statistics.stat_values WHERE {BASE_WHERE} AND ({predicate}) LIMIT {MAX_MAP_OBSERVATIONS+1}', params)
             if len(rows) > MAX_MAP_OBSERVATIONS:
                 raise HTTPException(422, 'تعداد ترکیب‌های این آمار بیش از حد مجاز است؛ داده را به جدول‌های کوچک‌تر تقسیم کنید.')
             years = [r['year'] for r in database.fetchall_dicts(conn,
-                f'SELECT DISTINCT year FROM statistics.stat_values WHERE {BASE_WHERE} ORDER BY year', params)]
-            return response(dict(years=years, **selection_metadata(rows, lookup(conn))))
+                f'SELECT DISTINCT year FROM statistics.stat_values WHERE {BASE_WHERE} AND ({predicate}) ORDER BY year', params)]
+            return response(dict(years=years, **selection_metadata(rows, definitions)))
 
     def query_selection(conn, book, table, stat_name, level, year_from, year_to, filters):
         params = dict(book=book, table=table, stat_name=stat_name)
         require_selection(conn, params)
         definitions = lookup(conn)
+        if access.current() and access.current().selected and level=='national':access.deny('statistics','national')
         try:
             selected = parse_filters(filters)
         except (ValueError, TypeError):
@@ -68,7 +74,9 @@ def build_router(require_user):
             raise HTTPException(422, 'سال آغاز باید پیش از سال پایان باشد.')
         params.update(level=level, year_from=year_from, year_to=year_to,
             filters=json.dumps(selected), national_codes=json.dumps(national_codes(definitions)))
+        province_where=access.statistics_predicate(conn,definitions,params)
         where = f'''{BASE_WHERE} AND ({level_sql()})=:level
+            AND ({province_where})
             AND (:year_from IS NULL OR year >= CAST(:year_from AS integer))
             AND (:year_to IS NULL OR year <= CAST(:year_to AS integer))
             AND dim_cat_values @> CAST(:filters AS jsonb)'''

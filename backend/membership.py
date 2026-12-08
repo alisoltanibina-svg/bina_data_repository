@@ -196,6 +196,7 @@ def public_profile(user: User) -> dict:
         "email": user.email or "",
         "address": user.address or "",
         "is_admin": bool(user.is_admin),
+        "permissions_version": user.permissions_version,
         "is_active": user.is_active is not False,
         "avatar_url": public_url(user.avatar_path),
         "updated_at": _iso(user.updated_at),

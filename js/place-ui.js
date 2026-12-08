@@ -6,6 +6,7 @@ const PlaceUI = (() => {
     const page=name=>typeof SITE!=='undefined'?SITE.page(name):name;
     const normalize=value=>String(value||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').trim();
     async function readResponse(response,fallback='انجام درخواست ممکن نشد.'){
+        await window.BinaAccess?.handleResponse(response);
         let data;
         try{data=await response.json();}catch{const error=new Error(fallback);error.status=response.status;throw error;}
         if(!response.ok){

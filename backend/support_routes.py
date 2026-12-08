@@ -14,7 +14,7 @@ from backend.input_security import InputBody
 
 HEADERS = {"Cache-Control": "no-store"}
 AttachmentId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
-TicketCategory = Literal["login", "register", "reset", "otp", "account", "atlas", "explorer", "profile", "other"]
+TicketCategory = Literal["login", "register", "reset", "otp", "account", "atlas", "explorer", "profile", "access_request", "other"]
 
 
 class TicketCreate(InputBody):
@@ -52,6 +52,7 @@ class TicketUpdate(InputBody):
 
 
 class AccountTicketCreate(InputBody):
+    request_context: dict | None = None
     attachment_ids: list[AttachmentId] = Field(default_factory=list, max_length=3)
     reference: str = Field(default="", max_length=20, pattern=r"^(SUP-[A-Z2-7]{16})?$")
     category: TicketCategory

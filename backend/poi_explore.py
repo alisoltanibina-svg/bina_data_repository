@@ -13,6 +13,7 @@ from sqlalchemy import select, func, text, case, or_, and_
 from sqlalchemy.exc import OperationalError
 
 from backend import database
+from backend import access_control as access
 from backend.input_security import InputBody
 from backend.poi_geo import normalize
 from backend.poi_models import PoiExploreCategory, PoiPlace, PoiPlaceCategory
@@ -111,7 +112,7 @@ def stored_counts(category, provinces):
         rows = session.execute(select(province, func.count(func.distinct(PoiPlace.id))).outerjoin(
             PoiPlaceCategory, PoiPlaceCategory.place_id == PoiPlace.id).outerjoin(PoiEditorial,PoiEditorial.place_id==PoiPlace.id).where(
                 category_value==category,PoiPlace.provider.in_(['neshan','manual']),PoiPlace.resolved_at.is_not(None),
-                canonical.canonical_predicate()
+                canonical.canonical_predicate(),access.sa_provinces(province)
             ).group_by(province)).all()
     return aggregate_provinces(provinces, rows)
 
@@ -244,7 +245,9 @@ def build_router(require_admin, require_user):
         selected = published_category(category)
         path = Path(__file__).resolve().parents[1] / 'data' / 'iran.geojson'
         provinces = province_catalog(str(path), path.stat().st_mtime_ns)
-        aggregate = stored_counts(category, provinces) if fresh else database.get_cache().get(f'poi-explore-counts::{category}',
+        scope=access.current()
+        if scope and scope.selected:provinces=[p for p in provinces if scope.allows(p['province'])]
+        aggregate = stored_counts(category, provinces) if fresh else database.get_cache().get(f'poi-explore-counts::{category}::access::{scope.cache_key if scope else "service"}',
             lambda: stored_counts(category, provinces), ttl_seconds=60)
         return response(dict(category=selected, **aggregate))
 
@@ -252,6 +255,7 @@ def build_router(require_admin, require_user):
     def nearby(body: NearbyBody, request: Request):
         require_user(request)
         require_display_authorization()
+        access.require_province(assign_province(body.latitude,body.longitude).get('province_name'))
         selected = published_category(body.category)
         settings = get_settings()
         key = settings.neshan_service_api_key.get_secret_value().strip()
@@ -275,6 +279,8 @@ def build_router(require_admin, require_user):
             raise HTTPException(502, detail='پاسخ سرویس مکان‌های نزدیک معتبر نبود.', headers=NO_STORE) from None
         # No database/cache/log call can receive reply.body, names, coordinates, or hashes.
         cap = settings.neshan_nearby_result_cap
+        scope=access.current()
+        if scope:places=[p for p in places if scope.allows(p.get('province_name'))]
         return response(dict(category=selected['category'], places=places, radius_m=radius,
             center=dict(latitude=body.latitude, longitude=body.longitude),
             possibly_truncated=source_count >= LIVE_MAX_POINTS or (cap > 0 and source_count >= cap)))

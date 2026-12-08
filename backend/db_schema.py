@@ -10,6 +10,7 @@ TABLE_SCHEMAS = {
         "users", "registration_requests", "sessions", "otp_challenges",
         "captcha_challenges", "login_failures", "profile_revisions",
         "account_status_events",
+        "access_pages", "user_page_access", "user_page_provinces", "permission_events",
     ), "accounts"),
     **dict.fromkeys((
         "support_tickets", "support_messages", "support_status_events",

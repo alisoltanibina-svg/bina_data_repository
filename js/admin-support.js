@@ -2,7 +2,7 @@
 (() => {
     const $ = id => document.getElementById(id);
     const labels = {open:'باز',in_progress:'در حال بررسی',awaiting_user:'منتظر کاربر',closed:'بسته شده'};
-    const categories = {login:'ورود',register:'ثبت‌نام',reset:'بازیابی رمز',otp:'کد پیامک',account:'حساب',atlas:'اطلس',explorer:'کاوشگر',profile:'پروفایل',other:'سایر'};
+    const categories = {login:'ورود',register:'ثبت‌نام',reset:'بازیابی رمز',otp:'کد پیامک',account:'حساب',atlas:'اطلس',explorer:'کاوشگر',profile:'پروفایل',access_request:'درخواست دسترسی',other:'سایر'};
     let rows = [], next = 0, selected = '', selection = 0, loading = false, saving = false;
     function error(err) { if (err.inlineDisplayed) { $('tickets-error').hidden = true; return; } $('tickets-error').hidden = false; $('tickets-error').textContent = err.message || 'دریافت تیکت ممکن نشد.'; }
     function renderList() {
@@ -22,6 +22,11 @@
         $('ticket-detail').hidden = false;
         $('ticket-subject').textContent = ticket.subject;
         $('ticket-context').textContent = [ticket.reference,ticket.user_id ? 'حساب کاربری: ' + ticket.user_id : 'تیکت مهمان','موضوع: ' + (categories[ticket.category] || ticket.category), 'نام: ' + (ticket.name || 'ثبت نشده'), (ticket.user_id ? 'شماره تلفن حساب کاربری: ' : 'شماره اعلامی: ') + (ticket.phone || 'ثبت نشده'), 'مرحله: ' + (ticket.stage || '—'), 'کد خطا: ' + (ticket.error_code || '—'), 'مرجع خطا: ' + (ticket.error_reference || '—')].join('\n');
+        let grantButton=$('ticket-access-grant');
+        if(!grantButton){grantButton=document.createElement('button');grantButton.type='button';grantButton.id='ticket-access-grant';grantButton.className='support-button secondary';grantButton.textContent='مدیریت دسترسی‌های این کاربر';$('ticket-context').after(grantButton);}
+        grantButton.hidden=!(ticket.category==='access_request' && ticket.user_id);
+        grantButton.onclick=()=>window.AdminAccess.open(ticket.user_id,ticket.reference);
+        if(ticket.request_context)$('ticket-context').textContent+='\nبخش درخواستی: '+ticket.request_context.page_key+' · استان‌ها: '+(ticket.request_context.province_ids || []).join('، ');
         $('ticket-status').value = ticket.status;
         $('ticket-files').hidden = !ticket.user_id || ticket.status === 'closed';
         files?.setDisabled(!ticket.user_id || ticket.status === 'closed');

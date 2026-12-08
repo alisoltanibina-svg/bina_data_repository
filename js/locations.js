@@ -271,6 +271,17 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
         for (const {marker} of state.rendered.values()) marker.remove();
         state.rendered.clear(); state.visibleCount = 0;
     }
+    document.addEventListener('bina-access-denied',event=>{
+        if(event.detail.page_key!=='locations')return;
+        cancelViewport();cancelLive();clearLive();clearSummary();state.countController?.abort();
+        ++state.categoryGeneration;
+        for(const token of state.inflight)token.controller.abort();
+        state.inflight.clear();
+        state.countsCache.clear();state.candidates.clear();
+        state.store?.points.clear();state.store?.cells.clear();state.store?.matchBuckets.clear();
+        state.counts=null;state.selected=null;state.region=null;state.manualCount=0;
+        state.editor?.clear?.();updateCircle();
+    });
     function viewBounds(padding = 0) {
         const bounds = state.map.getBounds(), ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
         const height = ne.lat - sw.lat, width = ne.lng - sw.lng;
@@ -382,7 +393,8 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
         if (refreshOverlay && state.editor) state.editor.schedule(state.selected);
     }
     async function readResponse(response) {
-        if (response.status === 401 || response.status === 403) {
+        await window.BinaAccess?.handleResponse(response);
+        if (response.status === 401) {
             if (typeof setAuthNext === 'function') setAuthNext({page: 'locations', search: ''});
             window.location.assign(authLoginUrl());
             throw new Error('ورود به حساب کاربری لازم است.');

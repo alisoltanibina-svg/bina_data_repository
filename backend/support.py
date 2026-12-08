@@ -13,7 +13,7 @@ from backend.models import SupportMessage, SupportStatusEvent, SupportTicket, Su
 from backend import ticket_attachments as attachments
 from backend.input_security import safe_text
 
-CATEGORIES = frozenset({"login", "register", "reset", "otp", "account", "atlas", "explorer", "profile", "other"})
+CATEGORIES = frozenset({"login", "register", "reset", "otp", "account", "atlas", "explorer", "profile", "access_request", "other"})
 STATUSES = frozenset({"open", "in_progress", "awaiting_user", "closed"})
 MAX_MESSAGES = 200
 REFERENCE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
@@ -39,6 +39,7 @@ def _iso(value):
 
 def _summary(ticket, admin=False):
     result = {"reference": ticket.reference, "subject": ticket.subject, "category": ticket.category,
+              "request_context": ticket.request_context,
               "status": ticket.status, "created_at": _iso(ticket.created_at), "updated_at": _iso(ticket.updated_at)}
     if admin:
         result.update(user_id=ticket.user_id, name=ticket.name or "", phone=ticket.phone or "", stage=ticket.stage or "",
@@ -76,7 +77,12 @@ def _authorize(session, reference, lock=False, user_id=None):
     return ticket
 
 
-def create_ticket(*, name="", phone="", category, subject, message, stage="", error_code="", error_reference="", reference="", user_id=None, attachment_ids=()):
+def create_ticket(*, name="", phone="", category, subject, message, stage="", error_code="", error_reference="", reference="", user_id=None, attachment_ids=(), request_context=None):
+    if category=='access_request':
+        if user_id is None:raise MembershipError('support-input','برای درخواست دسترسی وارد حساب شوید.')
+        from backend.access_routes import validate_request_context
+        request_context=validate_request_context(request_context)
+    elif request_context is not None:raise MembershipError('support-input','اطلاعات درخواست دسترسی فقط برای این نوع تیکت مجاز است.')
     if not (name or "").strip():
         raise MembershipError("support-input", "نام را وارد کنید.")
     name = _clean(name, 80, 1)
@@ -95,7 +101,7 @@ def create_ticket(*, name="", phone="", category, subject, message, stage="", er
         with db_session() as session:
             # Retain the legacy non-null column for existing deployments; it is no
             # longer used for authorization and no separate access key is created.
-            ticket = SupportTicket(user_id=user_id, reference=reference, access_hash="",
+            ticket = SupportTicket(user_id=user_id, reference=reference, access_hash="",request_context=request_context,
                                    name=name or None, phone=phone or None, category=category, subject=subject, stage=stage or None,
                                    error_code=error_code or None, error_reference=error_reference or None,
                                    status="open", created_at=now, updated_at=now)
@@ -209,7 +215,7 @@ def list_user_tickets(user_id, cursor="", limit=25):
     # Seek pagination uses the owner/date/id index; no OFFSET, COUNT, or message joins.
     with db_session() as session:
         statement = select(SupportTicket.id, SupportTicket.reference, SupportTicket.subject, SupportTicket.category,
-                           SupportTicket.status, SupportTicket.created_at, SupportTicket.updated_at).where(SupportTicket.user_id == user_id)
+                           SupportTicket.request_context, SupportTicket.status, SupportTicket.created_at, SupportTicket.updated_at).where(SupportTicket.user_id == user_id)
         if cursor:
             before, ticket_id = _decode_history_cursor(cursor)
             statement = statement.where(tuple_(SupportTicket.updated_at, SupportTicket.id) < tuple_(before, ticket_id))

@@ -452,5 +452,5 @@ function apiFetch(input, options = {}) {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(String(options.method || 'GET').toUpperCase())) {
         headers.set('X-CSRF-Protection', '1');
     }
-    return fetch(input, Object.assign({}, options, {headers}));
+    return fetch(input, Object.assign({}, options, {headers})).then(async response=>{await window.BinaAccess?.handleResponse(response);return response;});
 }

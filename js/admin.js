@@ -512,6 +512,7 @@ function renderUserDetail() {
     }
     pane.hidden = false;
     document.getElementById('user-detail-name').textContent = displayName(row);
+    document.getElementById('user-access-btn').onclick=()=>window.AdminAccess.open(row.id);
     const statusWrap = document.getElementById('user-detail-status');
     if (statusWrap) {
         statusWrap.innerHTML = userStatusBadge(row.is_active, row.login_locked_until);

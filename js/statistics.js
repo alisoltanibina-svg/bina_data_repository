@@ -46,6 +46,15 @@ function formatStatValue(value) {
         state.data=null;viewer?.clear();$('stat-legend').hidden=true;$('stat-feature').hidden=true;
         $('stat-data-note').textContent='';$('stat-data-note').hidden=true;
     }
+    document.addEventListener('bina-access-denied',event=>{
+        if(event.detail.page_key!=='statistics')return;
+        ++selectionGeneration;++dataGeneration;selectionController?.abort();dataController?.abort();clear();
+        if(event.detail.code==='page_access_denied'){
+            state.catalog=[];state.selected=null;state.metadata=null;state.year='';state.filters={};renderCatalog();renderControls();
+            $('stat-title').textContent='دسترسی محدود است';$('stat-breadcrumb').textContent='';$('stat-subtitle').textContent='';
+        }
+        status('دسترسی به این داده‌ها فراهم نیست.');$('stat-map').setAttribute('aria-busy','false');
+    });
     function error(err,action) {
         if(err.name==='AbortError')return;
         $('stat-error-text').textContent=err.message || 'دریافت اطلاعات انجام نشد.';
@@ -55,7 +64,7 @@ function formatStatValue(value) {
     }
     async function request(endpoint,params=new URLSearchParams(),signal) {
         const response=await dashboardFetch(`${window.API_BASE_URL}/api/statistics/${endpoint}?${params}`,{credentials:'include',signal});
-        if(response.status===401 || response.status===403) {
+        if(response.status===401) {
             setAuthNext({page:'statistics',search:location.search});location.replace(authLoginUrl());
             throw new Error('برای مشاهده داده‌ها وارد حساب خود شوید.');
         }
@@ -209,7 +218,7 @@ function formatStatValue(value) {
             const [mapResponse,styleResponse]=await Promise.all([
                 dashboardFetch(`${window.API_BASE_URL}/api/maps/config?engine=vector`,{credentials:'include',cache:'no-store'}),
                 fetch('https://static.neshan.org/sdk/maplibre/styles/light.json',{credentials:'omit',signal:AbortSignal.timeout(15000)})]);
-            if(mapResponse.status===401 || mapResponse.status===403){
+            if(mapResponse.status===401){
                 setAuthNext({page:'statistics',search:location.search});location.replace(authLoginUrl());return;
             }
             if(!mapResponse.ok)throw new Error('تنظیمات نقشه نشان دریافت نشد. دوباره تلاش کنید.');

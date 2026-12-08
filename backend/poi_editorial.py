@@ -77,16 +77,23 @@ def effective_province(row,editorial):
 
 
 def permissions(session, actor):
+    from backend import access_control as access
     authenticated=bool(actor.get('id'))
     admin = authenticated and bool(actor.get('is_admin'))
     grant = None if admin or not authenticated else session.get(PoiEditorGrant, actor['id'])
     active = bool(grant and grant.active)
     # Every signed-in user can contribute. Existing grants still govern
     # moderation and private information, independently of contribution access.
-    return dict(can_edit=authenticated, can_review=admin or bool(active and grant.can_review),
+    result=dict(can_edit=authenticated, can_review=admin or bool(active and grant.can_review),
         can_manage=admin, all_provinces=authenticated, provinces=[],can_view_private=admin or active,
         staff_all_provinces=admin or bool(active and grant.all_provinces),
         staff_provinces=grant.provinces if active else [])
+    scope=access.current()
+    if scope and scope.selected:
+        result['all_provinces']=False;result['provinces']=list(scope.provinces)
+        result['staff_provinces']=[p for p in scope.provinces if result['staff_all_provinces'] or normalize(p) in {normalize(v) for v in result['staff_provinces']}]
+        result['staff_all_provinces']=False
+    return result
 
 
 def in_scope(permission, province):

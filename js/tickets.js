@@ -12,6 +12,7 @@
     const attachmentUrls = [];
     window.addEventListener('pagehide', event => { if (event.persisted) return; createFiles?.reset(); replyFiles?.reset(); window.TicketAttachments?.revoke(attachmentUrls); });
 
+    let accessContext=null;
     let view = 'empty';
     let ticketClosed = false;
     function setView(next) {
@@ -185,8 +186,10 @@
         creating = true; $('submit').disabled = true; clearError(); draftReference ||= newTicketReference();
         try {
             const attachment_ids = createFiles ? await createFiles.upload() : [];
-            const ticket = await request('/api/account/tickets',{method:'POST',body:{reference:draftReference,category:$('category').value,subject:$('subject').value.trim(),message:$('message').value.trim(),attachment_ids}});
+            const ticket = await request('/api/account/tickets',{method:'POST',body:{reference:draftReference,category:$('category').value,subject:$('subject').value.trim(),message:$('message').value.trim(),attachment_ids,request_context:$('category').value==='access_request'?{page_key:$('access-page').value,province_ids:Array.from($('access-provinces').querySelectorAll('input:checked'),i=>Number(i.value))}:null}});
             draftReference = ''; createFiles?.reset(); $('create-form').reset(); $('create').hidden = true;
+            sessionStorage.removeItem('bina-access-request');accessContext=null;$('access').hidden=true;$('access-page').required=false;
+            if(new URLSearchParams(location.search).has('access_page'))history.replaceState(null,'',location.pathname);
             selected = ticket.reference; ++detailVersion; reading = false; $('send').disabled = ticketClosed; renderTicket(ticket); upsert(ticket); await load();
             $('detail').scrollIntoView({block:'start',behavior:'smooth'});
         } catch (err) { if (err.code === 'reference-conflict') draftReference = ''; error(err); }
@@ -210,10 +213,36 @@
         }
         finally { sending = false; $('send').disabled = ticketClosed; }
     };
+    async function initializeAccessRequest() {
+        const data=await window.BinaAccess.ready();
+        const pageSelect=$('access-page');
+        for(const page of data.pages){const option=document.createElement('option');option.value=page.page_key;option.textContent=page.title;pageSelect.append(option);}
+        for(const province of data.provinces || []){
+            const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.value=province.province_id;
+            label.append(check,document.createTextNode(province.province_name));$('access-provinces').append(label);
+        }
+        function toggle(){const active=$('category').value==='access_request';$('access').hidden=!active;pageSelect.required=active;}
+        $('category').addEventListener('change',toggle);
+        pageSelect.addEventListener('change',()=>{
+            const supported=data.pages.find(p=>p.page_key===pageSelect.value)?.supports_provinces;
+            $('access-provinces').hidden=!supported;
+            if(!supported)$('access-provinces').querySelectorAll('input').forEach(input=>{input.checked=false;});
+        });
+        let requested=new URLSearchParams(location.search).get('access_page');
+        try{accessContext=JSON.parse(sessionStorage.getItem('bina-access-request') || 'null');requested ||= accessContext?.page_key;}catch(_){}
+        if(requested && data.pages.some(p=>p.page_key===requested)){
+            $('category').value='access_request';pageSelect.value=requested;
+            if(!$('subject').value)$('subject').value='درخواست دسترسی به '+data.pages.find(p=>p.page_key===requested).title;
+            if(!$('message').value)$('message').value='لطفاً درخواست دسترسی من به این بخش را بررسی کنید.';
+            if(accessContext?.province){for(const province of data.provinces || [])if(province.province_name===accessContext.province)$('access-provinces').querySelector('input[value="'+province.province_id+'"]').checked=true;}
+        }
+        toggle();
+    }
     setInterval(() => {
         const seconds = Math.max(0,...Array.from(waits.values(),until => Math.ceil((until-Date.now())/1000)));
         $('wait').hidden = !seconds; $('wait').textContent = seconds ? 'محدودیت موقت برخی اقدامات: ' + seconds + ' ثانیه تا تلاش بعدی.' : '';
     },1000);
     setView('create');
     load();
+    initializeAccessRequest();
 })();

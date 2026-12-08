@@ -55,7 +55,18 @@ class DraftVersion(InputBody):
     version:int=Field(ge=0,strict=True)
 
 
+def require_scope(data):
+    from backend import access_control as access
+    scope=access.current()
+    if scope and scope.selected:
+        from backend.poi_manual import assign_province
+        if data.get('province'):access.require_province(data['province'])
+        if data.get('latitude') is not None and data.get('longitude') is not None:
+            access.require_province(assign_province(data['latitude'],data['longitude']).get('province_name'))
+
+
 def describe(row):
+    require_scope(row.data)
     updated=row.updated_at.replace(tzinfo=timezone.utc) if row.updated_at.tzinfo is None else row.updated_at
     return dict(id=str(row.id),place_id=str(row.place_id) if row.place_id else None,
         revision_id=str(row.revision_id) if row.revision_id else None,status=row.status,version=row.version,
@@ -66,6 +77,7 @@ def owned(session,identity,actor,version=None):
     row=session.scalar(select(PoiRegistrationDraft).where(PoiRegistrationDraft.id==identity,
         PoiRegistrationDraft.user_id==actor['id']).with_for_update())
     if not row:raise HTTPException(404,detail='پیش‌نویس یافت نشد.')
+    require_scope(row.data)
     if version is not None and row.version!=version:raise HTTPException(409,detail='این پیش‌نویس در صفحهٔ دیگری تغییر کرده است؛ صفحه را دوباره باز کنید.')
     return row
 
@@ -80,6 +92,7 @@ def withdraw(session,row,note):
 def save(session,row,body,actor):
     if row.status not in ACTIVE:raise HTTPException(409,detail='این درخواست بسته شده است؛ ثبت تازه‌ای آغاز کنید.')
     data=body.data.model_dump(mode='json')
+    require_scope(data)
     photo=session.get(PoiPlacePhoto,body.data.photo_id) if body.data.photo_id else None
     if body.data.photo_id and (not photo or photo.uploader_id!=actor['id']):
         # An existing published photograph is checked by the submission API;

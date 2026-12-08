@@ -53,6 +53,11 @@ location ^~ /assets/images/places/ {
     return 404;
 }
 
+# Only Atlas geography is public under /data; source imports may contain values.
+location ~* ^/data/(?!iran(?:-context)?\.geojson$) {
+    return 404;
+}
+
 location ~* \.(?:css|js|json|webp|png|jpe?g|gif|svg|ico|woff2?|ttf|geojson)$ {
     try_files $uri =404;
     add_header Cache-Control $dashboard_static_cache always;

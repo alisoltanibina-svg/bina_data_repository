@@ -115,5 +115,6 @@ function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelec
     function relocate(id){window.location.replace(page('place-register.html')+'?venue='+encodeURIComponent(id)+'&step=3');}
     function resume(){window.location.replace(page('place-register.html')+'?step=3');}
     function setMap(next,nextCategories){cancelPending();map=next;categories=nextCategories;lastKey='';}
-    return {schedule,merge,inspect,open,relocate,resume,cancelPending,setMap};
+    function clear(){cancelPending();selected=null;published=[];suppressed.clear();matches.clear();lastKey='';closeProfile();el('locations-detail-body').replaceChildren();}
+    return {schedule,merge,inspect,open,relocate,resume,cancelPending,setMap,clear};
 }

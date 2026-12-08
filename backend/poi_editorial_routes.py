@@ -11,6 +11,7 @@ from pydantic import Field,FiniteFloat
 from sqlalchemy import select,func,or_,and_
 from sqlalchemy.dialects.postgresql import insert
 from backend import database,poi_editorial as edit
+from backend import access_control as access
 from backend import poi_venue_schema as venue_schema
 from backend import place_photos,place_notifications,place_drafts,place_geocoding
 from backend import poi_place_matching as matching
@@ -125,7 +126,10 @@ def canonical_row(session,place_id):
         for _ in range(3):
             root=canonical.canonical_id(session,place_id)
             row=session.get(PoiPlace,root)
-            if row is not None:return row
+            if row is not None:
+                access.require_province(row.province_name)
+                access.require_province(edit.effective_province(row,session.get(PoiEditorial,row.id)))
+                return row
             # A source may have been retired after resolving its UUID. Resolve
             # once more instead of turning a preserved URL into a transient404.
             target=canonical.canonical_id(session,root)
@@ -270,6 +274,9 @@ def build_router(require_admin,require_user):
             photo=session.get(PoiPlacePhoto,identity)
             if not photo:raise HTTPException(404,detail='عکس یافت نشد.')
             root=canonical.canonical_id(session,photo.place_id) if photo.place_id else None
+            if root:
+                scoped_row=canonical_row(session,root)
+                if not scoped_row:raise HTTPException(404,detail='عکس یافت نشد.')
             editorial=session.get(PoiEditorial,root) if root else None
             published=bool(editorial and editorial.published_version and (editorial.published or {}).get('photo_path')==photo.path)
             permission=edit.permissions(session,actor)
@@ -287,9 +294,13 @@ def build_router(require_admin,require_user):
             permission=edit.permissions(session,actor)
             categories=session.scalars(select(PoiExploreCategory).where(PoiExploreCategory.is_published.is_(True))
                 .order_by(PoiExploreCategory.sort_order,PoiExploreCategory.title)).all()
-            return response(dict(permissions=permission,coverage=edit.eligibility(session),
+            scope=access.current()
+            coverage=edit.eligibility_for_provinces(session,list(scope.provinces)) if scope and scope.selected else edit.eligibility(session)
+            areas=venue_schema.administrative_areas() if permission['can_edit'] else {}
+            if scope:areas={name:rows for name,rows in areas.items() if scope.allows(name)}
+            return response(dict(permissions=permission,coverage=coverage,
                 categories=[dict(category=r.category,title=r.title,icon_url=r.icon_url) for r in categories],
-                editable_categories=sorted(venue_schema.editable_categories(session)),administrative_areas=venue_schema.administrative_areas() if permission['can_edit'] else {},
+                editable_categories=sorted(venue_schema.editable_categories(session)),administrative_areas=areas,
                 fields=[edit.field_dict(r) for r in edit.definitions(session) if r.active and (permission['can_view_private'] or r.public)]))
 
     @router.post('/api/poi-explore/editor/address')
@@ -380,6 +391,7 @@ def build_router(require_admin,require_user):
     @router.post('/api/poi-explore/venue-match')
     def match(body:PlaceMatch,request:Request):
         actor=require_user(request);published_category(body.category)
+        access.require_province(assign_province(body.latitude,body.longitude).get('province_name'))
         with database.db_session() as session:
             try:results=matching.match_points(session,body.category,[body],assign_province)
             except matching.TooManyCandidates:raise HTTPException(409,detail='تعداد رکوردهای نزدیک بیش از حد مجاز است؛ تطبیق یکتا ممکن نیست.') from None
@@ -413,6 +425,8 @@ def build_router(require_admin,require_user):
     @router.post('/api/poi-explore/overlays')
     def overlays(body:Overlay,request:Request):
         require_user(request);published_category(body.category)
+        access.require_province(assign_province(body.latitude,body.longitude).get('province_name'))
+        for point in body.live_places:access.require_province(assign_province(point.latitude,point.longitude).get('province_name'))
         if body.south>body.north or body.west>body.east or any(not re.fullmatch('[a-f0-9]{64}',v) for v in body.identities) or any(not re.fullmatch('[a-f0-9]{8}',v) for v in body.prefixes):
             raise HTTPException(422,detail='محدوده یا شناسه معتبر نیست.')
         with database.db_session() as session:
@@ -433,6 +447,7 @@ def build_router(require_admin,require_user):
             rows=session.execute(select(PoiPlace,PoiEditorial).join(PoiEditorial,PoiEditorial.place_id==PoiPlace.id)
                 .outerjoin(PoiPlaceCategory,PoiPlaceCategory.place_id==PoiPlace.id).where(
                 canonical.canonical_predicate(),PoiEditorial.published_version>0,edit.category_expression()==body.category,
+                access.sa_provinces(PoiPlace.province_name),access.sa_provinces(func.coalesce(PoiEditorial.province_name,PoiPlace.province_name)),
                 edit.coordinate_expression('latitude').between(max(body.south,body.latitude-dy),min(body.north,body.latitude+dy)),
                 edit.coordinate_expression('longitude').between(max(body.west,body.longitude-dx),min(body.east,body.longitude+dx)))
                 .distinct()
@@ -460,6 +475,7 @@ def build_router(require_admin,require_user):
             rows=session.execute(select(PoiPlace,PoiEditorial).outerjoin(PoiEditorial,PoiEditorial.place_id==PoiPlace.id)
                 .outerjoin(PoiPlaceCategory,PoiPlaceCategory.place_id==PoiPlace.id).where(
                     canonical.canonical_predicate(),edit.category_expression()==category,
+                    access.sa_provinces(PoiPlace.province_name),access.sa_provinces(func.coalesce(PoiEditorial.province_name,PoiPlace.province_name)),
                     or_(PoiPlace.province_name==province,PoiEditorial.province_name==province) if province else True,
                     lat.between(south,north),lon.between(west,east),or_(PoiPlace.resolved_at.is_not(None),
                         and_(PoiPlace.provider=='manual',PoiEditorial.created_by==actor['id'])))
@@ -631,7 +647,10 @@ def build_router(require_admin,require_user):
             rows=session.execute(select(PoiEditRevision,PoiPlace).select_from(PoiEditRevision)
                 .outerjoin(PoiPlaceLink,PoiPlaceLink.source_id==PoiEditRevision.place_id)
                 .outerjoin(PoiRetiredPlace,PoiRetiredPlace.source_id==PoiEditRevision.place_id).join(PoiPlace,PoiPlace.id==target)
-                .where(PoiEditRevision.status=='pending').order_by(PoiEditRevision.created_at).limit(200)).all()
+                .outerjoin(PoiEditorial,PoiEditorial.place_id==PoiPlace.id)
+                .where(PoiEditRevision.status=='pending',access.sa_provinces(PoiPlace.province_name),
+                    access.sa_provinces(func.coalesce(PoiEditorial.province_name,PoiPlace.province_name)))
+                .order_by(PoiEditRevision.created_at).limit(200)).all()
             return response(dict(revisions=[{**revision_dict(r),'name':p.name,
                 'canonical_place_id':str(p.id),'is_consolidated_alias':p.id!=r.place_id}
                 for r,p in rows if reviewable(permission,p,session.get(PoiEditorial,p.id))]))
@@ -688,17 +707,25 @@ def build_router(require_admin,require_user):
     def contributions(request:Request,page:int=Query(default=0,ge=0,le=10000)):
         actor=require_user(request)
         with database.db_session() as session:
-            visible=(PoiEditRevision.actor_id==actor['id'],PoiEditRevision.status!='cancelled')
+            revision_target=func.coalesce(PoiPlaceLink.canonical_id,PoiRetiredPlace.canonical_id,PoiEditRevision.place_id)
+            permitted_revisions=select(PoiEditRevision.id).outerjoin(PoiPlaceLink,PoiPlaceLink.source_id==PoiEditRevision.place_id).outerjoin(
+                PoiRetiredPlace,PoiRetiredPlace.source_id==PoiEditRevision.place_id).join(PoiPlace,PoiPlace.id==revision_target).outerjoin(
+                PoiEditorial,PoiEditorial.place_id==PoiPlace.id).where(access.sa_provinces(PoiPlace.province_name),
+                    access.sa_provinces(func.coalesce(PoiEditorial.province_name,PoiPlace.province_name)))
+            visible=(PoiEditRevision.actor_id==actor['id'],PoiEditRevision.status!='cancelled',PoiEditRevision.id.in_(permitted_revisions))
             summary=dict(session.execute(select(PoiEditRevision.status,func.count()).where(*visible).group_by(PoiEditRevision.status)).all())
             award_target=func.coalesce(PoiPlaceLink.canonical_id,PoiRetiredPlace.canonical_id,PoiContributionAward.place_id)
             awards=select(award_target.label('place'),
                 PoiContributionAward.action,func.max(PoiContributionAward.points).label('points')).outerjoin(PoiPlaceLink,
                     PoiPlaceLink.source_id==PoiContributionAward.place_id).outerjoin(PoiRetiredPlace,
-                        PoiRetiredPlace.source_id==PoiContributionAward.place_id).where(PoiContributionAward.user_id==actor['id'],
+                        PoiRetiredPlace.source_id==PoiContributionAward.place_id).join(PoiPlace,PoiPlace.id==award_target).outerjoin(
+                        PoiEditorial,PoiEditorial.place_id==PoiPlace.id).where(PoiContributionAward.user_id==actor['id'],
+                        access.sa_provinces(PoiPlace.province_name),access.sa_provinces(func.coalesce(PoiEditorial.province_name,PoiPlace.province_name)),
                         PoiContributionAward.revoked.is_(False)).group_by(award_target,PoiContributionAward.action).subquery()
             points=session.scalar(select(func.coalesce(func.sum(awards.c.points),0)))
             permission=edit.permissions(session,actor)
-            coverage=edit.eligibility(session) if permission['can_edit'] else None
+            scope=access.current()
+            coverage=(edit.eligibility_for_provinces(session,list(scope.provinces)) if scope and scope.selected else edit.eligibility(session)) if permission['can_edit'] else None
             enabled=venue_schema.editable_categories(session) if permission['can_edit'] else set()
             target=func.coalesce(PoiPlaceLink.canonical_id,PoiRetiredPlace.canonical_id,PoiEditRevision.place_id)
             rows=session.execute(select(PoiEditRevision,PoiPlace,PoiEditorial).select_from(PoiEditRevision)

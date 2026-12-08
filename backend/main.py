@@ -82,6 +82,7 @@ from backend.membership import (
 from backend.otp import cleanup_expired_challenges as cleanup_expired_otp_challenges, send_otp, verify_otp
 from backend.ratelimit import RateLimitMiddleware
 from backend.settings import get_settings
+from backend import access_control as access
 from backend.maintenance import MaintenanceMiddleware, maintenance_enabled, set_maintenance
 from backend.captcha import (
     CaptchaError,
@@ -197,7 +198,7 @@ def _static_is_public(path: str) -> bool:
         return False
 
     if lower.startswith("data/"):
-        return suffix == ".geojson"
+        return lower in ('data/iran.geojson','data/iran-context.geojson')
     if lower.startswith("assets/"):
         return suffix in _PUBLIC_ASSET_SUFFIXES
     if lower.startswith("html/"):
@@ -276,7 +277,11 @@ def _cached_json(
     ttl_seconds: float | None = None,
     private: bool = False,
 ) -> Response:
+    scope=access.current()
+    if scope:
+        key += '::access::'+scope.cache_key
     headers = _PRIVATE_CACHE_HEADERS if private else _CACHE_HEADERS
+    if scope:headers=access.NO_STORE
     etag = _etag_for(key, ttl_seconds)
     if request is not None:
         incoming = request.headers.get("if-none-match", "").strip()
@@ -433,11 +438,12 @@ app.add_middleware(InputSecurityMiddleware, allowed_origins=_cors_origins())
 app.add_middleware(MaintenanceMiddleware, static_root=_STATIC_ROOT)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=_cors_origins(), allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "X-CSRF-Protection", "X-Upload-Filename", "X-Ticket-Reference"],
-    expose_headers=["X-Request-ID", "Retry-After"])
+    expose_headers=["X-Request-ID", "Retry-After", "X-Access-Version"])
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(access.AccessMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 
 
@@ -567,8 +573,16 @@ def _compute_explorer_init() -> dict:
 
 @app.get("/api/explorer/init")
 def get_explorer_init(request: Request):
-    _require_user(request)
-    return _cached_json("explorer-init-v4", _compute_explorer_init, request, private=True)
+    profile=profile_from_session_token(request.cookies.get(SESSION_COOKIE) or '')
+    capabilities=access.capabilities(profile)
+    allowed={p['page_key']:p['allowed'] for p in capabilities['pages']}
+    data={**get_cache().get('explorer-catalog-v4',_compute_explorer_init)}
+    data['modules']=[{**module,'page_key':access.module_key(module),'access_allowed':allowed.get(access.module_key(module),False),
+        'hierarchy':module['hierarchy'] if allowed.get(access.module_key(module),False) else {},
+        'indicator_dimensions':module['indicator_dimensions'] if allowed.get(access.module_key(module),False) else {}}
+        for module in data['modules']]
+    data['hierarchy']=data['hierarchy'] if allowed.get('dashboards') else {}
+    return JSONResponse(data,headers=access.NO_STORE)
 
 
 def _compute_indicator_names() -> list[str]:
@@ -583,12 +597,14 @@ def _compute_indicator_names() -> list[str]:
 
 def _compute_explorer_indicator(name: str) -> dict:
     with db_connection() as conn:
+        scope_params={'name':name}
+        scope_where=access.sql_provinces('province_name',scope_params)
         desc_row = fetchone_dict(conn,
             "SELECT description, source_name, measurement_unit, question, dimensions, index_include "
             "FROM analytics.kdescription WHERE indicator_name=:name ORDER BY id", {'name': name})
         scores = fetchall_dicts(conn,
             "SELECT province_name, dim_cat_values, year, value FROM analytics.kindicator_score "
-            "WHERE indicator_name=:name ORDER BY id", {'name': name})
+            f"WHERE indicator_name=:name AND ({scope_where}) ORDER BY id", scope_params)
         lookup = fetchall_dicts(conn, "SELECT dimension_name, dimension_value, dimension_key FROM analytics.dimensions")
     try:
         catalog = get_cache().get('explorer-catalog-v4', _compute_explorer_init)
@@ -600,6 +616,7 @@ def _compute_explorer_indicator(name: str) -> dict:
         raise HTTPException(status_code=503, detail="Invalid indicator dimension data") from exc
     latest = max((r['year'] for r in scores if r['year'] is not None), default=None)
     return {'description': desc_row, 'scores': scores, 'filters': filters,
+            'province_scope':access.current().mode if access.current() else 'all',
             'latest_year': latest, 'latest_scores': [r for r in scores if r['year'] == latest]}
 
 
@@ -638,6 +655,8 @@ def _compute_bubble_init(topic: str, subtopic: str) -> dict:
         subtopic, get_cache().get("subtopic-names", _compute_subtopic_names)
     ) or (subtopic or "").strip()
     with db_connection() as conn:
+        scope_params={'topic':topic_canon,'subtopic':sub_canon}
+        scope_where=access.sql_provinces('k.province_name',scope_params)
         color_row = fetchone_dict(
             conn,
             "SELECT upper_color, lower_color, master_color FROM analytics.topics WHERE topic_name = :topic",
@@ -647,14 +666,14 @@ def _compute_bubble_init(topic: str, subtopic: str) -> dict:
             conn,
             "SELECT k.province_name, k.indicator_name, k.year, k.standard_value "
             "FROM analytics.kindicator_score k "
-            "WHERE k.topic_name = :topic AND k.subtopic_name = :subtopic AND k.year = ("
+            f"WHERE k.topic_name = :topic AND k.subtopic_name = :subtopic AND ({scope_where}) AND k.year = ("
             "    SELECT MAX(k2.year) FROM analytics.kindicator_score k2 "
             "    WHERE k2.province_name = k.province_name "
             "      AND k2.indicator_name = k.indicator_name "
             "      AND k2.topic_name = k.topic_name "
             "      AND k2.subtopic_name = k.subtopic_name"
             ")",
-            {"topic": topic_canon, "subtopic": sub_canon},
+            scope_params,
         )
 
     provinces = sorted({s["province_name"] for s in scores})
@@ -1268,6 +1287,8 @@ async def unexpected_error(request: Request, error: Exception):
 
 from backend.support_routes import build_router as build_support_router
 app.include_router(build_support_router(_require_admin, _raise_membership, _require_user))
+from backend.access_routes import build_router as build_access_router
+app.include_router(build_access_router(_require_admin,_require_user))
 
 from backend.poi_routes import build_router as build_poi_router
 app.include_router(build_poi_router(_require_admin, _require_user))

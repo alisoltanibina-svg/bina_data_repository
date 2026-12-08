@@ -120,6 +120,13 @@ let explorerFilterInputs = [];
 let explorerTab = 'chart';
 let explorerChartType = 'trend';
 let explorerLoadState = 'idle';
+document.addEventListener('bina-access-denied',event=>{
+    if(event.detail.page_key!=='dashboards')return;
+    resetExplorerSelection();explorerRawScores=[];kscoreData=[];activeDatasets=[];
+    document.getElementById('view-dashboard').classList.add('hidden');
+    document.getElementById('view-landing').style.display='';
+    window.BinaAccess.ready(true).then(renderExplorerModules);
+});
 let explorerOpenSection = null;
 let kscoreData = [];
 let topicsColorData = []; 
@@ -175,7 +182,7 @@ async function loadExplorerData() {
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
         const response = await dashboardFetch(`${API_BASE_URL}/api/explorer/init`, { credentials: 'include', cache: 'no-cache', signal: controller.signal });
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 401) {
             setAuthNext({ page: 'explorer', search: window.location.search || '' });
             window.location.replace(authLoginUrl());
             return;
@@ -201,7 +208,8 @@ async function loadExplorerData() {
         const querySource = urlParams.get('source');
         const queryOpenTopic = urlParams.get('openTopic');
         if (urlParams.get('module') === 'statistics') {
-            window.location.replace(SITE.page('statistics.html'));
+            const statistics = explorerModules.find(module => module.kind === 'statistics');
+            if (statistics) await enterExplorerModule(statistics);
             return;
         }
         if (urlParams.get('module') === 'locations') {
@@ -211,7 +219,7 @@ async function loadExplorerData() {
 
         if (queryIndicator && queryTopic) {
             const module = explorerModules.find(m => m.active && m.kind !== 'locations' && m.kind !== 'statistics');
-            if (module) enterExplorerModule(module, {autoSelect: false});
+            if (!module || !await enterExplorerModule(module, {autoSelect: false})) return;
             if (querySource === 'search') {
                 const navSubtopicsBtn = document.getElementById('btn-nav-subtopics');
                 if (navSubtopicsBtn) navSubtopicsBtn.style.display = 'none';
@@ -219,7 +227,7 @@ async function loadExplorerData() {
             setTimeout(() => loadIndicator(queryIndicator, queryTopic), 50);
         } else if (queryOpenTopic) {
             const module = explorerModules.find(m => m.active && m.kind !== 'locations' && m.kind !== 'statistics');
-            if (module) enterExplorerModule(module, {autoSelect: false});
+            if (!module || !await enterExplorerModule(module, {autoSelect: false})) return;
             openTopicIndex(queryOpenTopic);
         }
 
@@ -380,7 +388,8 @@ function renderExplorerModuleOptions() {
     explorerModules.map(normalizeExplorerModule).forEach(module => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.disabled = !module.active;
+        button.disabled = false;
+        window.BinaAccess?.decorate(button,module.page_key || (module.kind==='monitor'?'dashboards':module.kind));
         button.className = 'ex-module-option';
         const current = activeExplorerModule && activeExplorerModule.module_name === module.module_name;
         button.classList.toggle('is-current', !!current);
@@ -515,9 +524,12 @@ function normalizeExplorerModule(module) {
     return module;
 }
 
-function enterExplorerModule(module, {autoSelect = true} = {}) {
+async function enterExplorerModule(module, {autoSelect = true} = {}) {
     module = normalizeExplorerModule(module);
-    if (!module.active) return;
+    const key=module.page_key || (module.kind==='monitor'?'dashboards':module.kind);
+    if(!key){showNotice('این بخش در حال آماده‌سازی است.');return;}
+    if(!(await window.BinaAccess.canAccess(key))){window.BinaAccess.showDenied(key);return;}
+    if (!module.active) {showNotice('این بخش در حال آماده‌سازی است.');return;}
     if (module.kind === 'statistics') { window.location.assign(SITE.page('statistics.html')); return; }
     if (module.kind === 'locations') { window.location.assign(SITE.page('locations.html')); return; }
     activeExplorerModule = module;
@@ -529,6 +541,7 @@ function enterExplorerModule(module, {autoSelect = true} = {}) {
     renderExplorerModuleOptions();
     if (autoSelect) selectDefaultExplorerIndicator(explorerTopicsInAtlasOrder());
     document.getElementById('dd-topic-btn').focus({preventScroll: true});
+    return true;
 }
 
 function openTopicIndex(topic) {
@@ -585,7 +598,8 @@ function renderExplorerModules() {
         card.type = 'button';
         card.className = 'ex-module-card';
         if (presentation.order < 2) card.classList.add('ex-module-card-wide');
-        card.disabled = !module.active;
+        card.disabled = false;
+        window.BinaAccess?.decorate(card,module.page_key || (module.kind==='monitor'?'dashboards':module.kind));
         const heading = document.createElement('div');
         heading.className = 'ex-module-heading';
         if (presentation.icon) {
@@ -663,7 +677,7 @@ async function loadIndicator(indicatorName, topicName) {
 
     try {
         const response = await dashboardFetch(`${API_BASE_URL}/api/explorer/indicator?name=${encodeURIComponent(indicatorName)}`, { credentials: 'include' });
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 401) {
             setAuthNext({ page: 'explorer', search: window.location.search || '' });
             window.location.replace(authLoginUrl());
             return;
@@ -676,7 +690,7 @@ async function loadIndicator(indicatorName, topicName) {
 
         explorerRawScores = data.scores || [];
         explorerFilters = data.filters || [];
-        preserveExplorerFilterSelections(explorerFilters);
+        preserveExplorerFilterSelections(explorerFilters,data.province_scope==='selected');
         explorerLoadState = 'ready';
         renderDimensionFilters();
         syncExplorerDropdowns();
@@ -804,11 +818,11 @@ function syncExplorerFilterColors(rows = explorerSeriesRows()) {
     });
 }
 
-function preserveExplorerFilterSelections(filters) {
+function preserveExplorerFilterSelections(filters,restricted=false) {
     // Keep unavailable dimensions/values in memory so switching back restores them.
     filters.forEach(filter => {
         if (!Object.prototype.hasOwnProperty.call(explorerFilterSelection, filter.name)) {
-            explorerFilterSelection[filter.name] = new Set(filter.values.filter(value => filter.name !== 'province' ||
+            explorerFilterSelection[filter.name] = new Set(filter.values.filter(value => restricted || filter.name !== 'province' ||
                 normalizeMapProvinceName(value.label) === NATIONAL_PROVINCE_KEY).map(value => value.value));
         }
     });

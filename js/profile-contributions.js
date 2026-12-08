@@ -9,6 +9,8 @@ onReady(() => {
         el('profile-contributions-previous').disabled=true;el('profile-contributions-next').disabled=true;
         try{
             const response=await fetch(`${window.API_BASE_URL||''}/api/account/contributions?page=${page}`,{credentials:'include',cache:'no-store'});
+            await window.BinaAccess?.handleResponse(response);
+            if(response.status===403){el('profile-contribution-list').replaceChildren();el('profile-contribution-points').textContent='—';el('profile-contribution-approved').textContent='—';el('profile-contribution-pending').textContent='—';}
             if(response.status===401){el('profile-contributions').hidden=true;const signin=el('contributions-signin');if(signin)signin.hidden=false;return;}
             const data=await response.json();if(!response.ok)throw new Error('دریافت مشارکت‌ها انجام نشد.');
             el('profile-contribution-points').textContent=number.format(data.points);

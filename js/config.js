@@ -86,6 +86,10 @@
         return url.href;
     };
     global.dashboardFetch = async function (input, options) {
-        return global.fetch(await global.SITE.dataUrl(input), options);
+        const url=await global.SITE.dataUrl(input);
+        // Bypass responses cached before authorization was deployed as well.
+        const protectedData=/\/api\/(?:statistics|explorer|bubble)\//.test(new URL(url,global.location.href).pathname);
+        const response=await global.fetch(url,protectedData?{...options,cache:'no-store'}:options);
+        await global.BinaAccess?.handleResponse(response);return response;
     };
 })(typeof window !== 'undefined' ? window : this);

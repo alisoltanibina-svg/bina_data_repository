@@ -1,0 +1,29 @@
+.access-denied-dialog { direction:rtl; width:min(440px,calc(100vw - 32px)); padding:26px; border:1px solid #e1e4d3; border-radius:18px; color:#46511d; background:#fffef9; font-family:'PeydaFaNumWeb',Tahoma,sans-serif; box-shadow:0 12px 50px #20290030; }
+.access-denied-dialog::backdrop { background:#20290055; }
+.access-denied-dialog h2 { margin:0 0 12px; font-size:1.15rem; }
+.access-denied-dialog p { line-height:2; font-size:.88rem; }
+.access-denied-dialog > div { display:flex; flex-wrap:wrap; gap:9px; margin-top:20px; }
+.access-denied-dialog button { min-height:42px; padding:9px 16px; font:inherit; border:1px solid #dfe3d1; border-radius:9px; cursor:pointer; color:#596315; background:#f5f6ed; }
+.access-denied-dialog button:first-child { background:#596315; color:white; }
+.access-lock { font-size:.85em; margin-inline-start:8px; }
+.ex-module-card .access-lock { position:absolute; top:15px; left:16px; }
+.access-locked { position:relative; }
+.banner-seg-btn .access-lock { position:absolute; inset-inline-end:3px; top:3px; margin:0; font-size:.55rem; line-height:1; pointer-events:none; }
+.access-editor { border:1px solid #dde2d0; border-radius:12px; padding:14px; margin-block:15px; background:#fafbf5; }
+.access-editor h3 { margin:0 0 12px; }
+.access-page-row { border-top:1px solid #e5e8dc; padding-block:12px; }
+.access-page-row > label { display:flex; align-items:center; gap:8px; font-weight:650; }
+.access-page-row select { width:100%; min-height:38px; margin-top:9px; font:inherit; color:inherit; }
+.access-province-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding-block:10px; max-height:190px; overflow:auto; }
+.access-province-list label { display:flex; align-items:center; gap:6px; font-size:.8rem; }
+.access-editor p { line-height:1.9; font-size:.8rem; }
+.access-editor button { min-height:40px; margin-top:10px; }
+.access-editor [hidden], .access-province-list[hidden] { display:none !important; }
+.access-editor [data-grants] { display:block; }
+.access-editor details { margin-top:16px; }
+.access-request-fields { padding:16px; margin-block:18px; border:1px solid #e5e8dc; border-radius:12px; background:#fafbf5; }
+.access-request-fields > label { max-width:380px; }
+.access-request-fields select { width:100%; min-height:42px; margin-top:6px; padding:8px 12px; border:1px solid #dfe3d1; border-radius:9px; font:inherit; color:inherit; background:#fff; }
+#my-ticket-access-provinces { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+#my-ticket-access-provinces label { display:flex; align-items:center; gap:8px; margin:0; }
+#my-ticket-access-provinces input { width:16px; height:16px; min-height:0; margin:0; padding:0; flex:none; box-shadow:none; accent-color:#596315; }

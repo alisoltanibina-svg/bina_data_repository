@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
+    BigInteger,
     CheckConstraint,
     Date,
     DateTime,
@@ -161,6 +162,7 @@ class Province(Base):
     __table_args__ = {"schema": "analytics"}
 
     province_name: Mapped[str] = mapped_column(Text, primary_key=True)
+    province_id: Mapped[int] = mapped_column(BigInteger, Identity(), nullable=False, unique=True)
     is_national: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
 
@@ -184,6 +186,7 @@ class User(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    permissions_version: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default='0')
     phone: Mapped[str] = mapped_column(String(15), nullable=False)
     first_name: Mapped[str] = mapped_column(String(80), nullable=False, server_default="")
     last_name: Mapped[str] = mapped_column(String(80), nullable=False, server_default="")
@@ -403,6 +406,7 @@ class SupportTicket(Base):
     name: Mapped[str | None] = mapped_column(String(80))
     phone: Mapped[str | None] = mapped_column(String(15))
     category: Mapped[str] = mapped_column(String(20), nullable=False)
+    request_context: Mapped[dict | None] = mapped_column(JSONB)
     subject: Mapped[str] = mapped_column(String(160), nullable=False)
     stage: Mapped[str | None] = mapped_column(String(32))
     error_code: Mapped[str | None] = mapped_column(String(48))
