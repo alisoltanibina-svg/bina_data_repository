@@ -30,8 +30,8 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
         if(feature.geometry?.type==='Point') {
             const hasValue=item(feature)?.status==='value',active=selected===feature.properties.id;
             const value=Number(item(feature)?.value);
-            const radius=hasValue && Number.isFinite(value)?sizeRadius(value):2.5;
-            return {radius,fill:true,fillColor:'#596315',fillOpacity:0.8,
+            const radius=hasValue && Number.isFinite(value)?sizeRadius(value):feature.properties.kind==='village'?1:2.5;
+            return {radius,hasValue,fill:true,fillColor:'#596315',fillOpacity:0.8,
                 color:active?'#334510':'#4c641c',weight:active?2:1,opacity:1};
         }
         return {fillColor:color(feature),fillOpacity:item(feature)?.status==='value' ? 0.42 : 0.08,color:selected===feature.properties.id?'#334510':'#7d895b',
@@ -42,7 +42,7 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
     function tooltip(feature) {
         const result=item(feature),root=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong');
         name.textContent=feature.properties.name;
-        value.textContent=result?.status==='ambiguous'?'چند مقدار؛ تفکیک را انتخاب کنید':formatValue(result?.value);
+        value.textContent=result?.status==='ambiguous'?'چند مقدار ثبت شده است':formatValue(result?.value);
         root.append(name,value);return root;
     }
     async function showLevel(nextLevel,config) {
@@ -62,6 +62,12 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
         const geojson=await polygons(source.file);
         if (request!==generation) return false;
         pointMode=geojson.features.length>0 && geojson.features.every(feature=>feature.geometry.type==='Point');
+        if(pointMode) {
+            activeLayer=new StatisticsPointLayer(geojson.features,{style,tooltip,onSelect:feature=>{
+                selected=feature.properties.id;activeLayer.setStyle(style);onSelect(feature.properties,item(feature));
+            }}).addTo(map);
+            fit();return true;
+        }
         activeLayer=L.geoJSON(geojson,{style,pointToLayer:(feature,latlng)=>L.circleMarker(latlng,style(feature)),onEachFeature:(feature,layer)=>{
             layer.bindTooltip(()=>tooltip(feature),{sticky:true,className:'stat-map-tooltip',direction:'top'});
             layer.on('mouseover',()=>layer.setStyle({weight:2,color:'#7b8855'}));
@@ -80,7 +86,6 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
         scale=numbers.length?{min:Math.min(...numbers),max:Math.max(...numbers)}:null;
         sizeMaximum=numbers.length?Math.max(...numbers.map(Math.abs)):0;
         activeLayer?.setStyle(style);
-        if(pointMode)activeLayer?.getLayers().sort((a,b)=>b.getRadius()-a.getRadius()).forEach(layer=>layer.bringToFront());
         if(nationalLabel){nationalLabel.remove();nationalLabel=null;}
         if(level==='national' && values['national:IR']?.status==='value') {
             const label=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong');
@@ -112,5 +117,5 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
     const resize=new ResizeObserver(()=>map.invalidateSize({pan:false}));resize.observe(document.getElementById('stat-map'));
     return {ready:basemap.ready,setMapSettings:basemap.setSettings,showLevel,setValues,clear,fit,zoomIn:()=>map.zoomIn(),zoomOut:()=>map.zoomOut(),
         panelChanged:()=>{map.invalidateSize({pan:false});fit();},
-        getLevel:()=>level,getLayerCount:()=>activeLayer?.getLayers().length || 0};
+        getLevel:()=>level,getLayerCount:()=>activeLayer?.getFeatureCount?.() || activeLayer?.getLayers?.().length || 0};
 }

@@ -51,7 +51,6 @@ function StatisticsBasemap(leaflet,{config,style,settings}) {
         return {...current};
     }
     function sync() {
-        frame=null;
         const size=leaflet.getSize(),center=leaflet.getCenter();
         L.DomUtil.setPosition(container,leaflet.containerPointToLayerPoint([0,0]));
         const dimensions=`${size.x}x${size.y}`;
@@ -59,7 +58,9 @@ function StatisticsBasemap(leaflet,{config,style,settings}) {
         const signature=[center.lng,center.lat,leaflet.getZoom()].join('/');
         if(signature!==lastView){vector.jumpTo({center:[center.lng,center.lat],zoom:leaflet.getZoom()-1,bearing:0,pitch:0});lastView=signature;}
     }
-    function schedule(){if(frame==null)frame=requestAnimationFrame(sync);}
+    function schedule(){if(frame==null)frame=requestAnimationFrame(()=>{frame=null;sync();});}
+    // Finish each movement in sync even when a large data layer delays a frame.
+    function flush(){if(frame!=null){cancelAnimationFrame(frame);frame=null;}sync();}
     const timeout=setTimeout(()=>{
         if(!settled){settled=true;rejectReady(new Error('دریافت نقشه نشان انجام نشد. اتصال و دسترسی نقشه را بررسی کنید.'));}
     },15000);
@@ -83,9 +84,11 @@ function StatisticsBasemap(leaflet,{config,style,settings}) {
                 if(!settled && !event.sourceId){settled=true;clearTimeout(timeout);rejectReady(new Error('دریافت نقشه نشان انجام نشد. دوباره تلاش کنید.'));}
             });
             map.on('move zoom resize',schedule);
+            map.on('moveend zoomend',flush);
         },
         onRemove(map){
             map.off('move zoom resize',schedule);if(frame!=null)cancelAnimationFrame(frame);
+            map.off('moveend zoomend',flush);
             clearTimeout(timeout);vector?.remove();container?.remove();
         }
     });

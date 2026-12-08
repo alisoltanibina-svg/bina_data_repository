@@ -2,37 +2,46 @@
   "province": {
     "file": "province.geojson",
     "count": 31,
-    "source": "data/area_to_search2.geojson",
+    "source": "data/administrative/Province1404.geojson",
     "geometry_type": "Polygon",
     "point_count": 0
   },
   "national": {
     "file": "national.geojson",
     "count": 1,
-    "source": "Union of the supplied province polygons; no internal borders",
+    "source": "Union of data/administrative/Province1404.geojson; no internal borders",
     "geometry_type": "Polygon",
     "point_count": 0
   },
   "county": {
     "file": "county.geojson",
     "count": 485,
-    "source": "data/search area/area_to_search3.geojson",
+    "source": "data/administrative/County1404.geojson",
     "geometry_type": "Polygon",
     "point_count": 0
   },
   "district": {
     "file": "district.geojson",
     "count": 1196,
-    "source": "data/area_to_search3.geojson",
+    "source": "data/administrative/District1404.geojson",
+    "geometry_type": "Polygon",
+    "point_count": 0
+  },
+  "rural_district": {
+    "file": "rural_district.geojson",
+    "count": 2792,
+    "source": "data/administrative/Rural_district1404.geojson",
     "geometry_type": "Polygon",
     "point_count": 0
   },
   "settlement": {
     "file": "settlement.geojson",
-    "count": 1457,
-    "source": "Existing city points: data/area_to_search4.geojson",
+    "count": 63741,
+    "source": "data/administrative/City1404.geojson + data/administrative/Village1404.geojson",
     "geometry_type": "Point",
-    "point_count": 1457
+    "point_count": 63741,
+    "city_count": 1457,
+    "village_count": 62284
   },
   "context": {
     "file": "context.geojson",

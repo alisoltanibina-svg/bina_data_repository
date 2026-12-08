@@ -1,9 +1,9 @@
-"""Build small display polygons from the project's original boundary files.
+"""Build statistics map assets from the simplified data/administrative layers.
 
 Optional city/village inputs must be actual Polygon/MultiPolygon features with
 code, name, and (where available) province/county/district code/name properties.
-The existing city locations can be displayed as points via --city-points. They
-remain points; rural-district polygons are never substituted for settlements.
+City and village locations remain points. The rural-district boundaries are a
+separate administrative level and are never substituted for settlement borders.
 Usage: python -m scripts.build_statistics_boundaries --world tmp/statistics-world-countries.geojson
        [--cities path/to/cities.geojson] [--villages path/to/villages.geojson]
 """
@@ -29,97 +29,126 @@ def code(value, width=0):
 def collection(features): return {'type': 'FeatureCollection', 'features': features}
 
 
-def feature(geometry, props, tolerance=.002):
+def feature(geometry, props, tolerance=None):
     if geometry.geom_type not in {'Polygon', 'MultiPolygon'} or geometry.is_empty or not geometry.is_valid:
         raise ValueError('Boundary must be a valid Polygon or MultiPolygon')
     west, south, east, north = geometry.bounds
     if not (-180 <= west <= east <= 180 and -90 <= south <= north <= 90):
         raise ValueError('Boundary must use WGS84 longitude/latitude coordinates')
-    simple = geometry.simplify(tolerance, preserve_topology=True)
+    simple = geometry.simplify(tolerance, preserve_topology=True) if tolerance else geometry
     return dict(type='Feature', id=props['id'], properties=props, geometry=mapping(simple))
 
 
 def read(path): return json.loads(path.read_text(encoding='utf-8-sig'))['features']
 
 
-def city_point_features(path, districts, district_source):
-    """Keep source coordinates; source id is a repeated type flag, not a city code."""
-    parents={item['properties']['code']:item['properties'] for item in districts['features']}
-    source=read(district_source)
-    shapes=[shape(item['geometry']) for item in source]
-    tree=STRtree(shapes)
+def recover_text(value):
+    if not isinstance(value, str) or any(ord(char) > 255 for char in value):
+        return value
+    return value.encode('latin1').decode('cp1256')
+
+
+def normalized(value):
+    return ''.join(str(value).replace('ي','ی').replace('ك','ک').replace('‌','').split())
+
+
+def point_features(path, kind, output):
+    # Spatial context uses the simplified administrative sources themselves.
+    indexes={}
+    for level in ('rural_district','district','county','province'):
+        features=output[level]['features']; geometries=[shape(f['geometry']) for f in features]
+        indexes[level]=(features,geometries,STRtree(geometries))
     result=[]
     for item in read(path):
-        point=shape(item['geometry']);p=item['properties']
+        point=shape(item['geometry']);raw=item['properties']
         if point.geom_type!='Point' or point.is_empty or not (43<=point.x<=64 and 24<=point.y<=41):
-            raise ValueError('City location must be a WGS84 point within Iran')
-        name=str(p.get('Name') or p.get('name') or '').strip()
-        province=str(p.get('ostan') or p.get('province_name') or '').strip()
-        if not name or not province:raise ValueError('City points require name and province')
-        identity=json.dumps([name,province,point.x,point.y],ensure_ascii=False,separators=(',',':'))
-        identifier='city:point:'+hashlib.sha256(identity.encode()).hexdigest()[:20]
-        props=dict(id=identifier,code='',name=name,kind='city',province_name=province)
-        normalize=lambda value: ''.join(str(value).replace('ي','ی').replace('ك','ک').replace('‌','').split())
-        hits=[]
-        for index in tree.query(point):
-            raw=source[int(index)]['properties'];parent=parents[code(raw['dCode'],6)]
-            if normalize(parent['province_name'])==normalize(province) and shapes[int(index)].covers(point):hits.append(parent)
-        if len(hits)==1:
+            raise ValueError('Settlement location must be a WGS84 point within Iran')
+        if kind=='city':
+            name=str(raw.get('Name') or raw.get('name') or '').strip()
+            province=str(raw.get('ostan') or raw.get('province_name') or '').strip()
+            identity=json.dumps([name,province,point.x,point.y],ensure_ascii=False,separators=(',',':'))
+            identifier='city:point:'+hashlib.sha256(identity.encode()).hexdigest()[:20]
+            props=dict(id=identifier,code='',name=name,kind=kind,province_name=province)
+            if not name or not province:raise ValueError('City location needs its name and province')
+        else:
+            raw={recover_text(k):recover_text(v) for k,v in raw.items()}
+            name=str(raw.get('Abadi_1395') or '').strip();village_code=code(raw.get('Query1__کد'))
+            if not name or not village_code:raise ValueError('Village location needs its source name and code')
+            identifier='village:'+village_code
+            props=dict(id=identifier,code=village_code,name=name,kind=kind)
+        # Prefer the smallest known parent, retaining only an unambiguous match.
+        for level in ('rural_district','district','county','province'):
+            if kind=='city' and level=='rural_district':continue
+            features,geometries,tree=indexes[level]
+            hits=[features[int(i)]['properties'] for i in tree.query(point) if geometries[int(i)].covers(point)]
+            if kind=='city':hits=[p for p in hits if normalized(p.get('province_name',p['name']))==normalized(province)]
+            if len(hits)!=1:continue
             parent=hits[0]
-            props.update(province_code=parent['province_code'],county_code=parent['county_code'],
-                county_name=parent['county_name'],district_code=parent['code'],district_name=parent['name'])
-        result.append(dict(type='Feature',id=identifier,properties=props,geometry=dict(type='Point',coordinates=[point.x,point.y])))
+            if parent.get('code'):props[level+'_code']=parent['code']
+            else:props[level+'_id']=parent['id']
+            break
+        result.append(dict(type='Feature',id=identifier,properties=props,geometry=item['geometry']))
     return result
 
 
-def build(world, cities=None, villages=None, city_points=ROOT/'data/area_to_search4.geojson'):
+def build(world, cities=None, villages=None, city_points=None, village_points=None, administrative=None):
+    administrative=Path(administrative or ROOT/'data/administrative').resolve()
+    city_points=city_points or administrative/'City1404.geojson'
+    village_points=village_points or administrative/'Village1404.geojson'
     OUTPUT.mkdir(parents=True, exist_ok=True)
     output, source = {}, {}
-    province_source = ROOT / 'data/area_to_search2.geojson'
-    raw_provinces = read(province_source)
-    provinces = []
+    def origin(path):return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
+    province_source=administrative/'Province1404.geojson'
+    raw_provinces=read(province_source)
+    provinces=[]
     for item in raw_provinces:
-        p = item['properties']; c = code(p['pCode'], 2)
-        provinces.append(feature(shape(item['geometry']), dict(id='province:'+c, code=c, name=p['Pname'], kind='province')))
-    output['province'] = collection(provinces); source['province'] = 'data/area_to_search2.geojson'
-    national = unary_union([shape(item['geometry']) for item in raw_provinces])
-    output['national'] = collection([feature(national, dict(id='national:IR', code='IR', name='ایران', kind='national'))])
-    source['national'] = 'Union of the supplied province polygons; no internal borders'
-    for level, path, name_key, code_key, width in [
-        ('county', ROOT/'data/search area/area_to_search3.geojson', 'Cname', 'cCode', 4),
-        ('district', ROOT/'data/area_to_search3.geojson', 'Dname', 'dCode', 6)]:
-        features=[]
+        p=item['properties'];c=code(p['pCode'],2)
+        provinces.append(feature(shape(item['geometry']),dict(id='province:'+c,code=c,name=p['Pname'],kind='province')))
+    output['province']=collection(provinces);source['province']=origin(province_source)
+    national=unary_union([shape(item['geometry']) for item in raw_provinces])
+    output['national']=collection([feature(national,dict(id='national:IR',code='IR',name='ایران',kind='national'))])
+    source['national']='Union of '+origin(province_source)+'; no internal borders'
+    for level,filename,name_key,code_key,width,province_key in [
+        ('county','County1404.geojson','Cname','cCode',4,'pname'),
+        ('district','District1404.geojson','Dname','dCode',6,'pname'),
+        ('rural_district','Rural_district1404.geojson','Rname','rCode',8,'Pname')]:
+        path=administrative/filename;features=[]
         for item in read(path):
-            p=item['properties']; c=code(p[code_key], width)
-            props=dict(id=level+':'+c, code=c, name=p[name_key], kind=level,
-                province_code=code(p.get('pCode'),2), province_name=p.get('pname',''))
-            if level=='district':
-                parent_code=code(p.get('cCode'),4);parent_name=p.get('cname','')
-                normalize=lambda value: ''.join(str(value).replace('ي','ی').replace('ك','ک').replace('‌','').split())
-                matches=[f['properties'] for f in output['county']['features'] if
-                    f['properties']['province_code']==props['province_code'] and normalize(f['properties']['name'])==normalize(parent_name)]
-                # One district source row carries the neighboring county's code.
-                # Reconcile a unique parent by province + exact county name; keep
-                # the original code for audit without editing the input files.
-                if len(matches)==1 and matches[0]['code']!=parent_code:
-                    props['source_county_code']=parent_code;parent_code=matches[0]['code']
-                props.update(county_code=parent_code,county_name=parent_name)
+            p=item['properties'];c=code(p[code_key],width) if p[code_key] else ''
+            identity=json.dumps([p[name_key],p.get('pCode'),p.get('cCode'),p.get('dCode')],ensure_ascii=False,separators=(',',':'))
+            identifier=level+':'+c if c else level+':uncoded:'+hashlib.sha256(identity.encode()).hexdigest()[:20]
+            props=dict(id=identifier,code=c,name=p[name_key],kind=level,
+                province_code=code(p.get('pCode'),2),province_name=p.get(province_key,''))
+            if level in ('district','rural_district'):
+                county_name=p.get('cname') if level=='district' else p.get('Cname')
+                matches=[f['properties'] for f in output['county']['features'] if f['properties']['province_code']==props['province_code'] and normalized(f['properties']['name'])==normalized(county_name)]
+                county_code=code(p.get('cCode'),4)
+                if len(matches)==1 and matches[0]['code']!=county_code:
+                    props['source_county_code']=county_code;county_code=matches[0]['code']
+                props.update(county_code=county_code,county_name=county_name)
+            if level=='rural_district':
+                district_name=p.get('bname','');district_code=code(p.get('dCode'),6)
+                matches=[f['properties'] for f in output['district']['features'] if f['properties']['province_code']==props['province_code'] and f['properties']['county_code']==props['county_code'] and normalized(f['properties']['name'])==normalized(district_name)]
+                if len(matches)==1 and matches[0]['code']!=district_code:
+                    props['source_district_code']=district_code;district_code=matches[0]['code']
+                props.update(district_code=district_code,district_name=district_name)
+                if not c:props['source_code_missing']=True
             features.append(feature(shape(item['geometry']),props))
-        output[level]=collection(features);source[level]=path.relative_to(ROOT).as_posix()
-    settlements=[]
-    if not cities and city_points:
-        settlements.extend(city_point_features(city_points,output['district'],ROOT/'data/area_to_search3.geojson'))
-    for kind, path in [('city',cities),('village',villages)]:
-        if not path: continue
+        output[level]=collection(features);source[level]=origin(path)
+    settlements=[];settlement_sources=[]
+    for kind,polygon_path,point_path in [('city',cities,city_points),('village',villages,village_points)]:
+        path=polygon_path or point_path
+        if not path:continue
+        settlement_sources.append(origin(path))
+        if not polygon_path:
+            settlements.extend(point_features(path,kind,output));continue
         for item in read(path):
             p=item['properties']
-            if not p.get('code') or not p.get('name'): raise ValueError('Settlement polygons require code and name')
-            props={key:p[key] for key in ('province_code','province_name','county_code','county_name','district_code','district_name') if key in p}
+            if not p.get('code') or not p.get('name'):raise ValueError('Settlement polygons require code and name')
+            props={key:p[key] for key in ('province_code','province_name','county_code','county_name','district_code','district_name','rural_district_code','rural_district_name') if key in p}
             c=code(p['code']);props.update(id=kind+':'+c,code=c,name=p['name'],kind=kind)
-            settlements.append(feature(shape(item['geometry']),props,.00005))
-    if settlements:
-        output['settlement']=collection(settlements)
-        source['settlement']='Existing city points: data/area_to_search4.geojson' if not cities else 'Operator supplied city/village polygons'
+            settlements.append(feature(shape(item['geometry']),props))
+    output['settlement']=collection(settlements);source['settlement']=' + '.join(settlement_sources)
     neighbors=[]
     translations={'Afghanistan':'افغانستان','Pakistan':'پاکستان','Turkmenistan':'ترکمنستان','Azerbaijan':'جمهوری آذربایجان',
         'Armenia':'ارمنستان','Turkey':'ترکیه','Türkiye':'ترکیه','Iraq':'عراق','Kuwait':'کویت','Saudi Arabia':'عربستان',
@@ -142,9 +171,7 @@ def build(world, cities=None, villages=None, city_points=ROOT/'data/area_to_sear
         manifest[level]=dict(file=filename,count=len(ids),source=source[level],
             geometry_type='Point' if kinds=={'Point'} else 'Polygon' if kinds<={'Polygon','MultiPolygon'} else 'Mixed',
             point_count=sum(item['geometry']['type']=='Point' for item in data['features']))
-    # Preserve a previously prepared settlement file when rebuilding other levels.
-    if not settlements and (OUTPUT/'settlement.geojson').exists():
-        manifest['settlement']=dict(file='settlement.geojson',count=len(read(OUTPUT/'settlement.geojson')),source='Operator supplied city/village polygons')
+    manifest['settlement'].update(city_count=sum(f['properties']['kind']=='city' for f in settlements),village_count=sum(f['properties']['kind']=='village' for f in settlements))
     (OUTPUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
     print({key:value['count'] for key,value in manifest.items()})
 
@@ -154,5 +181,7 @@ if __name__=='__main__':
     parser.add_argument('--world',type=Path,required=True)
     parser.add_argument('--cities',type=Path)
     parser.add_argument('--villages',type=Path)
-    parser.add_argument('--city-points',type=Path,default=ROOT/'data/area_to_search4.geojson')
-    args=parser.parse_args();build(args.world,args.cities,args.villages,args.city_points)
+    parser.add_argument('--city-points',type=Path)
+    parser.add_argument('--village-points',type=Path)
+    parser.add_argument('--administrative-directory',type=Path,default=ROOT/'data/administrative')
+    args=parser.parse_args();build(args.world,args.cities,args.villages,args.city_points,args.village_points,args.administrative_directory)

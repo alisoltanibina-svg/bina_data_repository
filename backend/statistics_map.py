@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-from backend.statistics import GEO_KEYS, CITY_KEYS, VILLAGE_KEYS, normalized_label, national_codes
+from backend.statistics import GEO_KEYS, CITY_KEYS, VILLAGE_KEYS, TOTAL_LABELS, normalized_label, national_codes
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets/maps/statistics'
 
@@ -14,18 +14,38 @@ def boundary_config():
     manifest_path=ASSETS/'manifest.json'
     manifest=json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.exists() else {}
     layers={}
-    for level in ('national','province','county','district','settlement','context'):
+    for level in ('national','province','county','district','rural_district','settlement','context'):
         entry=manifest.get(level,{})
         available=(ASSETS/(level+'.geojson')).is_file()
         layers[level]=dict(available=available,file=level+'.geojson' if available else None,
             count=entry.get('count',0),source=entry.get('source',''),
-            geometry_type=entry.get('geometry_type','Polygon'),point_count=entry.get('point_count',0))
+            geometry_type=entry.get('geometry_type','Polygon'),point_count=entry.get('point_count',0),
+            city_count=entry.get('city_count',0),village_count=entry.get('village_count',0))
     return {'layers':layers}
 
 
 @lru_cache(maxsize=8)
 def _boundaries(level, modified):
-    return json.loads((ASSETS/(level+'.geojson')).read_text(encoding='utf-8'))['features']
+    features=json.loads((ASSETS/(level+'.geojson')).read_text(encoding='utf-8'))['features']
+    if level=='settlement':
+        # Parent context lives once in polygon assets instead of being repeated
+        # tens of thousands of times in the browser's point GeoJSON.
+        parents={}
+        for parent in ('rural_district','district','county','province'):
+            rows=boundaries(parent)
+            parents[parent]={str(f['properties']['code']):f['properties'] for f in rows if f['properties'].get('code')}
+            parents[parent].update({f['properties']['id']:f['properties'] for f in rows})
+        for feature in features:
+            props=feature['properties']
+            for parent in ('rural_district','district','county','province'):
+                key=props.get(parent+'_code') or props.get(parent+'_id')
+                context=parents[parent].get(str(key)) if key is not None else None
+                if context:
+                    inherited={k:v for k,v in context.items() if k.endswith(('_code','_name')) and not k.startswith('source_')}
+                    inherited[parent+'_code']=context['code'];inherited[parent+'_name']=context['name']
+                    feature['properties']={**inherited,**props}
+                    break
+    return features
 
 
 def boundaries(level):
@@ -34,13 +54,37 @@ def boundaries(level):
 
 
 def clean_name(value):
-    value=re.sub(r'^(?:استان|شهرستان|بخش|شهر|روستای?|آبادی)\s+', '', str(value).strip())
+    value=re.sub(r'^(?:استان|شهرستان|بخش|دهستان|شهر|روستای?|آبادی)\s+', '', str(value).strip())
     return normalized_label(value)
 
 
 def canonical_code(value, level):
     value=str(value)
-    return value.zfill({'province':2,'county':4,'district':6}.get(level,0)) if value.isdigit() else value
+    return value.zfill({'province':2,'county':4,'district':6,'rural_district':8,'settlement':6}.get(level,0)) if value.isdigit() else value
+
+
+@lru_cache(maxsize=8)
+def _named_geographic_totals(level, modified):
+    # Real supplied places can be named "کشور" or "کل". An exact code and
+    # name match takes precedence over interpreting that label as a total.
+    return {(canonical_code(f['properties']['code'],level),normalized_label(f['properties']['name']),f['properties']['kind'])
+        for f in boundaries(level) if f['properties'].get('code') and normalized_label(f['properties']['name']) in TOTAL_LABELS}
+
+
+def protect_geographic_names(lookup):
+    result=[]
+    for row in lookup:
+        if normalized_label(row['dimension_key']) in TOTAL_LABELS:
+            for level,keys in GEO_KEYS.items():
+                if row['dimension_name'] not in keys:continue
+                path=ASSETS/(level+'.geojson')
+                kind=('city' if row['dimension_name'] in CITY_KEYS else 'village') if level=='settlement' else level
+                identity=(canonical_code(row['dimension_value'],level),normalized_label(row['dimension_key']),kind)
+                if path.exists() and identity in _named_geographic_totals(level,path.stat().st_mtime_ns):
+                    row={**row,'geographic_feature':True}
+                break
+        result.append(row)
+    return result
 
 
 def map_observations(rows, lookup, level, features):
@@ -60,7 +104,7 @@ def map_observations(rows, lookup, level, features):
         return None
 
     def parents_match(props,dims):
-        for parent in ('province','county','district'):
+        for parent in ('province','county','district','rural_district'):
             if parent==level: break
             ident=identifier(dims,GEO_KEYS[parent])
             if not ident: continue
@@ -69,7 +113,7 @@ def map_observations(rows, lookup, level, features):
             if pc is None and not pn:
                 # Name-only city points cannot confirm an observation's more
                 # specific parent when the source location has no such context.
-                if level=='settlement' and not props.get('code'):return False
+                if level=='settlement':return False
                 continue
             if canonical_code(value,parent)!=canonical_code(pc,parent) and clean_name(name)!=clean_name(pn):
                 return False

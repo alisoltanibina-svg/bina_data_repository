@@ -6,8 +6,8 @@ function formatStatValue(value) {
 }
 (function () {
     const $=id=>document.getElementById(id);
-    const labels={national:'کشور',province:'استان',county:'شهرستان',district:'بخش',settlement:'شهر و روستا'};
-    const notes={national:'مرز ایران و کشورهای پیرامون',province:'فقط مرز استان‌ها در داخل ایران',county:'مرز شهرستان‌ها',district:'مرز بخش‌ها',settlement:'نمایش موقعیت شهرها به صورت نقطه‌ای'};
+    const labels={national:'کشور',province:'استان',county:'شهرستان',district:'بخش',rural_district:'دهستان',settlement:'شهر و روستا'};
+    const notes={national:'مرز ایران و کشورهای پیرامون',province:'فقط مرز استان‌ها در داخل ایران',county:'مرز شهرستان‌ها',district:'مرز بخش‌ها',rural_district:'مرز دهستان‌ها',settlement:'نمایش موقعیت شهرها و روستاها به صورت نقطه‌ای'};
     const preferencesKey='bina-statistics-map-settings-v1';
     function savedMapSettings(){try{return normalizeStatisticsMapSettings(JSON.parse(localStorage.getItem(preferencesKey) || 'null'));}catch(_){return normalizeStatisticsMapSettings(null);}}
     const state={catalog:[],selected:null,metadata:null,level:'national',year:'',filters:{},config:null,data:null,mapSettings:savedMapSettings()};
@@ -121,7 +121,7 @@ function formatStatValue(value) {
         const layer=state.config?.layers[state.level];
         $('stat-layers-toggle').title=`لایه‌ها و تنظیمات نقشه: ${labels[state.level]}`;
         $('stat-layers-toggle').setAttribute('aria-label',`لایه‌ها و تنظیمات نقشه: ${labels[state.level]}`);
-        $('stat-level-note').textContent=layer?.geometry_type==='Point'?`${toFa(layer.count)} نقطه شهر؛ اندازه نقاط نشان‌دهنده مقدار آمار است.`:notes[state.level];
+        $('stat-level-note').textContent=layer?.geometry_type==='Point'?`${toFa(layer.city_count)} شهر و ${toFa(layer.village_count)} روستا؛ اندازه نقاط نشان‌دهنده مقدار آمار است.`:notes[state.level];
     }
     async function showLevel() {
         if(!state.config || !viewer)return;
@@ -193,12 +193,12 @@ function formatStatValue(value) {
             if(data.unmatched && data.boundaries_available)messages.push(`${toFa(data.unmatched)} مشاهده با ${pointLayer?'موقعیت‌ها':'مرزها'} تطبیق داده نشد.`);
             if(!data.boundaries_available)messages.push('لایه موقعیت شهرها و روستاها هنوز آماده نشده است.');
             $('stat-data-note').textContent=messages.join(' ');$('stat-data-note').hidden=!messages.length;
-            status(!data.boundaries_available?'لایه موقعیت این سطح هنوز آماده نشده است.':data.ambiguous?'برای این انتخاب، مقدار یکتایی در دسترس نیست.':data.matched?`${labels[state.level]} · سال ${toFa(state.year)} · ${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'}`:pointLayer?`${toFa(state.config.layers[state.level].count)} نقطه شهر · بدون داده برای این انتخاب`:'برای این سال و سطح، داده قابل نمایش وجود ندارد.');
+            status(!data.boundaries_available?'لایه موقعیت این سطح هنوز آماده نشده است.':data.ambiguous?'برای این انتخاب، مقدار یکتایی در دسترس نیست.':data.matched?`${labels[state.level]} · سال ${toFa(state.year)} · ${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'}`:pointLayer?`${toFa(state.config.layers[state.level].count)} نقطه شهر و روستا · بدون داده برای این انتخاب`:'برای این سال و سطح، داده قابل نمایش وجود ندارد.');
         }catch(err){if(generation===dataGeneration)error(err,()=>selectStat(state.selected,new URLSearchParams(location.search)));}
         finally{if(generation===dataGeneration)$('stat-map').setAttribute('aria-busy','false');}
     }
     function selectFeature(props,result) {
-        $('stat-feature-name').textContent=props.name;$('stat-feature-level').textContent=labels[state.level];
+        $('stat-feature-name').textContent=props.name;$('stat-feature-level').textContent=props.kind==='city'?'شهر':props.kind==='village'?'روستا':labels[state.level];
         $('stat-feature-value').textContent=result?.status==='ambiguous'?'چند مقدار':formatStatValue(result?.value);
         $('stat-feature-detail').textContent=result?.status==='ambiguous'?'برای این ناحیه چند مقدار ثبت شده است و مقدار یکتایی برای نمایش وجود ندارد.':`${state.selected?.stat_name || 'داده‌ای انتخاب نشده است'}${state.year?' · '+toFa(state.year):''}`;
         $('stat-feature').hidden=false;

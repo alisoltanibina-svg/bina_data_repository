@@ -9,6 +9,7 @@
 .stat-workspace :is(button,input,select,a,summary):focus-visible { outline:2px solid #aa965f; outline-offset:3px; }
 #stat-map { position:absolute; inset:0; background:#e9ede8; z-index:0; font-family:inherit; }
 .stat-vector-basemap { position:absolute; pointer-events:none; }
+.stat-point-canvas { position:absolute; pointer-events:none; }
 .stat-vector-basemap .maplibregl-ctrl { pointer-events:auto; }
 #stat-map .leaflet-container,.stat-map-tooltip { font-family:'PeydaFaNumWeb',Tahoma,sans-serif; }
 #stat-map .leaflet-control-attribution { font-size:9px; background:#ffffffc9; }

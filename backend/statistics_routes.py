@@ -8,9 +8,10 @@ from fastapi.responses import JSONResponse, Response
 from backend import database
 from backend.statistics import (BASE_WHERE, csv_text, level_sql, national_codes,
     parse_filters, selection_metadata, series_label)
-from backend.statistics_map import boundary_config, boundaries, map_observations
+from backend.statistics_map import boundary_config, boundaries, map_observations, protect_geographic_names
 
-GeographicLevel = Literal['national', 'province', 'county', 'district', 'settlement']
+GeographicLevel = Literal['national', 'province', 'county', 'district', 'rural_district', 'settlement']
+MAX_MAP_OBSERVATIONS = 100000
 
 
 def build_router(require_user):
@@ -20,7 +21,7 @@ def build_router(require_user):
         return JSONResponse(data, headers={'Cache-Control': 'private, no-store', 'Vary': 'Cookie'})
 
     def lookup(conn):
-        return database.fetchall_dicts(conn, 'SELECT dimension_name, dimension_value, dimension_key FROM analytics.dimensions')
+        return protect_geographic_names(database.fetchall_dicts(conn, 'SELECT dimension_name, dimension_value, dimension_key FROM analytics.dimensions'))
 
     @router.get('/boundaries')
     def boundary_catalog(request: Request):
@@ -45,8 +46,8 @@ def build_router(require_user):
         params = dict(book=book, table=table, stat_name=stat_name)
         with database.db_connection() as conn:
             require_selection(conn, params)
-            rows = database.fetchall_dicts(conn, f'SELECT DISTINCT dim_cat_values FROM statistics.stat_values WHERE {BASE_WHERE} LIMIT 20001', params)
-            if len(rows) > 20000:
+            rows = database.fetchall_dicts(conn, f'SELECT DISTINCT dim_cat_values FROM statistics.stat_values WHERE {BASE_WHERE} LIMIT {MAX_MAP_OBSERVATIONS+1}', params)
+            if len(rows) > MAX_MAP_OBSERVATIONS:
                 raise HTTPException(422, 'تعداد ترکیب‌های این آمار بیش از حد مجاز است؛ داده را به جدول‌های کوچک‌تر تقسیم کنید.')
             years = [r['year'] for r in database.fetchall_dicts(conn,
                 f'SELECT DISTINCT year FROM statistics.stat_values WHERE {BASE_WHERE} ORDER BY year', params)]
@@ -133,9 +134,9 @@ def build_router(require_user):
         with database.db_connection() as conn:
             where,params,definitions=query_selection(conn,book,table,stat_name,level,year,year,filters)
             rows=database.fetchall_dicts(conn,f'''SELECT dim_cat_values, value::text AS value
-                FROM statistics.stat_values WHERE {where} ORDER BY dim_cat_values LIMIT 20001''',params)
-            if len(rows)>20000:
-                raise HTTPException(422,'برای نمایش نقشه، تفکیک‌ها را محدود کنید. حداکثر ۲۰٬۰۰۰ مشاهده در یک سال قابل نمایش است.')
+                FROM statistics.stat_values WHERE {where} ORDER BY dim_cat_values LIMIT {MAX_MAP_OBSERVATIONS+1}''',params)
+            if len(rows)>MAX_MAP_OBSERVATIONS:
+                raise HTTPException(422,'برای نمایش نقشه، تفکیک‌ها را محدود کنید. حداکثر ۱۰۰٬۰۰۰ مشاهده در یک سال قابل نمایش است.')
         result=map_observations(rows,definitions,level,features) if features else dict(
             values={},matched=0,ambiguous=0,unmatched=len(rows),unmatched_labels=[],observations=len(rows))
         return response(dict(**result,level=level,year=year,boundaries_available=bool(features)))
