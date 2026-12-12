@@ -1,9 +1,9 @@
 // Neshan remains the base layer; geographic switches replace only data overlays.
 function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,mapSettings}) {
     const palette=['#e3e8c1','#c4cf8d','#a0b45e','#788e36','#4c641c'];
-    const map=L.map('stat-map',{zoomControl:false,attributionControl:false,minZoom:4,maxZoom:19,zoomAnimation:false,
+    const map=L.map('stat-map',{zoomControl:false,attributionControl:false,minZoom:3,maxZoom:19,zoomAnimation:false,
         preferCanvas:true,zoomSnap:.25});
-    map.setView([32,54],5);
+    map.setView([32,54],4);
     const basemap=StatisticsBasemap(map,{config,style:baseStyle,settings:mapSettings});
     let activeLayer,contextLayer,nationalLabel,level='national',values={},scale=null,selected=null,pointMode=false,sizeMaximum=0;
     const cache=new Map();
@@ -108,10 +108,14 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
     function fit() {
         const mobile=matchMedia('(max-width:767px)').matches;
         const panelWidth=isPanelOpen()&&!mobile?document.getElementById('stat-panel').offsetWidth+42:0;
-        const bounds=activeLayer?.getBounds();
+        const layerBounds=activeLayer?.getBounds();
+        const bounds=layerBounds?.isValid()?layerBounds:[[24.6,44],[40,63.4]];
+        const paddingTopLeft=mobile?[20,50]:[65,50],paddingBottomRight=[panelWidth+35,mobile?125:105];
         map.invalidateSize({pan:false});
-        map.fitBounds(bounds?.isValid()?bounds:[[24.6,44],[40,63.4]],{
-            paddingTopLeft:mobile?[20,50]:[65,50],paddingBottomRight:[panelWidth+35,mobile?125:105],animate:false});
+        // Keep the overview one zoom level wider than the fitted boundary view.
+        const padding=[paddingTopLeft[0]+paddingBottomRight[0],paddingTopLeft[1]+paddingBottomRight[1]];
+        const maxZoom=Math.max(map.getMinZoom(),map.getBoundsZoom(bounds,false,padding)-1);
+        map.fitBounds(bounds,{paddingTopLeft,paddingBottomRight,maxZoom,animate:false});
     }
     function clear() { selected=null;setValues(null); }
     const resize=new ResizeObserver(()=>map.invalidateSize({pan:false}));resize.observe(document.getElementById('stat-map'));
