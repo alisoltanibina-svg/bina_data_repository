@@ -1,7 +1,14 @@
 // Live viewing and corrected local overlays; registration has its own wizard.
 function LocationEditor({map,categories,canEdit,getScene,onOverlayChange,onSelectCategory}) {
     const {api,page,node}=PlaceUI,el=id=>document.getElementById(id);
+    function hasData(value){
+        if(value==null)return false;
+        if(typeof value==='string')return value.trim().length>0;
+        if(typeof value==='object')return Object.values(value).some(hasData);
+        return true;
+    }
     function fact(root,label,value,link=false){
+        if(!hasData(value))return;
         const item=node('div',null,'place-fact');PlaceUI.fact(item,label,value,link);root.append(item);
     }
     let config,selected=null,timer,controller,generation=0,lastKey='',activeKey='',published=[],suppressed=new Set();

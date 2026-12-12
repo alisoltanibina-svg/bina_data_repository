@@ -35,7 +35,6 @@
 .stat-selection-title { margin:20px 0 12px; padding:16px; border:1px solid #e3e8cf; border-radius:15px; background:linear-gradient(120deg,#f8f9f0,#eff3e0); }
 .stat-selection-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px; }
 #stat-breadcrumb { margin:3px 0 0; font-size:.7rem; color:#7b8459; line-height:1.8; overflow-wrap:anywhere; }
-#stat-change { flex-shrink:0; padding:5px 9px; border:1px solid #dce3c6; border-radius:8px; font-size:.67rem; background:#ffffff9c; }
 #stat-title { font-size:1.1rem; line-height:1.8; margin:0; color:#414e11; font-weight:750; overflow-wrap:anywhere; }
 #stat-subtitle { font-size:.75rem; color:#7e8665; line-height:1.9; margin:5px 0 0; overflow-wrap:anywhere; }
 .stat-context { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
@@ -126,7 +125,6 @@
     .stat-selection-title { padding:13px; margin-top:16px; }
     #stat-title { font-size:1rem; }
     #stat-breadcrumb { font-size:.65rem; }
-    #stat-change { font-size:.61rem; padding:4px 6px; }
     .stat-selection-top { gap:7px; }
     .stat-panel-open { top:14px; right:12px; }
     .stat-map-tools { top:14px; left:12px; }

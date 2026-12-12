@@ -51,7 +51,7 @@
                     <button type="button" class="profile-photo-clear" id="avatar-clear">حذف عکس</button>
                 </div>
 
-                <div class="register-pair">
+                <div class="profile-fields">
                     <label class="register-field">
                         <input type="text" id="first_name" name="first_name" autocomplete="given-name" required maxlength="40" placeholder=" ">
                         <span>نام</span>
@@ -62,12 +62,9 @@
                         <span>نام خانوادگی</span>
                         <em class="register-error" id="err-last_name" hidden></em>
                     </label>
-                </div>
-
-                <div class="register-pair">
                     <div class="register-field">
-                        <input type="text" id="birth_date" name="birth_date" autocomplete="bday" dir="ltr" placeholder=" " readonly inputmode="none" aria-haspopup="dialog" aria-expanded="false" aria-controls="birth-cal">
-                        <span>تاریخ تولد</span>
+                        <input type="text" id="birth_date" name="birth_date" autocomplete="bday" dir="ltr" placeholder=" " readonly inputmode="none" aria-labelledby="profile-birth-label" aria-haspopup="dialog" aria-expanded="false" aria-controls="birth-cal">
+                        <span id="profile-birth-label">تاریخ تولد</span>
                         <em class="register-error" id="err-birth_date" hidden></em>
                         <div class="shamsi-cal" id="birth-cal" hidden role="dialog" aria-label="تقویم شمسی"></div>
                     </div>
@@ -76,20 +73,15 @@
                         <span>ایمیل</span>
                         <em class="register-error" id="err-email" hidden></em>
                     </label>
-                </div>
-
-                <label class="register-field">
-                    <input type="text" id="address" name="address" autocomplete="street-address" maxlength="255" placeholder=" ">
-                    <span>آدرس</span>
-                    <em class="register-error" id="err-address" hidden></em>
-                </label>
-
-                <label class="register-field">
-                    <input type="tel" id="phone" name="phone" dir="ltr" readonly placeholder=" ">
-                    <span>شماره موبایل</span>
-                </label>
-
-                <div class="register-pair">
+                    <label class="register-field profile-field-half">
+                        <input type="text" id="address" name="address" autocomplete="street-address" maxlength="255" placeholder=" ">
+                        <span>آدرس</span>
+                        <em class="register-error" id="err-address" hidden></em>
+                    </label>
+                    <label class="register-field profile-field-half">
+                        <input type="tel" id="phone" name="phone" dir="ltr" readonly placeholder=" ">
+                        <span>شماره موبایل</span>
+                    </label>
                     <label class="register-field">
                         <input type="text" id="role_title" name="role_title" autocomplete="organization-title" maxlength="60" placeholder=" ">
                         <span>سمت</span>
@@ -98,9 +90,8 @@
                         <input type="text" id="organization" name="organization" autocomplete="organization" maxlength="80" placeholder=" ">
                         <span>سازمان (اختیاری)</span>
                     </label>
+                    <button type="submit" class="register-submit" id="profile-submit">ثبت تغییرات</button>
                 </div>
-
-                <button type="submit" class="register-submit" id="profile-submit">ثبت تغییرات</button>
             </form>
         </section>
 

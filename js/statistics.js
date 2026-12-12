@@ -96,7 +96,6 @@ function formatStatValue(value) {
         choices('stat-table',tables,state.selected?.table,'جدولی برای این کتاب وجود ندارد');
         const statistics=state.catalog.filter(item=>item.book===$('stat-book').value && item.table===$('stat-table').value).map(item=>item.stat_name);
         choices('stat-statistic',statistics,state.selected?.stat_name,'آماری برای این جدول وجود ندارد');
-        $('stat-change').disabled=!state.catalog.length;
         const query=normalize($('stat-search').value.trim()),terms=query.split(/\s+/).filter(Boolean);
         $('stat-search-clear').hidden=!query;$('stat-catalog').hidden=!query;$('stat-catalog').replaceChildren();
         if(!query){$('stat-catalog-count').textContent=`${toFa(books.length)} کتاب · ${toFa(state.catalog.length)} آمار`;return;}
@@ -231,7 +230,6 @@ function formatStatValue(value) {
             setPanel(panelOpen);
             const initial=new URLSearchParams(location.search);
             $('stat-catalog-section').open=!initial.has('stat_name');
-            $('stat-change').setAttribute('aria-expanded',String($('stat-catalog-section').open));
             if(labels[initial.get('level')])state.level=initial.get('level');
             await showLevel();renderControls();
             const catalog=await request('catalog');state.catalog=catalog.items;renderCatalog();
@@ -255,8 +253,6 @@ function formatStatValue(value) {
         if(event.key==='ArrowDown' || event.key==='ArrowUp'){event.preventDefault();buttons[(index+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();}
         if(event.key==='Escape'){$('stat-search').value='';renderCatalog();$('stat-search').focus();}
     });
-    $('stat-change').addEventListener('click',()=>{$('stat-catalog-section').open=true;$('stat-book').focus();});
-    $('stat-catalog-section').addEventListener('toggle',()=>$('stat-change').setAttribute('aria-expanded',String($('stat-catalog-section').open)));
     $('stat-book').addEventListener('change',()=>{const item=state.catalog.find(item=>item.book===$('stat-book').value);if(item)selectStat(item);});
     $('stat-table').addEventListener('change',()=>{const item=state.catalog.find(item=>item.book===$('stat-book').value && item.table===$('stat-table').value);if(item)selectStat(item);});
     $('stat-statistic').addEventListener('change',()=>{const item=state.catalog.find(item=>item.book===$('stat-book').value && item.table===$('stat-table').value && item.stat_name===$('stat-statistic').value);if(item)selectStat(item);});

@@ -242,8 +242,8 @@ Purpose: Photo picker on the signed-in profile page.
 }
 
 body.profile-body {
-    background-color: #e8d9b8;
-    background-image: var(--curtain-image);
+    background-color: #faf7f4;
+    background-image: none;
     background-size: cover;
     background-position: var(--curtain-position, center center);
     background-repeat: no-repeat;
@@ -252,7 +252,7 @@ body.profile-body {
 
 body.profile-body .register-workspace {
     min-height: var(--vvh, 100dvh);
-    padding: calc(75px + var(--banner-gap) + 24px) 20px 32px;
+    padding: 140px 24px 88px;
     align-items: center;
 }
 
@@ -717,4 +717,97 @@ body.profile-body #birth_date.is-filled {
 @media (max-width:767px) {
     body.profile-body .register-card { backdrop-filter:blur(8px) saturate(1.1); -webkit-backdrop-filter:blur(8px) saturate(1.1); }
     body.profile-body .register-field>span,body.profile-body .register-field input { transition:none; }
+}
+
+/* Profile editor: spacious card and field arrangement from the account design. */
+body.profile-body #top-banner {
+    top: 14px; left: 14px; right: 14px; width: calc(100% - 28px);
+    height: 88px; padding-inline: 40px;
+}
+html.treat-v1 body.profile-body #top-banner::before {
+    box-shadow: 0 3px 5px rgba(81, 88, 17, .12);
+}
+body.profile-body #profile-main {
+    width: min(1024px, 100%);
+    padding: 16px 54px 36px;
+    overflow: visible;
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid #f2f0e9;
+    border-radius: 20px;
+    box-shadow: 0 3px 5px rgba(81, 88, 17, .12);
+}
+#profile-main .register-kicker {
+    margin: 0; font-size: 20px; line-height: 22px; color: #a49774;
+}
+body.profile-body #profile-main h1 {
+    margin: 0; font-size: 32px; line-height: 1.25; font-weight: 800;
+}
+body.profile-body #profile-form { display: block; margin: 12px 0 0; }
+#profile-main .profile-photo { gap: 8px; margin: 0 0 8px; }
+body.profile-body #profile-main .profile-photo-btn {
+    width: 126px; height: 126px; border-width: 1px; background: #fff;
+}
+body.profile-body #profile-main .profile-photo-clear { line-height: 22px; color: #a49774; }
+#profile-main .profile-fields {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 26px 18px; text-align: start;
+}
+#profile-main .profile-field-half, #profile-main #profile-submit { grid-column: span 2; }
+body.profile-body #profile-main .register-field { min-width: 0; }
+body.profile-body #profile-main .register-field input {
+    height: 44px; padding: 0 16px; border: 1px solid transparent;
+    background: #faf7f4; color: #515811; text-align: right;
+    font-size: 16px; font-weight: 400;
+    box-shadow: 0 4px 5px rgba(81, 88, 17, .1);
+}
+body.profile-body #profile-main .register-field > span {
+    top: 22px; right: 16px; left: auto; transform: translateY(-50%);
+    font-size: 16px; font-weight: 400; color: #a49774;
+}
+body.profile-body #profile-main .register-field input:focus + span,
+body.profile-body #profile-main .register-field input:not(:placeholder-shown) + span,
+body.profile-body #profile-main .register-field input.is-filled + span {
+    top: 4px; right: 16px; left: auto; transform: none; font-size: 10px;
+}
+body.profile-body #profile-main .register-field input:focus,
+body.profile-body #profile-main .register-field input:not(:placeholder-shown),
+body.profile-body #profile-main .register-field input.is-filled {
+    padding: 14px 16px 3px;
+}
+body.profile-body #profile-main .register-field input[dir="ltr"]:not(:placeholder-shown),
+body.profile-body #profile-main .register-field input[dir="ltr"]:focus { text-align: left; }
+body.profile-body #profile-main .register-field input[readonly] { opacity: 1; }
+body.profile-body #profile-main .register-field input[aria-invalid="true"] { border-color: #b91c1c; }
+body.profile-body #profile-main #birth_date { background-image: none; }
+body.profile-body #profile-main #profile-submit {
+    height: 44px; margin: 0; padding: 0 16px; align-self: start;
+    font-size: 16px; font-weight: 500;
+}
+body.profile-body #profile-main .auth-back-fab {
+    top: 14px; inset-inline-start: 14px; width: 32px; height: 32px;
+    background: #faf9f5; color: #a49774;
+}
+#profile-main .register-error { display: block; margin-top: 6px; padding-inline: 12px; }
+#profile-main .register-error[hidden] { display: none; }
+
+@media (max-width: 900px) {
+    body.profile-body #profile-main { padding-inline: 28px; }
+    #profile-main .profile-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+}
+@media (max-width: 767px) {
+    body.profile-body #top-banner { height: 72px; padding-inline: 12px; }
+    body.profile-body .register-workspace {
+        align-items: flex-start; padding: 106px 14px 28px;
+        padding-bottom: calc(max(28px, env(safe-area-inset-bottom, 0px)) + var(--profile-keyboard-inset, 0px));
+    }
+    body.profile-body #profile-main { padding: 24px 18px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #profile-main .register-kicker { font-size: 16px; }
+    body.profile-body #profile-main h1 { font-size: 27px; }
+    body.profile-body #profile-main .profile-photo-btn { width: 112px; height: 112px; }
+    #profile-main .profile-photo { margin-bottom: 16px; }
+    #profile-main .profile-fields { gap: 18px 14px; }
+    body.profile-body #profile-main .register-field > span { font-size: 14px; }
+    #profile-main .shamsi-cal { width: min(280px, calc(100vw - 48px)); }
 }
