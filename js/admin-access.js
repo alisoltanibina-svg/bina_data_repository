@@ -5,7 +5,8 @@
     function fail(message){const el=dialog.querySelector('[data-error]');el.textContent=message;el.hidden=false;}
     function render(data) {
         snapshot=data;version=data.version;dialog.replaceChildren();
-        const title=node('h2','دسترسی‌های کاربر '+data.user_id),copy=node('p',data.enforced?'قواعد دسترسی فعال است. تغییرات از درخواست بعدی اعمال می‌شوند.':'مرحله آماده‌سازی: مجوزها را تعیین کنید؛ محدودسازی هنوز فعال نشده است.');
+        const title=node('h2','دسترسی‌های کاربر '+data.user_id),copy=node('p',data.enforced?'قواعد دسترسی فعال است. تغییرات از درخواست بعدی اعمال می‌شوند.':'محدودسازی غیرفعال است؛ مجوزهای این فرم فعلاً فقط ذخیره می‌شوند و دسترسی کاربران را محدود نمی‌کنند. برای اعمال آن‌ها، در «وضعیت سامانه ← کنترل دسترسی صفحات» گزینه «فعال‌سازی قواعد دسترسی» را بزنید.');
+        if(!data.enforced){copy.className='access-staging-warning';copy.setAttribute('role','status');}
         const error=node('p');error.dataset.error='';error.hidden=true;error.setAttribute('role','alert');
         dialog.append(title,copy,error);
         const fields=node('div');fields.dataset.grants='';
@@ -64,7 +65,7 @@
             const request=++generation;save.disabled=true;
             try {
                 const next=await adminFetch('/api/admin/access/users/'+data.user_id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version,grants,ticket_reference:ticketReference})});
-                if(request===generation){render(next);showNotice('دسترسی‌ها ذخیره شد.');}
+                if(request===generation){render(next);showNotice(next.enforced?'دسترسی‌ها ذخیره شد و از درخواست بعدی اعمال می‌شود.':'مجوزها فقط ذخیره شد؛ محدودسازی هنوز غیرفعال است. برای اعمال آن‌ها، قواعد دسترسی را در «وضعیت سامانه» فعال کنید.');}
             }catch(error){if(request===generation){fail(error.message);save.disabled=false;}}
         };
         actions.append(save,close);dialog.append(actions);
