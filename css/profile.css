@@ -479,19 +479,8 @@ body.profile-body .profile-photo-clear:hover {
 
 body.profile-body .auth-back-fab {
     position: absolute;
-    top: 16px;
-    inset-inline-start: 16px;
-    width: 34px;
-    height: 34px;
-    border: 0;
-    border-radius: 50%;
-    background: var(--ui-surface);
-    color: var(--ui-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
+    top: 14px;
+    inset-inline-start: 14px;
 }
 
 body.profile-body .auth-back {
@@ -778,10 +767,7 @@ body.profile-body #profile-main #profile-submit {
     height: 44px; margin: 0; padding: 0 16px; align-self: start;
     font-size: 16px; font-weight: 500;
 }
-body.profile-body #profile-main .auth-back-fab {
-    top: 14px; inset-inline-start: 14px; width: 32px; height: 32px;
-    background: var(--ui-surface-muted); color: var(--ui-muted);
-}
+
 #profile-main .register-error { display: block; margin-top: 6px; padding-inline: 12px; }
 #profile-main .register-error[hidden] { display: none; }
 

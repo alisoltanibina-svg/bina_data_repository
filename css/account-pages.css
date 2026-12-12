@@ -23,8 +23,6 @@
 .account-page-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
 .account-page-heading h1 { margin: 7px 0 0; font-size: 1.7rem; line-height: 1.5; font-weight: 800; }
 .account-page-kicker { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--account-muted); font-size: .82rem; font-weight: 400; }
-.account-page-back { display: inline-flex; justify-content: center; align-items: center; flex: none; width: 20px; height: 24px; color: var(--account-muted); text-decoration: none; }
-.account-page-back:hover { color: var(--account-ink); }
 .account-page-refresh { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ui-border); border-radius: 50%; background: var(--ui-surface); color: var(--account-ink); box-shadow: 0 3px 0 var(--ui-border); cursor: pointer; }
 .account-page-refresh svg { display: block; width: 20px; height: 20px; flex: none; }
 .account-page-refresh:hover:not(:disabled) { background: var(--ui-surface-muted); }

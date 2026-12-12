@@ -293,6 +293,26 @@ body {
 }
 .banner-auth-btn[hidden] { display: none; }
 
+/* One return control for profile, password, ticket and contribution panels. */
+.account-return {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ui-surface-muted);
+    color: var(--ui-muted);
+    text-decoration: none;
+    cursor: pointer;
+}
+.account-return svg { display: block; width: 16px; height: 16px; flex: none; }
+.account-return:hover { background: var(--ui-hover); color: var(--ui-primary); }
+.account-return:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
 
 
 /* Lazy image background utilities */
