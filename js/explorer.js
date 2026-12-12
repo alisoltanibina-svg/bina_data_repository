@@ -454,7 +454,8 @@ function sizeExplorerDropdown(section, items) {
     probe.style.letterSpacing = textStyle.letterSpacing;
     document.body.appendChild(probe);
     let longest = 0;
-    for (const item of items.length ? items : [value.textContent]) {
+    const placeholder = {topic: 'انتخاب حوزه', subtopic: 'انتخاب موضوع', indicator: 'انتخاب خودکار'}[section];
+    for (const item of items.length ? items : [placeholder]) {
         probe.textContent = `${label.textContent}: ${item}`;
         longest = Math.max(longest, probe.getBoundingClientRect().width);
     }
@@ -462,16 +463,24 @@ function sizeExplorerDropdown(section, items) {
     const number = property => parseFloat(style[property]) || 0;
     const textInsets = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
         .reduce((sum, property) => sum + (parseFloat(textStyle[property]) || 0), 0);
-    const arrow = button.querySelector('.ex-selector-chevron').getBoundingClientRect().width;
+    const arrow = parseFloat(window.getComputedStyle(button.querySelector('.ex-selector-chevron')).width) || 0;
     const width = Math.ceil(longest + textInsets + arrow + number('columnGap') * 2 +
         number('paddingLeft') + number('paddingRight') + number('borderLeftWidth') + number('borderRightWidth') + 2);
     button.style.setProperty('--ex-selector-width', `${width}px`);
 }
 
 function syncExplorerDropdownWidths() {
+    // Measure the entire module, not the branch narrowed by the selection.
+    const subtopics = new Set(), indicators = new Set();
+    for (const branches of Object.values(topicsHierarchy)) {
+        for (const [subtopic, options] of Object.entries(branches || {})) {
+            subtopics.add(subtopic);
+            if (Array.isArray(options)) options.forEach(indicator => indicators.add(indicator));
+        }
+    }
     sizeExplorerDropdown('topic', explorerTopicsInAtlasOrder());
-    sizeExplorerDropdown('subtopic', subtopicsOf(activeTopicGlob));
-    sizeExplorerDropdown('indicator', indicatorsOf(activeTopicGlob, activeSubtopicGlob));
+    sizeExplorerDropdown('subtopic', [...subtopics]);
+    sizeExplorerDropdown('indicator', [...indicators]);
 }
 
 function syncExplorerDropdowns() {
