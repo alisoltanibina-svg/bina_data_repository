@@ -1,30 +1,30 @@
 .ticket-attachment-picker { min-width:0; display:grid; gap:8px; margin:10px 0; }
-.ticket-file-picker { position:relative; display:inline-flex; align-items:center; gap:8px; justify-self:start; padding:8px 14px; border:1px solid #a8ad7b; border-radius:999px; color:#515811; background:rgba(255,255,255,.5); cursor:pointer; font:inherit; font-size:.84rem; }
+.ticket-file-picker { position:relative; display:inline-flex; align-items:center; gap:8px; justify-self:start; padding:8px 14px; border:1px solid var(--ui-border-strong); border-radius:999px; color:var(--ui-primary); background:color-mix(in srgb, var(--ui-surface) 50%, transparent); cursor:pointer; font:inherit; font-size:.84rem; }
 .ticket-file-picker svg { width:20px; height:20px; }
 .ticket-file-picker input[type="file"] { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; }
-.ticket-file-picker:focus-within { outline:2px solid #515811; outline-offset:3px; }
-.ticket-file-hint { color:#71683e; font-size:.72rem; }
+.ticket-file-picker:focus-within { outline:2px solid var(--ui-primary); outline-offset:3px; }
+.ticket-file-hint { color:var(--ui-muted); font-size:.72rem; }
 .ticket-file-list { padding:0; margin:0; list-style:none; display:grid; gap:8px; }
-.ticket-file-list li { display:grid; grid-template-columns:48px minmax(0,1fr) 44px; gap:10px; align-items:center; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.6); }
+.ticket-file-list li { display:grid; grid-template-columns:48px minmax(0,1fr) 44px; gap:10px; align-items:center; padding:8px 10px; border-radius:12px; background:color-mix(in srgb, var(--ui-surface) 60%, transparent); }
 .ticket-file-list img { width:48px; height:40px; object-fit:cover; border-radius:6px; }
 .ticket-file-list span { font-size:.76rem; overflow-wrap:anywhere; }
-.ticket-file-list button { width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:#8c2b2b; font-size:1.3rem; cursor:pointer; }
-.ticket-file-list progress { grid-column:1/-1; width:100%; height:6px; accent-color:#515811; }
-.ticket-file-error { color:#a82d2d; font-size:.8rem; margin:0; }
+.ticket-file-list button { width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:var(--ui-danger); font-size:1.3rem; cursor:pointer; }
+.ticket-file-list progress { grid-column:1/-1; width:100%; height:6px; accent-color:var(--ui-primary); }
+.ticket-file-error { color:var(--ui-danger); font-size:.8rem; margin:0; }
 .ticket-file-error[hidden],.ticket-file-list progress[hidden] { display:none; }
 .ticket-message-files { display:grid; gap:8px; margin-top:12px; }
-.ticket-message-file { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid rgba(81,88,17,.15); }
+.ticket-message-file { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid color-mix(in srgb, var(--ui-primary) 15%, transparent); }
 .ticket-message-file>span { flex:1 1 120px; font-size:.78rem; overflow-wrap:anywhere; }
-.ticket-message-file button { border:1px solid #b6bc96; border-radius:999px; padding:4px 10px; background:rgba(255,255,255,.65); color:#515811; font:inherit; font-size:.72rem; cursor:pointer; }
+.ticket-message-file button { border:1px solid var(--ui-border-strong); border-radius:999px; padding:4px 10px; background:color-mix(in srgb, var(--ui-surface) 65%, transparent); color:var(--ui-primary); font:inherit; font-size:.72rem; cursor:pointer; }
 .ticket-message-file img { display:block; width:100%; max-height:360px; object-fit:contain; border-radius:10px; }
 .ticket-message-file img[hidden] { display:none; }
-.ticket-message-file button:focus-visible { outline:2px solid #515811; outline-offset:2px; }
+.ticket-message-file button:focus-visible { outline:2px solid var(--ui-primary); outline-offset:2px; }
 
 .support-card .ticket-file-picker { display:inline-flex; margin-bottom:0; }
 
 /* Account tickets keep the paperclip and policy inside the editor, at its left edge. */
 .account-ticket-editor .ticket-attachment-picker { display:grid; grid-template-columns:44px minmax(0,1fr); align-items:center; gap:8px 10px; direction:ltr; margin:8px 0 0; }
-.account-ticket-editor .ticket-file-picker { display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid rgba(255,255,255,.35); border-radius:50%; background:rgba(244,237,215,.55); box-shadow:0 3px 7px rgba(81,88,17,.12); }
+.account-ticket-editor .ticket-file-picker { display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid color-mix(in srgb, var(--ui-surface) 35%, transparent); border-radius:50%; background:rgba(244,237,215,.55); box-shadow:0 3px 7px color-mix(in srgb, var(--ui-primary) 12%, transparent); }
 .account-ticket-editor .ticket-file-picker>span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .account-ticket-editor .ticket-file-hint { direction:rtl; text-align:left; font-size:.65rem; line-height:1.8; }
 .account-ticket-editor .ticket-file-list,.account-ticket-editor .ticket-file-error { grid-column:1/-1; direction:rtl; }

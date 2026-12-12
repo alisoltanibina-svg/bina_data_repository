@@ -10,7 +10,7 @@ Notes: Peyda is loaded via <link href="assets/fonts/peyda.css"> (from html/: ../
     --banner-gap: 16px;
     --banner-side-gap: 16px;
     --topic-accent: #0078d7;
-    --banner-fg: #515811;
+    --banner-fg: var(--ui-primary);
     --curtain-image: url("../assets/images/bg_curtain.webp");
     --curtain-position: center center;
 }
@@ -92,7 +92,7 @@ textarea {
 }
 
 body {
-    background: #f0f4f8;
+    background: var(--ui-page-bg);
 }
 
 #app-notice {
@@ -105,20 +105,20 @@ body {
     max-width: min(440px, calc(100% - 32px));
     padding: 12px 18px;
     border-radius: 12px;
-    background: #1b242e;
-    color: #ffffff;
+    background: var(--ui-text);
+    color: var(--ui-surface);
     font-size: 0.9rem;
     font-weight: 500;
     line-height: 1.6;
     text-align: center;
-    box-shadow: 0 10px 24px rgba(27, 36, 46, 0.18);
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--ui-primary) 18%, transparent);
     direction: rtl;
 }
 #app-notice[hidden] {
     display: none !important;
 }
 #app-notice[data-kind="error"] {
-    background: #3f2a2a;
+    background: var(--ui-danger);
 }
 #app-notice[data-anchored="true"] {
     bottom: auto;
@@ -150,7 +150,7 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 0 25px;
-    color: #515811;
+    color: var(--ui-primary);
     z-index: 2000;
     box-shadow: none;
     border-radius: 12px;
@@ -161,13 +161,13 @@ body {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: #ffffff;
+    background: var(--ui-surface);
     z-index: -1;
-    box-shadow: 0 4px 18px rgba(81, 88, 17, 0.08);
+    box-shadow: 0 4px 18px color-mix(in srgb, var(--ui-primary) 8%, transparent);
     transition: background-color 0.6s ease, box-shadow 0.6s ease;
 }
-.banner-right { display: flex; align-items: center; gap: 20px; position: relative; }
-.banner-left { display: flex; align-items: center; }
+.banner-right { display: flex; align-items: center; gap: 20px; position: relative; min-width: 0; }
+.banner-left { display: flex; align-items: center; flex-shrink: 0; }
 .institution { display: flex; align-items: center; gap: 12px; }
 #logo-img {
     display: block;
@@ -177,17 +177,17 @@ body {
     flex-shrink: 0;
     cursor: pointer;
 }
-.banner-divider { width: 2px; height: 42px; background: #a18447; margin: 0 14px; }
+.banner-divider { width: 2px; height: 42px; flex-shrink: 0; background: var(--ui-muted); margin: 0 14px; }
 .project-texts { display: flex; flex-direction: column; line-height: 1.7; position: relative; flex-shrink: 0; }
-.project-main { font-weight: 800; font-size: 0.95rem; color: #515811; }
-.project-sub { font-size: 0.8rem; color: #515811; }
+.project-main { font-weight: 800; font-size: 0.95rem; color: var(--ui-primary); }
+.project-sub { font-size: 0.8rem; color: var(--ui-primary); }
 .banner-seg {
     display: flex;
     align-items: center;
     margin-inline-start: 18px;
     padding: 0;
     border-radius: 0;
-    background: #f7f4ed;
+    background: var(--ui-page-bg);
     flex-shrink: 0;
 }
 .banner-seg-btn {
@@ -199,7 +199,7 @@ body {
     border: 0;
     border-radius: 5px;
     background: transparent;
-    color: #515811;
+    color: var(--ui-primary);
     font: inherit;
     font-size: 0.82rem;
     font-weight: 600;
@@ -207,21 +207,21 @@ body {
     cursor: pointer;
     white-space: nowrap;
 }
-.banner-seg-btn:hover { color: #515811; }
+.banner-seg-btn:hover { color: var(--ui-primary); }
 .banner-seg-btn.is-current {
-    background: #515811;
-    color: #ffffff;
+    background: var(--ui-primary);
+    color: var(--ui-surface);
 }
-.banner-seg-btn.is-current:hover { color: #ffffff; }
+.banner-seg-btn.is-current:hover { color: var(--ui-surface); }
 .banner-seg-btn[aria-disabled="true"] { cursor: default; }
 .user-box { display: flex; align-items: center; gap: 10px; padding-right: 6px; flex-direction: row-reverse; }
 .user-menu { position: relative; flex-shrink: 0; overflow: visible; }
 .user-circle {
     width: 44px; height: 44px; border-radius: 50%;
-    background: #515811;
+    background: var(--ui-primary);
     border: 1px solid transparent;
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; padding: 0; font: inherit; color: #f4eddf;
+    cursor: pointer; padding: 0; font: inherit; color: var(--ui-field-bg);
     appearance: none; -webkit-appearance: none;
     transition: background 0.2s ease;
     overflow: hidden;
@@ -236,22 +236,22 @@ body {
     display: none;
 }
 .user-circle.has-photo {
-    background: #e8eaee;
+    background: var(--ui-surface-muted);
     border-color: transparent;
 }
 .user-circle.has-photo img { display: block; }
 .user-circle.has-photo svg { display: none; }
 .user-circle:hover,
-.user-circle.is-open { background: #3f460d; }
+.user-circle.is-open { background: var(--ui-primary-hover); }
 .user-circle.has-photo:hover,
-.user-circle.has-photo.is-open { background: #e8eaee; }
+.user-circle.has-photo.is-open { background: var(--ui-surface-muted); }
 .user-menu-dropdown {
     position: fixed;
     top: 0;
     left: 0;
     min-width: 12.5rem;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
     border-radius: 12px;
     box-shadow: 0 10px 28px rgba(0,0,0,0.18);
     padding: 6px;
@@ -261,35 +261,35 @@ body {
 .user-menu-link {
     display: flex; align-items: center; justify-content: flex-start;
     width: 100%; padding: 10px 12px; border-radius: 8px;
-    color: #1b242e; font-family: inherit; font-weight: 600; font-size: 0.9rem;
+    color: var(--ui-text); font-family: inherit; font-weight: 600; font-size: 0.9rem;
     text-decoration: none; box-sizing: border-box; white-space: nowrap;
 }
-.user-menu-link:hover { background: #f4f5f7; }
-.user-menu-link.is-current { background: #f4f5f7; }
+.user-menu-link:hover { background: var(--ui-surface-muted); }
+.user-menu-link.is-current { background: var(--ui-surface-muted); }
 .user-menu-link[hidden] { display: none; }
 .user-exit-btn {
     display: flex; align-items: center; justify-content: flex-start; gap: 8px;
     width: 100%; padding: 10px 12px; border: none; background: transparent;
-    color: #b91c1c; font-family: inherit; font-weight: 800; font-size: 0.9rem;
+    color: var(--ui-danger); font-family: inherit; font-weight: 800; font-size: 0.9rem;
     border-radius: 8px; cursor: pointer;
 }
-.user-exit-btn:hover { background: #fef2f2; }
+.user-exit-btn:hover { background: var(--ui-danger-bg); }
 .user-texts { display: flex; flex-direction: column; line-height: 1.5; text-align: left; }
 .user-texts[hidden] { display: none; }
 .user-box:not(.is-signed-in) .user-texts { display: none; }
-.user-name { font-weight: 800; color: #515811; font-size: 0.95rem; }
-.user-role { font-size: 0.75rem; color: #515811; }
+.user-name { font-weight: 800; color: var(--ui-primary); font-size: 0.95rem; }
+.user-role { font-size: 0.75rem; color: var(--ui-primary); }
 .banner-auth-btn {
     display: inline-flex; align-items: center; justify-content: center;
     height: 36px; padding: 0 14px 1px; border-radius: 999px;
-    background: #515811; color: #ffffff;
+    background: var(--ui-primary); color: var(--ui-surface);
     text-decoration: none; font-family: inherit; font-weight: 600; font-size: 0.82rem;
     white-space: nowrap;
     transition: background 0.2s ease, color 0.2s ease;
 }
 .banner-auth-btn:hover {
-    background: #3f460d;
-    color: #ffffff;
+    background: var(--ui-primary-hover);
+    color: var(--ui-surface);
 }
 .banner-auth-btn[hidden] { display: none; }
 
@@ -297,9 +297,14 @@ body {
 
 /* Lazy image background utilities */
 .lazy-bg { background-size: cover; background-position: center; background-repeat: no-repeat; }
-.bg-placeholder { background-color: #f3f4f6; }
+.bg-placeholder { background-color: var(--ui-surface-muted); }
 
 /* iPhone / Samsung device preview: keep the desktop design, fit the frame */
+@media (min-width: 768px) and (max-width: 1100px) {
+    /* Let navigation scroll without moving the shared brand or account controls. */
+    #top-banner .banner-seg { min-width: 0; flex-shrink: 1; overflow-x: auto; }
+    #top-banner .banner-seg-btn { flex-shrink: 0; }
+}
 @media (max-width: 767px) {
     html, body {
         max-width: 100%;
@@ -351,6 +356,7 @@ body {
     }
     html #top-banner .project-texts {
         min-width: 0;
+        flex: 1 1 auto;
     }
     html #top-banner .project-main {
         font-size: 0.78rem;
@@ -398,56 +404,6 @@ body {
         height: 40px !important;
     }
 
-    html.atlas-view #top-banner,
-    html body.explorer-body #top-banner {
-        height: auto;
-        min-height: 52px;
-        padding: 6px 10px;
-        padding-top: max(6px, env(safe-area-inset-top, 0px));
-        border-radius: 18px;
-        gap: 8px;
-    }
-    html.atlas-view #top-banner .banner-auth-btn,
-    html body.explorer-body #top-banner .banner-auth-btn {
-        display: none !important;
-    }
-    html.atlas-view #top-banner .banner-right,
-    html body.explorer-body #top-banner .banner-right {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-    html.atlas-view #top-banner .project-texts,
-    html body.explorer-body #top-banner .project-texts {
-        display: flex !important;
-        min-width: 0;
-        flex: 1 1 auto;
-        flex-shrink: 1;
-    }
-    html.atlas-view #top-banner .project-main,
-    html body.explorer-body #top-banner .project-main {
-        max-width: none;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: block;
-        -webkit-line-clamp: unset;
-        -webkit-box-orient: unset;
-        font-size: 0.82rem;
-    }
-    body.profile-body #top-banner .banner-seg,
-    body.profile-body #top-banner .top-nav {
-        display: none !important;
-    }
-    html.atlas-view #top-banner .user-circle,
-    html body.explorer-body #top-banner .user-circle {
-        width: 40px;
-        height: 40px;
-    }
-    html.atlas-view #top-banner #logo-img,
-    html body.explorer-body #top-banner #logo-img {
-        height: 36px !important;
-    }
-
     html.atlas-view .page-nav:not([hidden]),
     html body.explorer-body .page-nav:not([hidden]),
     html body.explorer-body #explorer-page-nav:not([hidden]) {
@@ -458,8 +414,8 @@ body {
         margin-right: 10px;
         padding: 4px;
         border-radius: 999px;
-        background: #ffffff;
-        box-shadow: 0 6px 18px rgba(81, 88, 17, 0.08);
+        background: var(--ui-surface);
+        box-shadow: 0 6px 18px color-mix(in srgb, var(--ui-primary) 8%, transparent);
         position: relative;
         z-index: 1800;
     }

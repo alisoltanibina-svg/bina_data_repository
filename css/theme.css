@@ -1,0 +1,33 @@
+/* Shared application palette. Page styles use these roles, not local palettes.
+   Chart series, map values and provider basemaps retain their data colors. */
+:root {
+    color-scheme: light;
+    --ui-primary: #515811;
+    --ui-primary-hover: #3f460d;
+    --ui-on-primary: var(--ui-surface);
+    --ui-page-bg: #faf7f4;
+    --ui-surface: #ffffff;
+    --ui-surface-muted: #f8f4ec;
+    --ui-field-bg: var(--ui-surface-muted);
+    --ui-hover: #efeddf;
+    --ui-selected: #e9ead4;
+    --ui-text: var(--ui-primary);
+    --ui-text-strong: var(--ui-primary-hover);
+    --ui-muted: #817550;
+    --ui-border: #e0dacb;
+    --ui-border-strong: #b6b18c;
+    --ui-focus: #7c8539;
+    --ui-success: #3d632c;
+    --ui-success-bg: #eef4e8;
+    --ui-warning: #805f14;
+    --ui-warning-bg: #fff4d6;
+    --ui-danger: #a82d2d;
+    --ui-danger-bg: #fff0ee;
+    --ui-shadow: 0 10px 24px rgba(81, 88, 17, .1);
+    --ui-shadow-soft: 0 3px 5px rgba(81, 88, 17, .12);
+    --ui-radius-card: 20px;
+    --ui-radius-banner: 14px;
+    --ui-radius-pill: 999px;
+}
+::selection { color: var(--ui-text-strong); background: var(--ui-selected); }
+input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--ui-primary); }

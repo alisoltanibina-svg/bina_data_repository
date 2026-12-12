@@ -4,15 +4,15 @@ Purpose: Compact admin inbox for membership requests.
 */
 
 :root {
-    --ad-ink: #1b242e;
-    --ad-muted: #5c6570;
-    --ad-paper: #f4f5f7;
-    --ad-line: rgba(27, 36, 46, 0.12);
-    --ad-shadow: 0 10px 24px rgba(27, 36, 46, 0.08);
+    --ad-ink: var(--ui-text);
+    --ad-muted: var(--ui-muted);
+    --ad-paper: var(--ui-page-bg);
+    --ad-line: var(--ui-border);
+    --ad-shadow: var(--ui-shadow);
     --ad-radius: 14px;
     --ad-pill: 999px;
-    --ad-approve: color-mix(in srgb, var(--banner-fg, #6cbf43) 58%, #1b242e 42%);
-    --ad-danger: #b91c1c;
+    --ad-approve: var(--ui-primary);
+    --ad-danger: var(--ui-danger);
 }
 
 * { box-sizing: border-box; }
@@ -83,7 +83,7 @@ body.admin-body {
     padding: 0 12px 1px;
     border: 1px solid var(--ad-line);
     border-radius: var(--ad-pill);
-    background: #fff;
+    background: var(--ui-surface);
     color: var(--ad-muted);
     font: inherit;
     font-size: 0.82rem;
@@ -93,12 +93,12 @@ body.admin-body {
 
 .admin-view-tab:hover {
     color: var(--ad-ink);
-    background: rgba(27, 36, 46, 0.04);
+    background: color-mix(in srgb, var(--ui-primary) 4%, transparent);
 }
 
 .admin-view-tab.is-active {
     background: var(--ad-ink);
-    color: #fff;
+    color: var(--ui-surface);
     border-color: var(--ad-ink);
 }
 
@@ -126,7 +126,7 @@ body.admin-body {
 }
 
 .admin-stat {
-    background: #fff;
+    background: var(--ui-surface);
     border: 1px solid var(--ad-line);
     border-radius: var(--ad-radius);
     box-shadow: var(--ad-shadow);
@@ -161,7 +161,7 @@ body.admin-body {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #fff;
+    background: var(--ui-surface);
     border: 1px solid var(--ad-line);
     border-radius: var(--ad-radius);
     box-shadow: var(--ad-shadow);
@@ -202,13 +202,13 @@ body.admin-body {
 }
 
 .admin-tab:hover {
-    background: rgba(27, 36, 46, 0.04);
+    background: color-mix(in srgb, var(--ui-primary) 4%, transparent);
     color: var(--ad-ink);
 }
 
 .admin-tab.is-active {
     background: var(--ad-ink);
-    color: #fff;
+    color: var(--ui-surface);
 }
 
 .admin-tab:focus-visible,
@@ -217,7 +217,7 @@ body.admin-body {
 .admin-icon-btn:focus-visible,
 .admin-filter input:focus-visible,
 .admin-note-field textarea:focus-visible {
-    outline: 2px solid var(--ad-ink);
+    outline: 2px solid var(--ui-focus);
     outline-offset: 2px;
 }
 
@@ -247,7 +247,7 @@ body.admin-body {
     padding: 0 12px;
     border: 1px solid var(--ad-line);
     border-radius: var(--ad-pill);
-    background: var(--ad-paper);
+    background: var(--ui-field-bg);
     font: inherit;
     font-size: 0.88rem;
     font-weight: 400;
@@ -276,7 +276,7 @@ body.admin-body {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: #fafafa;
+    background: var(--ui-surface-muted);
     text-align: right;
     font-weight: 600;
     font-size: 0.75rem;
@@ -296,7 +296,7 @@ body.admin-body {
 }
 
 .admin-table tbody tr:hover {
-    background: rgba(27, 36, 46, 0.03);
+    background: color-mix(in srgb, var(--ui-primary) 3%, transparent);
 }
 
 .admin-table tbody tr.is-selected {
@@ -327,17 +327,17 @@ body.admin-body {
 }
 
 .admin-badge.is-pending {
-    background: rgba(27, 36, 46, 0.08);
+    background: color-mix(in srgb, var(--ui-primary) 8%, transparent);
     color: var(--ad-ink);
 }
 
 .admin-badge.is-approved {
-    background: color-mix(in srgb, var(--banner-fg, #6cbf43) 22%, #fff);
-    color: var(--ad-approve);
+    background: var(--ui-success-bg);
+    color: var(--ui-success);
 }
 
 .admin-badge.is-rejected {
-    background: #fef2f2;
+    background: var(--ui-danger-bg);
     color: var(--ad-danger);
 }
 
@@ -368,7 +368,7 @@ body.admin-body {
 
 .admin-btn-primary {
     background: var(--ad-approve);
-    color: #fff;
+    color: var(--ui-surface);
 }
 
 .admin-btn-primary:hover:not(:disabled) {
@@ -376,17 +376,17 @@ body.admin-body {
 }
 
 .admin-btn-danger {
-    background: #fff;
+    background: var(--ui-surface);
     color: var(--ad-danger);
     border-color: color-mix(in srgb, var(--ad-danger) 28%, transparent);
 }
 
 .admin-btn-danger:hover:not(:disabled) {
-    background: #fef2f2;
+    background: var(--ui-danger-bg);
 }
 
 .admin-btn-ghost {
-    background: #fff;
+    background: var(--ui-surface);
     color: var(--ad-ink);
     border-color: var(--ad-line);
 }
@@ -426,7 +426,7 @@ body.admin-body {
     flex: 0 1 22rem;
     min-width: min(22rem, 100%);
     min-height: 0;
-    background: #fff;
+    background: var(--ui-surface);
     border: 1px solid var(--ad-line);
     border-radius: var(--ad-radius);
     box-shadow: var(--ad-shadow);
@@ -460,7 +460,7 @@ body.admin-body {
 }
 
 .admin-icon-btn:hover {
-    background: rgba(27, 36, 46, 0.06);
+    background: color-mix(in srgb, var(--ui-primary) 6%, transparent);
     color: var(--ad-ink);
 }
 
@@ -517,13 +517,13 @@ body.admin-body {
 .admin-dialog-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(27, 36, 46, 0.36);
+    background: color-mix(in srgb, var(--ui-primary) 36%, transparent);
 }
 
 .admin-dialog {
     position: relative;
     width: min(26rem, 100%);
-    background: #fff;
+    background: var(--ui-surface);
     border-radius: var(--ad-radius);
     box-shadow: var(--ad-shadow);
     padding: 20px 20px 16px;
@@ -553,6 +553,7 @@ body.admin-body {
 
 .admin-note-field textarea {
     width: 100%;
+    background: var(--ui-field-bg);
     resize: vertical;
     min-height: 72px;
     padding: 10px 12px;
@@ -600,7 +601,7 @@ body.admin-body {
     height: 40px;
     border-radius: 50%;
     object-fit: cover;
-    background: #eef0f4;
+    background: var(--ui-surface-muted);
     display: block;
 }
 
@@ -618,7 +619,7 @@ body.admin-body {
     height: 120px;
     border-radius: 50%;
     overflow: hidden;
-    background: #eef0f4;
+    background: var(--ui-surface-muted);
     margin: 12px 0 4px;
     display: flex;
     align-items: center;
@@ -683,7 +684,7 @@ body.admin-body {
 }
 
 .admin-ops-card {
-    background: #fff;
+    background: var(--ui-surface);
     border: 1px solid var(--ad-line);
     border-radius: var(--ad-radius);
     box-shadow: var(--ad-shadow);
@@ -779,7 +780,6 @@ body.admin-body {
 
 @media (max-width: 767px) {
     .admin-body #top-banner .top-nav { display:none; }
-    .admin-body #top-banner .project-texts { flex:1 1 auto; min-width:0; }
     .admin-workspace {
         padding: 40px 12px 16px;
         padding-top: max(40px, env(safe-area-inset-top));
@@ -839,13 +839,13 @@ body.admin-body {
 #view-poi .poi-source-controls { display: grid; gap: .75rem; margin-block: 1rem; }
 #view-poi .poi-source-controls label { display: grid; gap: .4rem; }
 
-#poi-progress { display: block; width: 100%; height: 1.1rem; accent-color: #515811; margin-block: .75rem; }
+#poi-progress { display: block; width: 100%; height: 1.1rem; accent-color: var(--ui-primary); margin-block: .75rem; }
 #poi-point-coordinates { overflow-wrap: anywhere; }
 #poi-map {
     display: block;
     width: 100%;
     max-height: 660px;
-    background: #f1f5f7;
+    background: var(--ui-surface-muted);
     border-radius: 12px;
     direction: ltr;
 }

@@ -8,6 +8,10 @@ import re
 def standalone_maintenance_html(source_root: Path) -> str:
     page = (source_root / 'html/maintenance.html').read_text(encoding='utf-8')
     css = (source_root / 'css/maintenance.css').read_text(encoding='utf-8')
+    theme_link = '<link rel="stylesheet" href="/css/theme.css">'
+    if theme_link in page:
+        theme = (source_root / 'css/theme.css').read_text(encoding='utf-8')
+        page = page.replace(theme_link, f'<style>\n{theme}\n</style>')
     mime_types = {'.webp': 'image/webp', '.png': 'image/png',
                   '.svg': 'image/svg+xml', '.woff2': 'font/woff2'}
 

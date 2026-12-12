@@ -3,22 +3,23 @@
 .account-ticket-actions { display:flex; flex:none; align-items:center; }
 .account-ticket-layout { display:grid; grid-template-columns:164px minmax(0,1fr); gap:48px; align-items:start; }
 .account-ticket-inbox,.account-ticket-workspace { min-width:0; }
-.account-ticket-inbox h2,.account-ticket-section-head h2 { margin:0; color:#a69a76; font-size:.95rem; font-weight:500; }
+.account-ticket-inbox h2,.account-ticket-section-head h2 { margin:0; color:var(--ui-muted); font-size:.95rem; font-weight:500; }
 .account-ticket-inbox h2 { margin-bottom:24px; text-align:center; }
-.account-ticket-inbox-card { display:flex; flex-direction:column; height:280px; padding:4px 12px 16px; border-radius:22px; background:#fff; box-shadow:var(--account-shadow); }
-.account-ticket-inbox-scroll { display:flex; flex-direction:column; flex:1; min-height:0; gap:12px; }
+.account-ticket-inbox-card { display:flex; flex-direction:column; height:280px; padding:4px 12px 16px; border-radius:22px; background:var(--ui-surface); box-shadow:var(--account-shadow); }
+.account-ticket-inbox-scroll { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; gap:12px; }
 .account-ticket-new-tile { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; padding:8px 12px; border:1px solid transparent; border-radius:999px; background:var(--account-cream); color:var(--account-ink); box-shadow:var(--account-shadow); cursor:pointer; }
 .account-ticket-new-tile { flex-shrink:0; }
 .account-ticket-new-tile svg { width:22px; height:22px; }
-.account-ticket-new-tile:hover,.account-ticket-new-tile.is-selected { border-color:#c8c99e; background:#eee9d6; }
-.account-ticket-list { list-style:none; padding:2px 0 6px; margin:0; display:grid; gap:12px; flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:#cbc19f transparent; }
-.account-ticket-list button { width:100%; padding:10px 12px; border:1px solid transparent; border-radius:20px; background:var(--account-cream); color:#64672f; text-align:right; cursor:pointer; font:inherit; box-shadow:var(--account-shadow); }
-.account-ticket-list button:hover { background:#eee9d6; }
-.account-ticket-list button.is-selected { border-color:#a4aa6b; background:#ebe9d1; color:var(--account-ink); }
+.account-ticket-new-tile:hover,.account-ticket-new-tile.is-selected { border-color:var(--ui-border-strong); background:var(--ui-hover); }
+.account-ticket-list { list-style:none; padding:2px 0 6px; margin:0; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; flex:1; min-width:0; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--ui-border-strong) transparent; }
+.account-ticket-list>li { min-width:0; max-width:100%; }
+.account-ticket-list button { display:block; width:100%; min-width:0; max-width:100%; padding:10px 12px; border:1px solid transparent; border-radius:20px; background:var(--account-cream); color:var(--ui-muted); text-align:right; cursor:pointer; font:inherit; box-shadow:var(--account-shadow); }
+.account-ticket-list button:hover { background:var(--ui-hover); }
+.account-ticket-list button.is-selected { border-color:var(--ui-border-strong); background:var(--ui-selected); color:var(--account-ink); }
 .account-ticket-list strong { display:block; font-size:.78rem; font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.account-ticket-list small { display:block; margin-top:5px; color:#8c805b; font-size:.62rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.account-ticket-list small { display:block; margin-top:5px; color:var(--ui-muted); font-size:.62rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .account-ticket-list .support-badge { margin-top:0; font-size:.62rem; }
-.account-ticket-inbox .support-hint { padding:4px 0; margin:0 0 10px; color:#968761; font-size:.78rem; }
+.account-ticket-inbox .support-hint { padding:4px 0; margin:0 0 10px; color:var(--ui-muted); font-size:.78rem; }
 .account-ticket-inbox #my-ticket-more { width:100%; min-width:0; margin-top:12px; font-size:.75rem; }
 .account-ticket-workspace { min-height:320px; }
 .account-ticket-section-head { display:flex; align-items:center; gap:12px; min-height:28px; margin-bottom:24px; }
@@ -27,39 +28,39 @@
 .account-ticket-form-row { display:grid; grid-template-columns:minmax(200px,.9fr) minmax(0,2fr); gap:24px; }
 .account-tickets-body input,.account-tickets-body select,.account-tickets-body textarea { font:inherit; color:var(--account-ink); width:100%; min-width:0; }
 .account-ticket-form-row input,.account-ticket-form-row select { height:44px; padding:0 20px; border:1px solid transparent; border-radius:999px; background:var(--account-cream); box-shadow:var(--account-shadow); font-size:.95rem; }
-.account-ticket-form-row input::placeholder,.account-tickets-body #my-ticket-message::placeholder { color:#a29672; opacity:1; }
-.account-ticket-form-row select { cursor:pointer; color:#a29672; }
+.account-ticket-form-row input::placeholder,.account-tickets-body #my-ticket-message::placeholder { color:var(--ui-muted); opacity:1; }
+.account-ticket-form-row select { cursor:pointer; color:var(--ui-muted); }
 .account-ticket-form-row select:valid { color:var(--account-ink); }
-.account-ticket-form-row option { background:#faf8f1; color:var(--account-ink); }
+.account-ticket-form-row option { background:var(--ui-surface-muted); color:var(--account-ink); }
 .account-ticket-description { padding:12px 20px; border-radius:22px; background:var(--account-cream); box-shadow:var(--account-shadow); }
-.account-ticket-description>label { color:#968761; font-size:.9rem; }
+.account-ticket-description>label { color:var(--ui-muted); font-size:.9rem; }
 .account-ticket-description textarea { display:block; height:64px; min-height:64px; border:0; border-radius:0; padding:0; background:transparent; resize:vertical; }
-.account-ticket-description:focus-within { outline:2px solid #858e46; outline-offset:3px; }
+.account-ticket-description:focus-within { outline:2px solid var(--ui-focus); outline-offset:3px; }
 .account-ticket-description textarea:focus-visible { outline:none; }
 .account-ticket-editor { min-width:0; }
 .account-tickets-body .account-ticket-editor .ticket-attachment-picker { margin-top:4px; }
-.account-tickets-body .account-ticket-editor .ticket-file-picker { border-color:#ece5d2; background:var(--account-cream); box-shadow:0 3px 0 #e3dcc0; }
+.account-tickets-body .account-ticket-editor .ticket-file-picker { border-color:var(--ui-border); background:var(--account-cream); box-shadow:0 3px 0 var(--ui-border); }
 .account-ticket-form-actions { display:flex; gap:12px; flex-wrap:wrap; }
 .account-ticket-form-actions .support-button { min-width:124px; min-height:46px; margin:0; }
-.account-ticket-placeholder { min-height:260px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:30px; border-radius:22px; background:#faf8f1; color:#968761; }
+.account-ticket-placeholder { min-height:260px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:30px; border-radius:22px; background:var(--ui-surface-muted); color:var(--ui-muted); }
 .account-ticket-placeholder svg { width:44px; height:44px; opacity:.65; }
 .account-ticket-placeholder p { margin:0; text-align:center; font-size:.9rem; }
 .account-ticket-detail { scroll-margin-top:120px; }
-.account-ticket-status { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:.75rem; color:#8c805b; }
+.account-ticket-status { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:.75rem; color:var(--ui-muted); }
 .account-ticket-list .account-ticket-status { display:flex; margin-top:6px; font-size:.62rem; }
-.account-ticket-created { margin:0 0 18px; color:#968761; font-size:.77rem; }
+.account-ticket-created { margin:0 0 18px; color:var(--ui-muted); font-size:.77rem; }
 .account-ticket-detail-head { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
 .account-ticket-detail-head h2 { margin:0; font-size:1.05rem; font-weight:600; overflow-wrap:anywhere; }
 .account-ticket-detail .support-messages { display:grid; align-content:start; gap:16px; margin:0 0 18px; max-height:340px; min-height:180px; padding:18px; overflow:auto; scrollbar-width:thin; border-radius:22px; background:var(--account-cream); box-shadow:var(--account-shadow); }
-.account-ticket-detail .support-message { width:min(92%,660px); justify-self:start; padding:12px 16px; border:1px solid #eee8d9; border-radius:18px 18px 4px 18px; background:#fff; color:var(--account-ink); }
-.account-ticket-detail .support-message.is-support { justify-self:end; background:#e9ead4; border-radius:18px 18px 18px 4px; }
-.account-ticket-detail .support-message small { color:#968761; font-size:.7rem; }
+.account-ticket-detail .support-message { width:min(92%,660px); justify-self:start; padding:12px 16px; border:1px solid var(--ui-border); border-radius:18px 18px 4px 18px; background:var(--ui-surface); color:var(--account-ink); }
+.account-ticket-detail .support-message.is-support { justify-self:end; background:var(--ui-selected); border-radius:18px 18px 18px 4px; }
+.account-ticket-detail .support-message small { color:var(--ui-muted); font-size:.7rem; }
 .account-ticket-detail .support-message p { margin:5px 0 0; font-size:.88rem; line-height:1.9; }
 .account-ticket-reply { display:grid; gap:16px; }
 .account-ticket-reply .account-ticket-description textarea { height:66px; min-height:66px; margin-top:6px; }
-.account-tickets-body .support-badge { color:#626b27; background:#e8edce; }
-.account-tickets-body .support-badge[data-status="awaiting_user"] { color:#805f14; background:#f2e6be; }
-.account-tickets-body .support-badge[data-status="closed"] { color:#a82d2d; background:#f9dede; }
+.account-tickets-body .support-badge { color:var(--ui-text); background:var(--ui-selected); }
+.account-tickets-body .support-badge[data-status="awaiting_user"] { color:var(--ui-warning); background:var(--ui-warning-bg); }
+.account-tickets-body .support-badge[data-status="closed"] { color:var(--ui-danger); background:var(--ui-danger-bg); }
 .account-tickets-body #my-ticket-category { appearance:none; padding-inline-end:44px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23968b65' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:left 18px center; background-size:14px; }
 @media(max-width:800px) {
     .account-tickets-page { margin-top:112px; }
