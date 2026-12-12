@@ -40,7 +40,30 @@
 .support-admin-toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
 .support-admin-filter { width:auto; min-width:160px; }
 .support-admin-detail { margin:0; min-width:0; }
-.support-admin-context { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ui-muted); font-size:.82rem; }
+.support-admin-context { overflow-wrap:anywhere; color:var(--ui-muted); font-size:.82rem; }
+.support-ticket-meta { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.support-ticket-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 20px; margin:0 0 20px; }
+.support-ticket-facts > div { min-width:0; }
+.support-ticket-facts dt { font-size:.75rem; color:var(--ui-muted); }
+.support-ticket-facts dd { margin:4px 0 0; color:var(--ui-text); font-size:.9rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+.support-ticket-facts dd[dir="ltr"] { text-align:right; unicode-bidi:plaintext; }
+.support-access-request { padding:20px; margin-block:18px; border:1px solid var(--ui-border-strong); border-radius:16px; background:var(--ui-surface-muted); color:var(--ui-text); }
+.support-access-request h3 { margin:0; font-size:.82rem; color:var(--ui-muted); font-weight:500; }
+.support-access-request .support-access-page { margin:6px 0 18px; font-size:1.2rem; font-weight:700; }
+.support-access-request .support-access-label { margin-bottom:8px; font-size:.8rem; color:var(--ui-muted); }
+.support-access-provinces { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; padding:0; list-style:none; }
+.support-access-provinces li { padding:5px 12px; border:1px solid var(--ui-border); border-radius:999px; background:var(--ui-surface); font-size:.85rem; }
+.support-access-request .support-hint { line-height:1.9; }
+.support-ticket-technical { margin-block:16px; }
+.support-ticket-technical summary { cursor:pointer; padding-block:6px; }
+.support-ticket-technical .support-ticket-facts { margin-top:12px; }
+.support-ticket-person { display:block; margin-top:6px; color:var(--ui-text); font-size:.85rem; }
+.support-ticket-kind { display:block; margin-block:8px; color:var(--ui-primary); font-size:.78rem; font-weight:600; overflow-wrap:anywhere; }
+@media(max-width:767px) {
+    .support-ticket-facts { grid-template-columns:minmax(0,1fr); gap:12px; }
+    .support-access-request { padding:16px; }
+    .support-access-request .support-button { width:100%; }
+}
 @media(max-width:767px) { .support-page{padding:18px 14px 40px;} .support-card{padding:18px 14px;} .support-fields{grid-template-columns:1fr;gap:0;} .support-admin-layout{grid-template-columns:1fr;} .support-admin-list{max-height:280px;} .support-button{padding:9px 12px;} }
 
 #support-reference,.support-receipt code {font-family:ui-monospace,Consolas,monospace;letter-spacing:.03em;}

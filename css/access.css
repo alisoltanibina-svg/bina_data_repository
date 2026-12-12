@@ -20,6 +20,11 @@
 .access-editor button { min-height:40px; margin-top:10px; }
 .access-editor [hidden], .access-province-list[hidden] { display:none !important; }
 .access-editor [data-grants] { display:block; }
+.access-request-summary { padding:14px; margin-block:16px; border:1px solid var(--ui-border-strong); border-radius:12px; background:var(--ui-surface); }
+.access-request-summary h3 { font-size:.85rem; color:var(--ui-muted); }
+.access-request-summary p { margin:6px 0; }
+.access-editor .access-page-row.is-requested { padding:14px; border:1px solid var(--ui-border-strong); border-radius:12px; background:var(--ui-selected); }
+.access-editor .access-request-marker { margin:0 0 8px; color:var(--ui-muted); font-size:.75rem; }
 .access-editor details { margin-top:16px; }
 .access-editor .access-staging-warning { padding:12px; border-inline-start:3px solid var(--ui-focus); border-radius:8px; background:var(--ui-warning-bg); color:var(--ui-warning); }
 .access-request-fields { padding:16px; margin-block:18px; border:1px solid var(--ui-border); border-radius:12px; background:var(--ui-surface-muted); }

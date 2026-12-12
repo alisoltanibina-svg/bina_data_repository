@@ -1,19 +1,29 @@
 // Explicit admin grants, optimistic concurrency, and reviewed enforcement rollout.
 (() => {
-    let dialog,snapshot,version=0,generation=0,ticketReference=null;
+    let dialog,snapshot,version=0,generation=0,ticketReference=null,requestContext=null;
     const node=(tag,text,className)=>{const el=document.createElement(tag);if(text)el.textContent=text;if(className)el.className=className;return el;};
     function fail(message){const el=dialog.querySelector('[data-error]');el.textContent=message;el.hidden=false;}
     function render(data) {
         snapshot=data;version=data.version;dialog.replaceChildren();
-        const title=node('h2','دسترسی‌های کاربر '+data.user_id),copy=node('p',data.enforced?'قواعد دسترسی فعال است. تغییرات از درخواست بعدی اعمال می‌شوند.':'محدودسازی غیرفعال است؛ مجوزهای این فرم فعلاً فقط ذخیره می‌شوند و دسترسی کاربران را محدود نمی‌کنند. برای اعمال آن‌ها، در «وضعیت سامانه ← کنترل دسترسی صفحات» گزینه «فعال‌سازی قواعد دسترسی» را بزنید.');
+        const title=node('h2','دسترسی‌های '+(requestContext?.name || 'کاربر '+Number(data.user_id).toLocaleString('fa-IR',{useGrouping:false}))),copy=node('p',data.enforced?'قواعد دسترسی فعال است. تغییرات از درخواست بعدی اعمال می‌شوند.':'محدودسازی غیرفعال است؛ مجوزهای این فرم فعلاً فقط ذخیره می‌شوند و دسترسی کاربران را محدود نمی‌کنند. برای اعمال آن‌ها، در «وضعیت سامانه ← کنترل دسترسی صفحات» گزینه «فعال‌سازی قواعد دسترسی» را بزنید.');
         if(!data.enforced){copy.className='access-staging-warning';copy.setAttribute('role','status');}
         const error=node('p');error.dataset.error='';error.hidden=true;error.setAttribute('role','alert');
         dialog.append(title,copy,error);
+        if(requestContext) {
+            const summary=node('section',null,'access-request-summary');
+            const page=data.pages.find(p=>p.page_key===requestContext.page_key);
+            summary.append(node('h3','درخواست کاربر'),node('p',page?.title || 'بخش درخواستی مشخص نیست'));
+            const ids=requestContext.province_ids || [];
+            summary.append(node('p',ids.length?'استان‌های درخواستی: '+ids.map(id=>data.provinces.find(p=>Number(p.province_id)===Number(id))?.province_name || 'استان با شناسه '+Number(id).toLocaleString('fa-IR',{useGrouping:false})).join('، '):page?.supports_provinces===false?'این بخش تفکیک استانی ندارد.':'کاربر استان مشخصی انتخاب نکرده است.'));
+            summary.append(node('p','گزینه‌های زیر دسترسی فعلی کاربر را نشان می‌دهند. درخواست به‌صورت خودکار انتخاب یا تأیید نشده است.'));
+            dialog.append(summary);
+        }
         const fields=node('div');fields.dataset.grants='';
         if(data.is_admin)dialog.append(node('p','این حساب مدیر است و به همه بخش‌ها دسترسی دارد.'));
         for(const page of data.pages) {
             const grant=data.grants.find(g=>g.page_key===page.page_key);
             const row=node('section',null,'access-page-row');row.dataset.key=page.page_key;
+            if(requestContext?.page_key===page.page_key){row.classList.add('is-requested');row.append(node('p','بخش درخواستی کاربر','access-request-marker'));}
             const label=node('label'),check=node('input');check.type='checkbox';check.checked=data.is_admin || !!grant;check.dataset.allow='';check.disabled=data.is_admin || !page.enabled;
             label.append(check,node('span',page.title));row.append(label);
             if(page.supports_provinces) {
@@ -70,8 +80,8 @@
         };
         actions.append(save,close);dialog.append(actions);
     }
-    async function open(userId,reference=null) {
-        const request=++generation;ticketReference=reference;
+    async function open(userId,reference=null,context=null) {
+        const request=++generation;ticketReference=reference;requestContext=context;
         if(!dialog){dialog=node('dialog',null,'access-denied-dialog access-editor');dialog.style.maxHeight='85dvh';dialog.style.overflowY='auto';document.body.append(dialog);dialog.addEventListener('close',()=>{generation++;});}
         dialog.replaceChildren(node('p','در حال دریافت دسترسی‌ها…'));if(!dialog.open)dialog.showModal();
         try{const data=await adminFetch('/api/admin/access/users/'+encodeURIComponent(userId));if(request===generation)render(data);}
