@@ -439,6 +439,41 @@ function fillDropdownMenu(menu, items, current, onPick, emptyMessage = 'گزین
     });
 }
 
+function sizeExplorerDropdown(section, items) {
+    if (typeof window.getComputedStyle !== 'function') return;
+    const button = document.getElementById(`dd-${section}-btn`);
+    const value = document.getElementById(`dd-${section}-value`);
+    if (!button || !value) return;
+    const label = button.querySelector('.ex-selector-label');
+    const style = window.getComputedStyle(button);
+    const textStyle = window.getComputedStyle(value);
+    const probe = document.createElement('span');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:max-content;white-space:pre;visibility:hidden;pointer-events:none;';
+    probe.style.font = textStyle.font;
+    probe.style.letterSpacing = textStyle.letterSpacing;
+    document.body.appendChild(probe);
+    let longest = 0;
+    for (const item of items.length ? items : [value.textContent]) {
+        probe.textContent = `${label.textContent}: ${item}`;
+        longest = Math.max(longest, probe.getBoundingClientRect().width);
+    }
+    probe.remove();
+    const number = property => parseFloat(style[property]) || 0;
+    const textInsets = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+        .reduce((sum, property) => sum + (parseFloat(textStyle[property]) || 0), 0);
+    const arrow = button.querySelector('.ex-selector-chevron').getBoundingClientRect().width;
+    const width = Math.ceil(longest + textInsets + arrow + number('columnGap') * 2 +
+        number('paddingLeft') + number('paddingRight') + number('borderLeftWidth') + number('borderRightWidth') + 2);
+    button.style.setProperty('--ex-selector-width', `${width}px`);
+}
+
+function syncExplorerDropdownWidths() {
+    sizeExplorerDropdown('topic', explorerTopicsInAtlasOrder());
+    sizeExplorerDropdown('subtopic', subtopicsOf(activeTopicGlob));
+    sizeExplorerDropdown('indicator', indicatorsOf(activeTopicGlob, activeSubtopicGlob));
+}
+
 function syncExplorerDropdowns() {
     document.getElementById('dd-topic-value').textContent = activeTopicGlob || 'انتخاب حوزه';
     document.getElementById('dd-subtopic-value').textContent = activeSubtopicGlob || 'انتخاب موضوع';
@@ -462,6 +497,7 @@ function syncExplorerDropdowns() {
         filters.appendChild(hint);
     }
     updateExplorerPanelHeading();
+    syncExplorerDropdownWidths();
 }
 
 function bindExplorerDropdowns() {
@@ -1781,6 +1817,7 @@ function getChartOptions() {
 
 // Ensure charts resize smoothly across screen sizes
 const onExplorerResize = debounce(() => {
+    syncExplorerDropdownWidths();
     syncExplorerGuide();
     positionExplorerSelectionPanel();
     try { if (chartInstance && typeof chartInstance.resize === 'function') chartInstance.resize(); } catch (e) {}
@@ -1788,6 +1825,7 @@ const onExplorerResize = debounce(() => {
     if (currentChartMode === 'map' && explorerLeafletMap) renderExplorerMap();
 }, 150);
 window.addEventListener('resize', onExplorerResize);
+document.fonts?.ready.then(syncExplorerDropdownWidths);
 
 function bindExplorerChrome() {
     bindExplorerMapLegend();
