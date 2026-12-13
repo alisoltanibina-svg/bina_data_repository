@@ -98,7 +98,16 @@
         if (($('ticket-reply').value.trim() || files?.hasFiles()) && reference !== selected && !window.confirm('پاسخ نوشته‌شده هنوز ارسال نشده است. تیکت دیگری باز شود؟')) return;
         const version = ++selection; selected = reference; $('ticket-detail').hidden = true; renderList();
         $('ticket-reply').value = ''; files?.clear(); $('tickets-error').hidden = true;
-        try { const [ticket] = await Promise.all([adminFetch('/api/admin/support/tickets/' + encodeURIComponent(reference)),loadCatalog()]); if (version === selection) render(ticket); }
+        try {
+            const [ticket] = await Promise.all([adminFetch('/api/admin/support/tickets/' + encodeURIComponent(reference)),loadCatalog()]);
+            if (version === selection) {
+                render(ticket);
+                if(matchMedia('(max-width:767px)').matches) {
+                    $('ticket-subject').tabIndex=-1;$('ticket-subject').focus({preventScroll:true});
+                    $('ticket-detail').scrollIntoView({block:'start'});
+                }
+            }
+        }
         catch (err) { if (version === selection) error(err); }
     }
     async function load(more = false) {
