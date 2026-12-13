@@ -12,7 +12,6 @@ function formatStatValue(value) {
     function savedMapSettings(){try{return normalizeStatisticsMapSettings(JSON.parse(localStorage.getItem(preferencesKey) || 'null'));}catch(_){return normalizeStatisticsMapSettings(null);}}
     const state={catalog:[],selected:null,metadata:null,level:'national',year:'',filters:{},config:null,data:null,mapSettings:savedMapSettings()};
     let viewer,selectionGeneration=0,dataGeneration=0,selectionController,dataController,retry,layerPromise=Promise.resolve();
-    let panelOpen=!matchMedia('(max-width:767px)').matches;
     let mapTab='level';
     function setMapTab(tab,focus=false){
         mapTab=tab;
@@ -33,17 +32,10 @@ function formatStatValue(value) {
         $('stat-layers-toggle').setAttribute('aria-expanded',String(open));
         if(focus)(open?mapTab==='settings'?$('stat-settings-panel').querySelector('input'):$('stat-levels').querySelector('[aria-pressed="true"]'):$('stat-layers-toggle'))?.focus();
     }
-    function setPanel(open,focus=false) {
-        panelOpen=open;$('stat-panel').hidden=!open;$('stat-panel').inert=!open;
-        $('stat-panel-open').hidden=open;
-        $('stat-panel-open').setAttribute('aria-expanded',String(open));
-        $('stat-panel-close').setAttribute('aria-expanded',String(open));
-        viewer?.panelChanged();
-        if(focus)(open?$('stat-panel-close'):$('stat-panel-open')).focus();
-    }
     function status(text) {$('stat-status-text').textContent=text;}
     function clear() {
         state.data=null;viewer?.clear();$('stat-legend').hidden=true;$('stat-feature').hidden=true;
+        $('stat-context-count').hidden=true;
         $('stat-data-note').textContent='';$('stat-data-note').hidden=true;
     }
     document.addEventListener('bina-access-denied',event=>{
@@ -106,7 +98,7 @@ function formatStatValue(value) {
             const title=document.createElement('span');title.textContent=item.stat_name;
             const context=document.createElement('small');context.textContent=`${item.book} / ${item.table}`;
             button.append(title,context);button.setAttribute('aria-current',String(!!state.selected && ['book','table','stat_name'].every(key=>state.selected[key]===item[key])));
-            button.addEventListener('click',()=>{$('stat-search').value='';$('stat-catalog-section').open=false;selectStat(item);});
+            button.addEventListener('click',()=>{$('stat-search').value='';selectStat(item);});
             $('stat-catalog').append(button);
         }
         if(!matches.length){const empty=document.createElement('p');empty.className='stat-search-empty';empty.textContent='آماری با این نام پیدا نشد. واژهٔ دیگری را امتحان کنید.';$('stat-catalog').append(empty);}
@@ -116,6 +108,7 @@ function formatStatValue(value) {
         $('stat-timeline').hidden=!years.length;
         $('stat-year-slider').max=Math.max(0,years.length-1);$('stat-year-slider').value=Math.max(0,years.map(String).indexOf(state.year));
         $('stat-year-current').textContent=toFa(state.year);
+        $('stat-year-slider').setAttribute('aria-valuetext','سال '+toFa(state.year));
         $('stat-context-level').textContent=labels[state.level];$('stat-context-year').hidden=!state.year;
         $('stat-context-year').textContent='سال '+toFa(state.year);
         $('stat-year-prev').disabled=years.map(String).indexOf(state.year)<=0;
@@ -173,6 +166,7 @@ function formatStatValue(value) {
     function renderLegend(bins) {
         $('stat-legend-rows').replaceChildren();$('stat-legend').hidden=!bins.length;
         const sizes=bins[0]?.type==='size';
+        $('stat-legend').classList.toggle('is-size-legend',sizes);
         $('stat-legend-title').textContent=`${sizes?'اندازه نقاط':'راهنمای مقدار'} · ${toFa(state.year)}`;
         $('stat-legend-note').textContent=sizes?'اندازه بر پایه قدرمطلق مقدار؛ مقدار ثبت‌نشده با «—» مشخص است.':'خاکستری: بدون داده یا چند مقدار';
         const formatter=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2});
@@ -196,6 +190,8 @@ function formatStatValue(value) {
             await layerPromise;if(generation!==dataGeneration)return;
             state.data=data;renderLegend(viewer.setValues(data));
             const pointLayer=state.config.layers[state.level]?.geometry_type==='Point';
+            $('stat-context-count').hidden=!data.matched;
+            $('stat-context-count').textContent=`${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'}`;
             const messages=[];
             if(data.ambiguous)messages.push(`${toFa(data.ambiguous)} ناحیه چند مقدار دارد و مقدار یکتایی برای نمایش وجود ندارد. هیچ مقداری با هم جمع نشده است.`);
             if(data.unmatched && data.boundaries_available)messages.push(`${toFa(data.unmatched)} مشاهده با ${pointLayer?'موقعیت‌ها':'مرزها'} تطبیق داده نشد.`);
@@ -209,6 +205,7 @@ function formatStatValue(value) {
         $('stat-feature-name').textContent=props.name;$('stat-feature-level').textContent=props.kind==='city'?'شهر':props.kind==='village'?'روستا':labels[state.level];
         $('stat-feature-value').textContent=result?.status==='ambiguous'?'چند مقدار':formatStatValue(result?.value);
         $('stat-feature-detail').textContent=result?.status==='ambiguous'?'برای این ناحیه چند مقدار ثبت شده است و مقدار یکتایی برای نمایش وجود ندارد.':`${state.selected?.stat_name || 'داده‌ای انتخاب نشده است'}${state.year?' · '+toFa(state.year):''}`;
+        $('stat-feature-note').textContent=result?.status==='ambiguous'?'مقادیر این ناحیه با هم جمع نشده‌اند.':result?.value==null?'برای این ناحیه در سال و آمار انتخاب‌شده مقداری ثبت نشده است.':'مقدار ثبت‌شده برای ناحیه انتخابی، بر اساس آمار و سال فعال روی نقشه.';
         $('stat-feature').hidden=false;
     }
     async function init() {
@@ -224,12 +221,10 @@ function formatStatValue(value) {
             if(!styleResponse.ok)throw new Error('سبک نقشه نشان دریافت نشد. دوباره تلاش کنید.');
             const [mapConfig,baseStyle]=await Promise.all([mapResponse.json(),styleResponse.json()]);
             if(typeof mapConfig.key!=='string' || !mapConfig.key.trim())throw new Error('کلید نقشه نشان تنظیم نشده است.');
-            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature,isPanelOpen:()=>panelOpen,config:mapConfig,baseStyle,mapSettings:state.mapSettings});
+            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature,config:mapConfig,baseStyle,mapSettings:state.mapSettings});
             await viewer.ready;
             state.config=await request('boundaries');
-            setPanel(panelOpen);
             const initial=new URLSearchParams(location.search);
-            $('stat-catalog-section').open=!initial.has('stat_name');
             if(labels[initial.get('level')])state.level=initial.get('level');
             await showLevel();renderControls();
             const catalog=await request('catalog');state.catalog=catalog.items;renderCatalog();
@@ -238,8 +233,6 @@ function formatStatValue(value) {
             await selectStat(item,initial);
         }catch(err){error(err,()=>location.reload());}
     }
-    $('stat-panel-open').addEventListener('click',()=>setPanel(true,true));
-    $('stat-panel-close').addEventListener('click',()=>setPanel(false,true));
     $('stat-search').addEventListener('input',renderCatalog);
     $('stat-search-clear').addEventListener('click',()=>{$('stat-search').value='';renderCatalog();$('stat-search').focus();});
     $('stat-search').addEventListener('keydown',event=>{
@@ -290,5 +283,5 @@ function formatStatValue(value) {
     for(const [id,direction] of [['stat-year-prev',-1],['stat-year-next',1]])$(id).addEventListener('click',()=>{
         const years=state.metadata?.years || [];const index=years.map(String).indexOf(state.year)+direction;if(years[index]!=null)selectYear(years[index]);
     });
-    renderMapSettings();setPanel(panelOpen);onReady(init);
+    renderMapSettings();onReady(init);
 })();

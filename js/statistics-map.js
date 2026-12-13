@@ -1,5 +1,5 @@
 // Neshan remains the base layer; geographic switches replace only data overlays.
-function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,mapSettings}) {
+function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
     const palette=['#e3e8c1','#c4cf8d','#a0b45e','#788e36','#4c641c'];
     const map=L.map('stat-map',{zoomControl:false,attributionControl:false,minZoom:3,maxZoom:19,zoomAnimation:false,
         preferCanvas:true,zoomSnap:.25});
@@ -34,8 +34,8 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
             return {radius,hasValue,fill:true,fillColor:'#596315',fillOpacity:0.8,
                 color:active?'#334510':'#4c641c',weight:active?2:1,opacity:1};
         }
-        return {fillColor:color(feature),fillOpacity:item(feature)?.status==='value' ? 0.42 : 0.08,color:selected===feature.properties.id?'#334510':'#7d895b',
-            weight:selected===feature.properties.id?2.5:level==='national'?1.5:.85,opacity:1};
+        return {fillColor:color(feature),fillOpacity:item(feature)?.status==='value' ? 0.68 : 0.08,color:selected===feature.properties.id?'#334510':level==='national'?'#7d895b':'#ffffff',
+            weight:selected===feature.properties.id?2.5:1.5,opacity:1};
     }
     // Circle area follows absolute value; a small minimum keeps zero observable.
     function sizeRadius(value) { return sizeMaximum>0?Math.max(3,22*Math.sqrt(Math.abs(value)/sizeMaximum)):3; }
@@ -107,10 +107,9 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
     }
     function fit() {
         const mobile=matchMedia('(max-width:767px)').matches;
-        const panelWidth=isPanelOpen()&&!mobile?document.getElementById('stat-panel').offsetWidth+42:0;
         const layerBounds=activeLayer?.getBounds();
         const bounds=layerBounds?.isValid()?layerBounds:[[24.6,44],[40,63.4]];
-        const paddingTopLeft=mobile?[20,50]:[65,50],paddingBottomRight=[panelWidth+35,mobile?125:105];
+        const paddingTopLeft=mobile?[45,30]:[65,35],paddingBottomRight=mobile?[20,30]:[35,35];
         map.invalidateSize({pan:false});
         // Keep the overview one zoom level wider than the fitted boundary view.
         const padding=[paddingTopLeft[0]+paddingBottomRight[0],paddingTopLeft[1]+paddingBottomRight[1]];
@@ -120,6 +119,5 @@ function StatisticsMap({formatValue, onSelect, isPanelOpen, config,baseStyle,map
     function clear() { selected=null;setValues(null); }
     const resize=new ResizeObserver(()=>map.invalidateSize({pan:false}));resize.observe(document.getElementById('stat-map'));
     return {ready:basemap.ready,setMapSettings:basemap.setSettings,showLevel,setValues,clear,fit,zoomIn:()=>map.zoomIn(),zoomOut:()=>map.zoomOut(),
-        panelChanged:()=>{map.invalidateSize({pan:false});fit();},
         getLevel:()=>level,getLayerCount:()=>activeLayer?.getFeatureCount?.() || activeLayer?.getLayers?.().length || 0};
 }
