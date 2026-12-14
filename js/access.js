@@ -2,7 +2,7 @@
 (() => {
     let pending=null,capabilities=null,dialog=null;
     let knownVersion;
-    const protectedView=()=>/\/(statistics|locations|contributions|place-register|place-reviews|bubble-chart|explorer)\.html$/.test(location.pathname);
+    const protectedView=()=>/\/(surveys|statistics|locations|contributions|place-register|place-reviews|bubble-chart|explorer)\.html$/.test(location.pathname);
     async function ready(refresh=false) {
         if(refresh){pending=null;capabilities=null;}
         if(!pending)pending=fetch((window.API_BASE_URL || '')+'/api/access/pages',{credentials:'include',cache:'no-store'})
@@ -57,7 +57,7 @@
     }
     async function guard() {
         const filename=location.pathname.split('/').pop();
-        const key={'statistics.html':'statistics','locations.html':'locations','contributions.html':'locations','place-register.html':'locations','place-reviews.html':'locations','bubble-chart.html':'dashboards'}[filename];
+        const key={'surveys.html':'surveys','statistics.html':'statistics','locations.html':'locations','contributions.html':'locations','place-register.html':'locations','place-reviews.html':'locations','bubble-chart.html':'dashboards'}[filename];
         if(key && !(await canAccess(key)))showDenied(key);
         document.querySelectorAll('[data-unavailable-page]').forEach(button=>decorate(button,button.dataset.nav==='types'?'typologies':'profiles'));
     }
