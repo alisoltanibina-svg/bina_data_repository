@@ -552,15 +552,6 @@ function buildProvincePopLookup(rows) {
     });
 }
 
-function normalizeFaSearch(s) {
-    return String(s || '')
-        .replace(/ي/g, 'ی')
-        .replace(/ى/g, 'ی')
-        .replace(/ك/g, 'ک')
-        .replace(/[\u200c\s]+/g, '')
-        .trim();
-}
-
 // Both renderers use the same boundary data, independent of the map provider.
 let provinceGeometry;
 function loadProvinceGeometry() {

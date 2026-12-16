@@ -6,7 +6,6 @@
     const topic = get('topic');
     const province = get('province');
     const query = get('query');
-    const results = get('results');
     const number = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2, useGrouping: false });
     const fa = value => number.format(value);
     const valid = value => value != null && value !== '' && Number.isFinite(Number(value));
@@ -26,24 +25,6 @@
         if (target === query || target.hasAttribute('tabindex')) target.focus({ preventScroll:true });
     }
 
-    function closeMenu() {
-        get('menu').setAttribute('aria-expanded', 'false');
-        get('nav').classList.remove('open');
-    }
-    get('menu').onclick = () => {
-        const open = get('nav').classList.toggle('open');
-        get('menu').setAttribute('aria-expanded', String(open));
-    };
-    document.addEventListener('click', event => {
-        if (!get('menu').contains(event.target)) closeMenu();
-        if (!get('search').contains(event.target)) results.hidden = true;
-    });
-    home.addEventListener('keydown', event => {
-        if (event.key === 'Escape') {
-            closeMenu();
-            results.hidden = true;
-        }
-    });
     home.querySelectorAll('[data-scroll]').forEach(button => {
         button.onclick = () => jump(button.dataset.scroll);
     });
@@ -67,46 +48,15 @@
         render();
     }
 
-    function suggest() {
-        const key = normalizeFaSearch(query.value);
-        results.replaceChildren();
-        results.hidden = !key;
-        if (!key) return;
-        const matches = searchItems.filter(item => normalizeFaSearch(item.name).includes(key))
-            .sort((a,b) => normalizeFaSearch(a.name).indexOf(key) - normalizeFaSearch(b.name).indexOf(key));
-        if (!matches.length) results.textContent = 'نتیجه‌ای یافت نشد.';
-        for (const item of matches.slice(0,10)) {
-            const el = document.createElement(item.href ? 'a' : 'button');
-            el.textContent = item.type + ' · ' + item.name;
-            if (item.href) el.href = item.href;
-            else {
-                el.type = 'button';
-                el.onclick = () => {
-                    results.hidden = true;
-                    query.value = item.name;
-                    if (item.type === 'موضوع') topic.value = item.name;
-                    else province.value = item.name;
-                    render();
-                    jump('home-overview');
-                };
-            }
-            results.append(el);
-        }
+    function refreshSearch() {
+        landingSearch.update(searchItems, item => {
+            if (item.type === 'موضوع') topic.value = item.name;
+            else province.value = item.name;
+            render();
+            jump('home-overview');
+        });
     }
-    query.onfocus = query.oninput = suggest;
-    get('search').onsubmit = event => {
-        event.preventDefault();
-        if (!query.value) query.focus();
-        else results.firstElementChild?.click();
-    };
-    get('search').onkeydown = event => {
-        if (!['ArrowDown','ArrowUp'].includes(event.key) || results.hidden) return;
-        event.preventDefault();
-        const next = event.key === 'ArrowDown'
-            ? (event.target === query ? results.firstElementChild : event.target.nextElementSibling)
-            : event.target.previousElementSibling;
-        (next || query).focus();
-    };
+
     let sessionVersion = 0;
     window.addEventListener('bina-session-ready', async event => {
         const version = ++sessionVersion;
@@ -114,8 +64,7 @@
             if (searchItems[i].href) searchItems.splice(i, 1);
         }
         query.placeholder = 'جستجوی موضوع یا استان …';
-        results.replaceChildren();
-        results.hidden = true;
+        refreshSearch();
         if (!event.detail) return;
         try {
             const response = await dashboardFetch(API_BASE_URL + '/api/explorer/init', { credentials:'include' });
@@ -129,7 +78,7 @@
                 }
             }
             if (searchItems.some(item => item.href)) query.placeholder = 'جستجوی نماگر، موضوع یا استان …';
-            if (document.activeElement === query) suggest();
+            refreshSearch();
         } catch (error) { console.warn('Indicator search unavailable', error); }
     });
 
@@ -138,6 +87,10 @@
     }
     function buildMap(data) {
         const svg = svgElement('svg');
+        const hint = document.createElement('span');
+        hint.className = 'province-hint';
+        hint.hidden = true;
+        hint.setAttribute('aria-hidden','true');
         svg.setAttribute('class','iran');
         svg.setAttribute('aria-label','نقشه امتیاز استان‌ها');
         // Equirectangular projection with the standard parallel near central Iran.
@@ -150,8 +103,16 @@
             path.setAttribute('d',rings.join(''));
             path.setAttribute('role','button');
             path.setAttribute('tabindex','0');
-            path.append(svgElement('title'));
-            path.onclick = () => selectProvince(name);
+            const hover = () => {
+                hint.textContent = path.getAttribute('aria-label');
+                hint.hidden = false;
+            };
+            path.onpointerenter = path.onfocus = hover;
+            path.onpointerleave = path.onblur = () => { hint.hidden = true; };
+            path.onclick = () => {
+                selectProvince(name);
+                hover();
+            };
             path.onkeydown = event => {
                 if (event.key !== 'Enter' && event.key !== ' ') return;
                 event.preventDefault();
@@ -161,16 +122,17 @@
             svg.append(path);
         }
         svg.setAttribute('viewBox','-5 -3 343 312');
-        get('map').replaceChildren(svg);
+        get('map').replaceChildren(svg, hint);
         paintMap(rowsFor(topic.value));
     }
 
     function paintMap(rows) {
         const max = Number(rows[0]?.index_score);
         const min = Number(rows.at(-1)?.index_score);
-        get('high').textContent = rows.length ? fa(max) : '—';
-        get('low').textContent = rows.length ? fa(min) : '—';
+        get('high').textContent = rows.length ? 'بیشترین ' + fa(max) : '—';
+        get('low').textContent = rows.length ? 'کمترین ' + fa(min) : '—';
         if (!paths.size) return;
+        get('map').querySelector('.province-hint').hidden = true;
         for (const [name,path] of paths) {
             const score = scores(name)?.index_score;
             const t = max === min ? .5 : (score-min)/(max-min);
@@ -179,7 +141,6 @@
             const rank = scores(name)?.province_rank;
             const label = name + '، ' + (valid(score) ? 'امتیاز ' + fa(score) : 'بدون داده')
                 + (valid(rank) ? '، رتبه ' + fa(rank) : '');
-            path.firstElementChild.textContent = label;
             path.setAttribute('aria-label',label);
             path.setAttribute('aria-pressed',String(name === province.value));
             path.classList.toggle('selected',name === province.value);
@@ -195,8 +156,11 @@
         box.replaceChildren();
         get('years').textContent = rows.length ? topic.value + ' · ' + fa(rows[0].year) : '';
         const selected = rows.find(row => row.province_name === province.value);
-        const list = rows.slice(0,4);
-        if (selected && !list.includes(selected)) list[3] = selected;
+        const list = rows.slice(0,3);
+        const compare = selected && !list.includes(selected);
+        if (compare) list.push(selected);
+        get('ranking-note').textContent = rows.length > 3
+            ? (compare ? 'سه امتیاز بالاتر در کنار استان منتخب' : 'سه امتیاز بالاتر در کشور') : '';
         for (const row of list) {
             const btn = document.createElement('button');
             const value = document.createElement('span');
@@ -205,7 +169,10 @@
             btn.append(value);
             btn.style.setProperty('--score',Math.min(100,Math.max(0,Number(row.index_score))) + '%');
             btn.setAttribute('aria-pressed',String(row === selected));
-            btn.onclick = () => selectProvince(row.province_name);
+            btn.onclick = () => {
+                selectProvince(row.province_name);
+                box.querySelector('[aria-pressed=true]')?.focus({ preventScroll:true });
+            };
             box.append(btn);
         }
         if (!list.length) box.textContent = 'امتیازی ثبت نشده است.';
@@ -222,7 +189,8 @@
         try {
             const series = await fetchAtlasTrend(province.value,topic.value);
             if (request !== trendVersion) return;
-            const points = series.filter(item => valid(item.index_score) && valid(item.year));
+            const points = series.filter(item => valid(item.index_score) && valid(item.year))
+                .sort((a,b) => a.year - b.year);
             if (!points.length) {
                 box.textContent = 'برای این انتخاب داده‌ای ثبت نشده است.';
                 return;
@@ -245,7 +213,15 @@
                     plugins:{ legend:{ display:false }, tooltip:{ callbacks:{
                         title:items => fa(items[0].parsed.x), label:item => 'امتیاز ' + fa(item.parsed.y)
                     } } },
-                    scales:{ x:{ type:'linear', ticks:{ precision:0, maxTicksLimit:4, callback:fa } },
+                    scales:{ x:{
+                        type:'linear', bounds:'data', ticks:{ callback:fa, maxRotation:0 },
+                        afterBuildTicks(axis) {
+                            // Keep the first and last actual year legible even in a narrow card.
+                            const start = Number(first.year), end = Number(last.year);
+                            const middle = Math.round((start + end) / 2);
+                            axis.ticks = [...new Set([start,middle,end])].map(value => ({ value }));
+                        }
+                    },
                         y:{ ticks:{ maxTicksLimit:5, callback:fa } } }
                 }
             });
@@ -258,11 +234,20 @@
         const rows = rowsFor(topic.value);
         const row = scores(province.value);
         get('summary').textContent = rows.length
-            ? 'امتیاز ' + fa(rows.length) + ' استان در سال ' + fa(rows[0].year) + ' را روی نقشه مقایسه کنید.'
+            ? 'مقایسه امتیاز ' + fa(rows.length) + ' استان در سال ' + fa(rows[0].year)
             : 'برای این موضوع امتیازی ثبت نشده است.';
-        get('detail').textContent = valid(row?.index_score)
-            ? 'امتیاز ' + fa(row.index_score) + (valid(row.province_rank) ? '  ·  رتبه ' + fa(row.province_rank) : '') + '  ·  سال ' + fa(row.year)
-            : 'برای این استان امتیازی ثبت نشده است.';
+        const detail = get('detail');
+        detail.replaceChildren();
+        if (valid(row?.index_score)) {
+            for (const [label, value] of [['امتیاز',row.index_score], ['رتبه',row.province_rank], ['سال',row.year]]) {
+                if (!valid(value)) continue;
+                const stat = document.createElement('span');
+                const amount = document.createElement('strong');
+                amount.textContent = fa(value);
+                stat.append(label, amount);
+                detail.append(stat);
+            }
+        } else detail.textContent = 'برای این استان امتیازی ثبت نشده است.';
         paintMap(rows);
         ranking(rows);
         trend();
@@ -316,7 +301,7 @@
             field.onchange = render;
             searchItems.push(...options.map(name => ({ name,type })));
         }
-        if (document.activeElement === query) suggest();
+        refreshSearch();
         stories();
         render();
         try { buildMap(await loadProvinceGeometry()); }

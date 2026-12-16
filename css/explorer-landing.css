@@ -1,0 +1,70 @@
+/* The catalog owns its header only while the analysis desk is closed. */
+.explorer-body:has(#view-dashboard.hidden) #top-banner,
+.explorer-body:has(#view-dashboard.hidden) #explorer-page-nav,
+#view-landing[hidden] { display:none !important }
+.explorer-workspace:has(> #view-dashboard.hidden) { margin:0; padding:0 }
+#view-landing { overflow:auto; margin:0; scrollbar-color:#aaa47b #f6eedf }
+#view-landing > * { flex-shrink:0 }
+#view-landing main { flex-grow:1; padding-top:0; margin-block:0; padding-bottom:40px }
+#view-landing .home-heading { margin:22px 0 }
+#catalog-account .user-texts { max-width:130px }
+#catalog-account .user-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#catalog-account .user-circle { background:var(--olive); color:#fffdf5; width:40px; height:40px }
+#catalog-account .user-menu-dropdown { text-align:right; background:#fffdf5; border:1px solid var(--line) }
+#view-landing .home-mast { padding-bottom:clamp(40px,6vw,120px) }
+#view-landing .home-intro { padding-top:clamp(18px,2.4vw,36px) }
+#view-landing .home-intro p { font-size:clamp(15px,1.25vw,19px) }
+#view-landing #home-search { margin-bottom:18px }
+.ex-module-grid {
+    display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:18px;
+}
+#explorer-modules .ex-module-card {
+    display:flex; flex-direction:column; align-items:stretch; gap:14px;
+    grid-column:span 2; min-width:0; text-align:right; padding:24px 28px;
+}
+.ex-module-heading { display:flex; align-items:center; gap:16px }
+.ex-module-icon { width:48px; height:48px; object-fit:contain; mix-blend-mode:multiply }
+.ex-module-heading strong { font-size:24px; font-weight:800 }
+.ex-module-body { display:flex; flex:1; flex-direction:column; gap:14px }
+.ex-module-description { color:#554f38; font-size:16px; line-height:1.9 }
+.ex-module-status {
+    display:flex; align-items:center; gap:8px; margin-top:auto;
+    padding-top:12px; border-top:1px solid #dcd1b9; font-size:15px; font-weight:700; color:var(--olive);
+}
+.ex-module-card.access-locked .ex-module-status { color:#81581b }
+.ex-module-card.access-locked .ex-module-status::before {
+    content:""; width:17px; height:17px; background:currentColor;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='2'%3E%3Crect x='5' y='10' width='14' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 018 0v3M12 14v3'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#explorer-modules button[aria-disabled=true] {
+    background:#f6f1e7; color:#68624d; box-shadow:none; transform:none; cursor:default; border-color:var(--line);
+}
+.ex-module-card[aria-disabled=true] .ex-module-icon { filter:grayscale(1); opacity:.72 }
+.ex-module-card[aria-disabled=true] .ex-module-status { color:#6a6557 }
+@media(min-width:981px) {
+    /* Balance the first row for catalogs with 2, 4 or 5 collections. */
+    #explorer-modules:has(> :first-child:nth-last-child(3n+2)) .ex-module-card:nth-child(-n+2),
+    #explorer-modules:has(> :first-child:nth-last-child(4)) .ex-module-card { grid-column:span 3 }
+    #explorer-modules .ex-module-card:only-child { grid-column:2 / 6 }
+}
+@media(max-width:800px) {
+    #view-landing .home-mast { padding-bottom:32vw }
+}
+@media(max-width:980px) {
+    .ex-module-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+    #explorer-modules .ex-module-card { grid-column:span 1; padding:20px }
+    #explorer-modules .ex-module-card:last-child:nth-child(odd) { grid-column:1 / -1 }
+    #catalog-account .user-texts { display:none }
+}
+@media(max-width:767px) {
+    #view-landing { overflow:visible }
+    #view-landing .home-intro p { max-width:90%; margin-inline:auto }
+}
+@media(max-width:620px) {
+    .ex-module-grid { grid-template-columns:minmax(0,1fr) }
+    #explorer-modules .ex-module-card { gap:10px; padding:18px 20px }
+    .ex-module-description { font-size:15px }
+    .ex-module-icon { width:38px; height:38px }
+    .ex-module-heading strong { font-size:21px }
+    #view-landing .home-heading { margin:16px 0 }
+}

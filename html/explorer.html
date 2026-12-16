@@ -26,6 +26,9 @@
     <script src="../js/shared.js"></script>
     <script src="../js/access.js"></script>
     <link rel="stylesheet" href="../css/access.css">
+    <link rel="stylesheet" href="../css/landing.css">
+    <link rel="stylesheet" href="../css/explorer-landing.css">
+    <script src="../js/landing.js" defer></script>
     <script src="../js/explorer.js" defer></script>
     <script src="../js/auth.js" defer></script>
 </head>
@@ -42,8 +45,41 @@
 
     <div class="explorer-workspace">
 
-        <div id="view-landing" class="ex-landing">
-            <div class="ex-stage" id="explorer-modules"></div>
+        <div id="view-landing" class="ex-landing home">
+            <div class="home-mast">
+                <header>
+                    <a href="../index.html" class="home-brand"><img src="../assets/images/Logo.webp" alt="مرکز رصد بینا"></a>
+                    <button id="home-menu" aria-expanded="false" aria-controls="home-nav" aria-label="فهرست">☰</button>
+                    <nav id="home-nav" aria-label="ناوبری اصلی">
+                        <a href="../index.html">صفحه اصلی</a>
+                        <a href="../index.html#atlas">اطلس شاخص‌ها</a>
+                        <a href="explorer.html" aria-current="page">کاوشگر</a>
+                        <a href="support.html">پشتیبانی</a>
+                        <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
+                    </nav>
+                    <div id="catalog-account"></div>
+                </header>
+                <div class="home-intro">
+                    <h1>کاوشگر داده‌ها</h1>
+                    <p>برای شروع، جستجو کنید یا یکی از مجموعه‌های زیر را انتخاب کنید.</p>
+                    <form id="home-search" role="search">
+                        <input type="search" id="home-query" disabled autocomplete="off" placeholder="جستجوی مجموعه داده …" aria-label="جستجو در کاوشگر" aria-controls="home-results">
+                        <button aria-label="جستجو"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
+                        <div id="home-results" aria-live="polite" hidden></div>
+                    </form>
+                </div>
+            </div>
+            <main>
+                <h2 class="home-heading">مجموعه‌های داده</h2>
+                <div id="explorer-modules" aria-busy="true">در حال دریافت مجموعه‌ها…</div>
+            </main>
+            <footer>
+                <div>
+                    <a href="../index.html"><img src="../assets/images/Logo.webp" alt="مرکز رصد بینا"></a>
+                    <p>دیده‌بان فرهنگ، سامانه بررسی داده‌های فرهنگی و اجتماعی ایران</p>
+                    <a href="tickets.html">درخواست دسترسی و پشتیبانی ←</a>
+                </div>
+            </footer>
         </div>
 
         <div id="view-dashboard" class="ex-dash ex-monitor-layout hidden">

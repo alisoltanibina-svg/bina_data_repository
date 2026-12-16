@@ -123,8 +123,7 @@ let explorerLoadState = 'idle';
 document.addEventListener('bina-access-denied',event=>{
     if(event.detail.page_key!=='dashboards')return;
     resetExplorerSelection();explorerRawScores=[];kscoreData=[];activeDatasets=[];
-    document.getElementById('view-dashboard').classList.add('hidden');
-    document.getElementById('view-landing').style.display='';
+    setExplorerLanding(true);
     window.BinaAccess.ready(true).then(renderExplorerModules);
 });
 let explorerOpenSection = null;
@@ -190,8 +189,19 @@ async function loadExplorerData() {
         const data = await response.json();
 
         if (!response.ok) throw new Error(data.detail || "Explorer unavailable");
-        explorerModules = data.modules || [];
-        if (!explorerModules.some(m => m.page_key === 'surveys')) explorerModules.push({module_name:'?????????', page_key:'surveys', kind:'surveys', active:true, description:'???? ????????? ? ????? ???????'});
+        explorerModules = (data.modules || []).map(module => {
+            // Older catalogs supplied a survey label but no page key.
+            if (!module.page_key && !module.kind && /پیمایش|^surveys?$/i.test(module.module_name)) {
+                return normalizeExplorerModule({...module, page_key:'surveys'});
+            }
+            return normalizeExplorerModule(module);
+        });
+        if (!explorerModules.some(m => m.page_key === 'surveys')) {
+            explorerModules.push({
+                module_name:'پیمایش‌ها', page_key:'surveys', kind:'surveys', active:true,
+                description:'پرسش‌ها و توزیع پاسخ‌ها را در پیمایش‌های نمونه بررسی کنید.'
+            });
+        }
         topicsColorData = data.colors;
         topicsHierarchy = data.hierarchy;
         provincesList = data.provinces;
@@ -206,7 +216,6 @@ async function loadExplorerData() {
         const urlParams = new URLSearchParams(window.location.search);
         const queryIndicator = urlParams.get('indicator');
         const queryTopic = urlParams.get('topic');
-        const querySource = urlParams.get('source');
         const queryOpenTopic = urlParams.get('openTopic');
         if (urlParams.get('module') === 'surveys') {
             await enterExplorerModule(explorerModules.find(module => module.page_key === 'surveys'));
@@ -223,22 +232,24 @@ async function loadExplorerData() {
         }
 
         if (queryIndicator && queryTopic) {
-            const module = explorerModules.find(m => m.active && m.kind !== 'locations' && m.kind !== 'statistics');
+            const module = explorerModules.find(m => m.active && m.kind === 'monitor');
             if (!module || !await enterExplorerModule(module, {autoSelect: false})) return;
-            if (querySource === 'search') {
-                const navSubtopicsBtn = document.getElementById('btn-nav-subtopics');
-                if (navSubtopicsBtn) navSubtopicsBtn.style.display = 'none';
-            }
             setTimeout(() => loadIndicator(queryIndicator, queryTopic), 50);
         } else if (queryOpenTopic) {
-            const module = explorerModules.find(m => m.active && m.kind !== 'locations' && m.kind !== 'statistics');
+            const module = explorerModules.find(m => m.active && m.kind === 'monitor');
             if (!module || !await enterExplorerModule(module, {autoSelect: false})) return;
             openTopicIndex(queryOpenTopic);
         }
 
     } catch (err) {
         console.error("Error Loading API Data", err);
-        document.getElementById('explorer-modules').textContent = 'دریافت ماژول‌ها انجام نشد. صفحه را دوباره بارگذاری کنید.';
+        const box = document.getElementById('explorer-modules');
+        box.setAttribute('aria-busy','false');
+        const retry = document.createElement('button');
+        retry.className = 'pill light';
+        retry.textContent = 'تلاش دوباره';
+        retry.onclick = () => { retry.disabled = true; loadExplorerData(); };
+        box.replaceChildren('دریافت مجموعه‌ها انجام نشد. ', retry);
         showNotice("مشکل در ارتباط با سرور.");
     } finally {
         clearTimeout(timeout);
@@ -564,13 +575,18 @@ function selectDefaultExplorerIndicator(topics) {
 function normalizeExplorerModule(module) {
     const name = String(module.module_name || '').replace(/[\s\u200c-]+/g, '').replace(/آ/g, 'ا').toLowerCase();
     const reference = String(module.ref_table || '').trim().toLowerCase();
-    if (module.page_key === 'surveys') return {...module, kind:'surveys', active:true};
+    if (module.page_key === 'surveys' || module.kind === 'surveys') {
+        return {...module, page_key:'surveys', kind:'surveys', active:true};
+    }
     // The yearbooks page ships with this frontend. Legacy catalogs may still
     // describe its module as inactive or omit its kind until the backend refreshes.
     if (module.kind === 'statistics' || name.startsWith('امارنامه') ||
         ['statistics', 'stats', 'statisticalyearbook', 'statisticalyearbooks', 'yearbook', 'yearbooks'].includes(name) ||
         ['statistics.stat_books', 'stat_books'].includes(reference)) {
         return {...module, kind: 'statistics', active: true};
+    }
+    if (module.page_key === 'dashboards' || (!module.kind && module.active && module.hierarchy)) {
+        return {...module, kind:'monitor'};
     }
     return module;
 }
@@ -588,8 +604,7 @@ async function enterExplorerModule(module, {autoSelect = true} = {}) {
     topicsHierarchy = module.hierarchy;
     activeTopicGlob = null;
     resetExplorerSelection();
-    document.getElementById('view-landing').style.display = 'none';
-    document.getElementById('view-dashboard').classList.remove('hidden');
+    setExplorerLanding(false);
     renderExplorerModuleOptions();
     if (autoSelect) selectDefaultExplorerIndicator(explorerTopicsInAtlasOrder());
     document.getElementById('dd-topic-btn').focus({preventScroll: true});
@@ -630,68 +645,91 @@ function explorerModulePresentation(module) {
     if (module.kind === 'monitor' || /نماگر|شاخص|monitor|dideban/.test(name)) {
         return { title: 'نماگرها', icon: 'dideban.webp', order: 0 };
     }
-    if (/آمار|امار|stat/.test(name)) return { title: 'آمارنامه‌ها', icon: 'stats.webp', order: 1 };
+    if (module.kind === 'statistics' || /آمار|امار|stat/.test(name)) return { title: 'آمارنامه‌ها', icon: 'stats.webp', order: 1 };
     if (module.kind === 'locations' || /مکان|location|poi/.test(name)) {
         return { title: 'مکان‌ها', icon: 'poi.webp', order: 2 };
     }
-    if (/پیمایش|survey/.test(name)) return { title: 'پیمایش‌ها', icon: 'surveys.webp', order: 3 };
+    if (module.kind === 'surveys' || /پیمایش|survey/.test(name)) return { title: 'پیمایش‌ها', icon: 'surveys.webp', order: 3 };
     if (/کنشگر|actor/.test(name)) return { title: 'کنشگران', icon: 'actors.webp', order: 4 };
     return { title: module.module_name, icon: null, order: 5 };
+}
+
+function setExplorerLanding(visible) {
+    // Keep a single authenticated account menu and its existing event listeners.
+    const host = document.getElementById(visible ? 'catalog-account' : 'top-banner');
+    const account = document.querySelector('.banner-left');
+    if (account && account.parentElement !== host) host.append(account);
+    document.getElementById('view-landing').hidden = !visible;
+    document.getElementById('view-dashboard').classList.toggle('hidden', visible);
+    if (!visible) window.landingSearch?.reset();
 }
 
 function renderExplorerModules() {
     const container = document.getElementById('explorer-modules');
     container.className = 'ex-module-grid';
     container.replaceChildren();
-    const modules = explorerModules.map(module => ({ module: normalizeExplorerModule(module), presentation: explorerModulePresentation(module) }))
-        .sort((a, b) => a.presentation.order - b.presentation.order);
-    modules.forEach(({ module, presentation }) => {
+    const items = [];
+    const modules = explorerModules.map(normalizeExplorerModule).map(module => ({ module, presentation: explorerModulePresentation(module) }))
+        .sort((a,b) => a.presentation.order - b.presentation.order);
+    for (const { module, presentation } of modules) {
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = 'ex-module-card';
+        card.className = 'paper ex-module-card';
         if (presentation.order < 2) card.classList.add('ex-module-card-wide');
-        card.disabled = false;
-        window.BinaAccess?.decorate(card,module.page_key || (module.kind==='monitor'?'dashboards':module.kind));
-        const heading = document.createElement('div');
+        const heading = document.createElement('span');
         heading.className = 'ex-module-heading';
         if (presentation.icon) {
             const icon = document.createElement('img');
             icon.className = 'ex-module-icon';
-            icon.src = SITE.asset(`images/${presentation.icon}`);
+            icon.src = SITE.asset('images/' + presentation.icon);
             icon.alt = '';
-            icon.width = 64;
-            icon.height = 64;
             heading.append(icon);
         }
-        const title = document.createElement('h2');
+        const title = document.createElement('strong');
         title.textContent = presentation.title;
         heading.append(title);
-        const description = document.createElement('p');
+        const body = document.createElement('span');
+        body.className = 'ex-module-body';
+        const description = document.createElement('span');
+        description.className = 'ex-module-description';
         description.textContent = module.description || '';
-        card.append(heading, description);
-        if (!module.active) {
-            const status = document.createElement('span');
-            status.className = 'ex-module-status';
-            const lock = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            lock.setAttribute('viewBox', '0 0 24 24');
-            lock.setAttribute('width', '18');
-            lock.setAttribute('height', '18');
-            lock.setAttribute('aria-hidden', 'true');
-            lock.setAttribute('fill', 'none');
-            lock.setAttribute('stroke', 'currentColor');
-            lock.setAttribute('stroke-width', '1.8');
-            lock.setAttribute('stroke-linecap', 'round');
-            lock.setAttribute('stroke-linejoin', 'round');
-            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            path.setAttribute('d', 'M7 10V7a5 5 0 0 1 10 0v3M6 10h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Zm6 5v2');
-            lock.append(path);
-            status.append(lock, document.createTextNode('به‌زودی'));
-            card.append(status);
-        }
-        card.addEventListener('click', () => enterExplorerModule(module));
+        const status = document.createElement('span');
+        status.className = 'ex-module-status';
+        body.append(description, status);
+        card.append(heading, body);
         container.append(card);
+        if (!module.active) {
+            card.setAttribute('aria-disabled','true');
+            status.textContent = 'در دست آماده‌سازی';
+            continue;
+        }
+        const key = module.page_key || (module.kind === 'monitor' ? 'dashboards' : module.kind);
+        status.textContent = 'بررسی دسترسی…';
+        window.BinaAccess.canAccess(key).then(allowed => {
+            card.classList.toggle('access-locked', !allowed);
+            status.textContent = allowed ? 'ورود به مجموعه ←' : 'درخواست دسترسی ←';
+        });
+        card.addEventListener('click', () => enterExplorerModule(module));
+        items.push({name:presentation.title, type:'مجموعه', module});
+        if (module.kind !== 'monitor' || module.access_allowed === false) continue;
+        for (const [topic, groups] of Object.entries(module.hierarchy || {})) {
+            items.push({name:topic, type:'حوزه', module, topic});
+            for (const indicator of new Set(Object.values(groups).flat())) {
+                items.push({name:indicator, type:'نماگر', module, topic, indicator});
+            }
+        }
+    }
+    const input = document.getElementById('home-query');
+    input.disabled = !items.length;
+    input.placeholder = items.some(item => item.indicator)
+        ? 'جستجوی مجموعه، حوزه یا نماگر …' : 'جستجوی مجموعه داده …';
+    window.landingSearch?.update(items, async item => {
+        if (!await enterExplorerModule(item.module, {autoSelect: !item.topic})) return;
+        if (item.indicator) loadIndicator(item.indicator, item.topic);
+        else if (item.topic) openTopicIndex(item.topic);
     });
-    if (!explorerModules.length) container.textContent = 'ماژولی برای نمایش ثبت نشده است.';
+    container.setAttribute('aria-busy','false');
+    if (!modules.length) container.textContent = 'مجموعه‌ای برای نمایش ثبت نشده است.';
 }
 
 function renderIndicatorDescription(description) {
@@ -715,8 +753,7 @@ async function loadIndicator(indicatorName, topicName) {
     if (topicName) activeTopicGlob = topicName;
     if (activeTopicGlob) applyExplorerTheme(activeTopicGlob);
     
-    document.getElementById('view-landing').style.display = 'none';
-    document.getElementById('view-dashboard').classList.remove('hidden');
+    setExplorerLanding(false);
     document.getElementById('indicator-title').innerText = indicatorName;
     renderIndicatorDescription(null);
     document.getElementById('insight-text').textContent = 'در حال بارگذاری اطلاعات...';
@@ -790,13 +827,11 @@ function goBackToLanding() {
     resetExplorerSelection();
     const insightLayer = document.getElementById('insight-layer');
     if (insightLayer) insightLayer.hidden = true;
-    document.getElementById('view-dashboard').classList.add('hidden');
+    setExplorerLanding(true);
     const header = document.getElementById('main-header');
     if (header) header.classList.add('hidden');
-    const landing = document.getElementById('view-landing');
-    landing.style.display = '';
-    landing.classList.remove('hidden');
     renderExplorerModules();
+    document.getElementById('home-query').focus({preventScroll:true});
 }
 
 
@@ -1881,6 +1916,7 @@ function bindExplorerChrome() {
 }
 
 function startExplorer() {
+    setExplorerLanding(true);
     if (applyChartDefaults()) registerExplorerChartPlugin();
     else showNotice('مشکل در بارگذاری نمودار.');
     bindExplorerChrome();

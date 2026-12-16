@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="css/index.css">
     <!-- Reversible revayat treatment. Restore: drop class treat-v1 and this link. -->
     <link rel="stylesheet" href="css/treat-v1.css">
+    <link rel="stylesheet" href="css/landing.css">
     <link rel="stylesheet" href="css/homepage.css">
     <!-- Page Javascript -->
     <script src="js/force-motion.js" defer></script>
@@ -48,6 +49,7 @@
     <script src="js/index.js?v=contact-panel-5" defer></script>
     <script src="js/auth-page.js?v=auth-mobile-2" defer></script>
     <script src="js/auth.js" defer></script>
+    <script src="js/landing.js" defer></script>
     <script src="js/homepage.js" defer></script>
 
     <script>
@@ -87,7 +89,7 @@
                     <header>
                         <a href="index.html" class="home-brand"><img src="assets/images/Logo.webp" alt="مرکز رصد بینا"></a>
                         <button id="home-menu" aria-expanded="false" aria-controls="home-nav" aria-label="فهرست">☰</button>
-                        <nav id="home-nav">
+                        <nav id="home-nav" aria-label="ناوبری اصلی">
                             <a href="index.html" aria-current="page">صفحه اصلی</a>
                             <button data-atlas>اطلس شاخص‌ها</button>
                             <a href="html/explorer.html?source=start">کاوشگر</a>
@@ -106,7 +108,7 @@
                         <form role="search" id="home-search">
                             <input type="search" id="home-query" autocomplete="off" placeholder="جستجوی موضوع یا استان …" aria-label="جستجو" aria-controls="home-results">
                             <button aria-label="جستجو"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
-                            <div id="home-results" hidden></div>
+                            <div id="home-results" aria-live="polite" hidden></div>
                         </form>
                         <div class="home-cta">
                             <button class="pill" data-atlas><svg viewBox="0 0 24 24"><path d="M4 21v-6m5 6V9m5 12V4m5 17V7" stroke-width="3"/></svg>مشاهده اطلس</button>
@@ -115,7 +117,7 @@
                     </div>
                 </div>
                 <main>
-                    <section class="home-overview paper" id="home-overview">
+                    <section class="home-overview paper" id="home-overview" tabindex="-1">
                         <div>
                             <h2>نمای کلی وضعیت کشور</h2>
                             <p id="home-summary" aria-live="polite">در حال دریافت داده‌های اطلس…</p>
@@ -124,7 +126,7 @@
                         </div>
                         <div id="home-map"></div>
                         <div>
-                            <h3>نگاهی تحلیلی به ایران</h3>
+                            <h3>وضعیت استان</h3>
                             <select id="home-province" aria-label="انتخاب استان" disabled><option>انتخاب استان</option></select>
                             <p id="home-detail" aria-live="polite">برای مشاهده امتیاز و رتبه، استانی را از روی نقشه انتخاب کنید.</p>
                             <button class="pill light" data-atlas="detail">مشاهده جزئیات ←</button>
@@ -137,7 +139,7 @@
                             <strong>تحلیل جغرافیایی</strong>پراکندگی امتیازها<br>در سطح استان‌ها
                         </button>
                         <button class="paper" data-scroll="home-bars">
-                            <svg viewBox="0 0 40 40"><path d="M5 5v30h32M11 9h23v4H11zm0 9h16v4H11zm0 9h10v4H11z" fill="currentColor"/></svg>
+                            <svg viewBox="0 0 40 40"><path d="M5 5v30h32" fill="none"/><path d="M11 9h23v4H11zm0 9h16v4H11zm0 9h10v4H11z" fill="currentColor"/></svg>
                             <strong>تحلیل مقایسه‌ای</strong>مقایسه امتیاز و رتبه<br>استان‌های کشور
                         </button>
                         <button class="paper" data-scroll="home-trend">
@@ -158,10 +160,10 @@
                             </div>
                             <div id="home-line"></div>
                         </div>
-                        <div class="paper" id="home-bars" tabindex="-1"><h3>مقایسه استان‌ها</h3><small id="home-years"></small><div id="home-ranking"></div></div>
+                        <div class="paper" id="home-bars" tabindex="-1"><h3>مقایسه استان‌ها</h3><small id="home-years"></small><div id="home-ranking"></div><small id="home-ranking-note"></small></div>
                         <button class="paper" data-scroll="home-overview"><strong>توزیع مکانی</strong><span id="home-mini"></span>انتخاب استان روی نقشه ←</button>
                     </section>
-                    <section id="home-features" hidden>
+                    <section id="home-features" tabindex="-1" hidden>
                         <h2 class="home-heading">یافته‌های تحلیلی منتخب</h2>
                         <p>با انتخاب هر موضوع، نقشه و نمودارهای آن را ببینید.</p>
                         <div id="home-stories"></div>
