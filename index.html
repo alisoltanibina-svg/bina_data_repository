@@ -125,11 +125,11 @@
                             <svg viewBox="0 0 40 40"><path d="M12 22H7L2 35l12 2 12-3 12 2-5-14h-5M14 31v6m12-7v4"/><path fill="currentColor" d="M20 30Q10 18 10 13a10 10 0 0120 0Q30 18 20 30Z"/><circle cx="20" cy="13" r="4" fill="ivory"/></svg>
                             <strong>تحلیل جغرافیایی</strong>پراکندگی امتیازها<br>در سطح استان‌ها
                         </button>
-                        <button class="paper" data-scroll="home-bars">
+                        <button class="paper" type="button" id="home-compare-toggle" aria-expanded="false" aria-controls="home-compare" disabled>
                             <svg viewBox="0 0 40 40"><path d="M5 5v30h32" fill="none"/><path d="M11 9h23v4H11zm0 9h16v4H11zm0 9h10v4H11z" fill="currentColor"/></svg>
                             <strong>تحلیل مقایسه‌ای</strong>مقایسه امتیاز و رتبه<br>استان‌های کشور
                         </button>
-                        <button class="paper" data-scroll="home-trend">
+                        <button class="paper" type="button" id="home-trends-toggle" aria-expanded="false" aria-controls="home-trends" disabled>
                             <svg viewBox="0 0 40 40"><path d="M4 20l10-8 8 3L35 4m-8 0h8v8"/><path d="M6 36V25m9 11V19m9 17V21m9 15V14" stroke-width="5"/></svg>
                             <strong>تحلیل روندها</strong>بررسی تغییرات شاخص‌ها<br>در طول زمان
                         </button>
@@ -138,23 +138,76 @@
                             <strong>کاوش چندبعدی</strong>تغییر امتیاز و فاصله<br>از میانگین کشور
                         </button>
                     </div>
-                    <section class="paper" id="home-matrix" hidden aria-labelledby="home-matrix-title">
-                        <div class="matrix-heading">
+                    <section class="paper analysis-panel" id="home-compare" hidden aria-labelledby="home-compare-title">
+                        <div class="analysis-heading">
+                            <h2 id="home-compare-title">
+                                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 3v25h25"/><path d="M9 7h17M9 14h10M9 21h14" stroke-width="4"/></svg>
+                                تحلیل مقایسه‌ای
+                            </h2>
+                            <details class="province-picker" id="home-compare-picker">
+                                <summary>انتخاب استان‌ها <span id="home-compare-count"></span>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="province-options" id="home-compare-options" role="group" aria-label="استان‌های مورد مقایسه">
+                                    <div class="province-actions">
+                                        <button type="button" id="home-compare-all">انتخاب همه</button>
+                                        <button type="button" id="home-compare-clear">پاک کردن</button>
+                                    </div>
+                                </div>
+                            </details>
+                            <button type="button" class="analysis-close" id="home-compare-close" aria-label="بستن تحلیل مقایسه‌ای">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+                            </button>
+                        </div>
+                        <div class="analysis-body">
+                            <div class="indicator-key" id="home-compare-key" role="group" aria-label="انتخاب شاخص برای مقایسه"></div>
+                            <figure id="home-compare-plot">
+                                <figcaption aria-live="polite">
+                                    <h3 id="home-compare-topic"></h3>
+                                    <span id="home-compare-year"></span>
+                                </figcaption>
+                                <p id="home-compare-status" role="status"></p>
+                                <ol id="home-compare-chart" aria-labelledby="home-compare-topic"></ol>
+                            </figure>
+                        </div>
+                    </section>
+                    <section class="paper analysis-panel" id="home-trends" hidden aria-labelledby="home-trends-title">
+                        <div class="analysis-heading">
+                            <h2 id="home-trends-title">
+                                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 3v25h25M8 21l7-9 5 4 9-11m-7 0h7v7"/></svg>
+                                تحلیل روندها
+                            </h2>
+                            <details class="province-picker" id="home-trends-picker">
+                                <summary>انتخاب استان‌ها <span id="home-trends-count"></span>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
+                                <div class="province-options" id="home-trends-options" role="group" aria-label="استان‌های مورد مقایسه"></div>
+                            </details>
+                            <button type="button" class="analysis-close" id="home-trends-close" aria-label="بستن تحلیل روندها">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+                            </button>
+                        </div>
+                        <div id="home-trends-key" role="group" aria-label="استان‌های انتخاب‌شده"></div>
+                        <p id="home-trends-status" role="status"></p>
+                        <div id="home-trends-grid" hidden></div>
+                    </section>
+                    <section class="paper analysis-panel" id="home-matrix" hidden aria-labelledby="home-matrix-title">
+                        <div class="analysis-heading">
                             <h2 id="home-matrix-title">
                                 <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v28M2 16h28"/><g fill="currentColor"><circle cx="7" cy="10" r="2"/><circle cx="24" cy="6" r="3"/><circle cx="22" cy="23" r="2"/><circle cx="9" cy="26" r="1.5"/></g></svg>
                                 ماتریس وضعیت
                             </h2>
                             <select id="home-matrix-province" aria-label="استان ماتریس وضعیت" disabled></select>
-                            <button type="button" id="home-matrix-close" aria-label="بستن ماتریس وضعیت">
+                            <button type="button" class="analysis-close" id="home-matrix-close" aria-label="بستن ماتریس وضعیت">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
                             </button>
                         </div>
                         <p id="home-matrix-status" role="status"></p>
-                        <div id="home-matrix-body" hidden>
+                        <div class="analysis-body" id="home-matrix-body" hidden>
                             <div class="matrix-plot">
                                 <canvas id="home-matrix-chart" role="img" tabindex="0"></canvas>
                             </div>
-                            <div id="home-matrix-key" role="group" aria-label="موضوعات ماتریس وضعیت"></div>
+                            <div class="indicator-key" id="home-matrix-key" role="group" aria-label="موضوعات ماتریس وضعیت"></div>
                         </div>
                     </section>
                     <section class="home-analysis">

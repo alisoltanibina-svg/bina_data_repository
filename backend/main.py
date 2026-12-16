@@ -536,6 +536,31 @@ def get_atlas_trend(province: str, topic: str, request: Request):
         ttl_seconds=3600,
     )
 
+_COMPREHENSIVE_TOPIC = "شاخص جامع فرهنگی اجتماعی"
+
+
+def _compute_topic_trends() -> dict:
+    # One cacheable set of public series keeps province changes local to the panel.
+    scores = {}
+    with db_connection() as conn:
+        rows = conn.execute("""
+            SELECT s.topic_name, s.province_name, s.year, s.index_score
+            FROM analytics.trend_score s
+            JOIN analytics.topics t ON t.topic_name = s.topic_name
+            WHERE s.province_name != :national AND s.topic_name != :comprehensive
+              AND s.year IS NOT NULL AND s.index_score IS NOT NULL
+            ORDER BY s.topic_name, s.province_name, s.year
+        """, {"national": NATIONAL_NAME, "comprehensive": _COMPREHENSIVE_TOPIC})
+        for topic, province, year, score in rows:
+            scores.setdefault(topic, {}).setdefault(province, {})[int(year)] = round(float(score), 2)
+    return {"scores": scores}
+
+
+@app.get("/api/atlas/topic-trends")
+def get_topic_trends(request: Request):
+    return _cached_json("atlas-topic-trends", _compute_topic_trends, request, ttl_seconds=3600)
+
+
 def _compute_status_matrix(province: str) -> dict:
     # Each topic has its own reporting schedule. Use the last two provincial
     # observations and the latest published national score for that topic.
@@ -547,6 +572,7 @@ def _compute_status_matrix(province: str) -> dict:
                        LEAD(index_score) OVER series AS previous_score
                 FROM analytics.trend_score
                 WHERE province_name IN (:province, :national)
+                  AND topic_name != :comprehensive
                   AND year IS NOT NULL AND index_score IS NOT NULL
                 WINDOW series AS (PARTITION BY province_name, topic_name ORDER BY year DESC)
             )
@@ -558,7 +584,7 @@ def _compute_status_matrix(province: str) -> dict:
             WHERE p.province_name = :province AND n.province_name = :national
               AND p.position = 1 AND n.position = 1 AND p.previous_score IS NOT NULL
             ORDER BY p.topic_name
-        """, {"province": province, "national": NATIONAL_NAME})
+        """, {"province": province, "national": NATIONAL_NAME, "comprehensive": _COMPREHENSIVE_TOPIC})
     _round_field(points, "x")
     _round_field(points, "y")
     return {"province_name": province, "points": points}
@@ -571,7 +597,7 @@ def get_status_matrix(province: str, request: Request):
     if not name:
         raise HTTPException(status_code=404, detail="استان یافت نشد")
     return _cached_json(
-        f"atlas-matrix::{_name_key(name)}", lambda: _compute_status_matrix(name),
+        f"atlas-matrix-components::{_name_key(name)}", lambda: _compute_status_matrix(name),
         request, ttl_seconds=3600,
     )
 

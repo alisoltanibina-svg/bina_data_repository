@@ -8,6 +8,7 @@
     const query = get('query');
     const number = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2, useGrouping: false });
     const fa = value => number.format(value);
+    const comprehensive = 'شاخص جامع فرهنگی اجتماعی';
     const valid = value => value != null && value !== '' && Number.isFinite(Number(value));
     const rowsFor = name => (mapScoresByTopic[name] || []).filter(row => valid(row.index_score))
         .sort((a,b) => b.index_score - a.index_score);
@@ -315,15 +316,20 @@
         matrixChart.draw();
     }
 
+    function indicatorButton(title, color, index) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const marker = document.createElement('span');
+        marker.style.borderColor = color;
+        marker.textContent = fa(index + 1);
+        button.append(marker, title);
+        return button;
+    }
+
     function drawMatrix(points, name) {
         const colors = points.map(p => p.color || olive);
         matrixKey.replaceChildren(...points.map((point, index) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            const marker = document.createElement('span');
-            marker.style.borderColor = colors[index];
-            marker.textContent = fa(index + 1);
-            button.append(marker, point.topic);
+            const button = indicatorButton(point.topic, colors[index], index);
             // Let the chart process its pending pointer exit before highlighting the key.
             button.onmouseenter = button.onfocus = button.onclick = () => requestAnimationFrame(() => {
                 if (button.matches(':hover,:focus')) highlightMatrixPoint(index);
@@ -385,8 +391,9 @@
             const response = await dashboardFetch(API_BASE_URL + '/api/atlas/status-matrix?province=' +
                 encodeURIComponent(name), {credentials:'include', signal:request.signal});
             if (!response.ok) throw new Error('Matrix request failed');
-            const {points} = await response.json();
+            const data = await response.json();
             if (request.signal.aborted) return;
+            const points = data.points.filter(point => point.topic !== comprehensive);
             if (!points.length) {
                 matrixStatus.textContent = 'برای مقایسه این استان داده کافی وجود ندارد.';
                 return;
@@ -404,27 +411,39 @@
         }
     }
 
-    function closeMatrix() {
+    let closeActivePanel;
+    function bindAnalysis(id, open, dispose, block = 'nearest') {
+        const panel = get(id);
+        const toggle = get(id + '-toggle');
+        function close(restoreFocus = true) {
+            dispose();
+            panel.hidden = true;
+            toggle.setAttribute('aria-expanded','false');
+            closeActivePanel = null;
+            if (restoreFocus) toggle.focus();
+        }
+        toggle.onclick = () => {
+            if (!panel.hidden) return close();
+            closeActivePanel?.(false);
+            closeActivePanel = close;
+            panel.hidden = false;
+            toggle.setAttribute('aria-expanded','true');
+            open();
+            panel.scrollIntoView({block});
+        };
+        get(id + '-close').onclick = () => close();
+        panel.onkeydown = event => {
+            if (event.key === 'Escape' && event.target.tagName !== 'OPTION') close();
+        };
+    }
+
+    bindAnalysis('matrix', updateMatrix, () => {
         matrixRequest?.abort();
         matrixRequest = null;
         matrixChart?.destroy();
         matrixChart = null;
-        matrix.hidden = true;
-        matrixToggle.setAttribute('aria-expanded','false');
-        matrixToggle.focus();
-    }
-    matrixToggle.onclick = () => {
-        if (!matrix.hidden) return closeMatrix();
-        matrixToggle.setAttribute('aria-expanded','true');
-        matrix.hidden = false;
-        updateMatrix();
-        matrix.scrollIntoView({block:'nearest'});
-    };
-    get('matrix-close').onclick = closeMatrix;
+    });
     matrixProvince.onchange = () => selectProvince(matrixProvince.value);
-    matrix.onkeydown = event => {
-        if (event.key === 'Escape' && event.target.tagName !== 'OPTION') closeMatrix();
-    };
     matrixCanvas.onkeydown = event => {
         if (!matrixChart || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
         event.preventDefault();
@@ -434,6 +453,259 @@
         const index = active ? (active.index + step + points.length) % points.length : 0;
         highlightMatrixPoint(index);
     };
+
+    function setupProvincePicker(id, onChange) {
+        const picker = get(id + '-picker');
+        const options = get(id + '-options');
+        for (const name of names) {
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.value = name;
+            label.append(input, name);
+            options.append(label);
+        }
+        options.onchange = event => onChange(event.target.value, event.target.checked);
+        picker.ontoggle = () => {
+            if (picker.open) options.scrollIntoView({block:'nearest'});
+        };
+        picker.onkeydown = event => {
+            if (event.key !== 'Escape' || !picker.open) return;
+            event.stopPropagation();
+            picker.open = false;
+            picker.querySelector('summary').focus();
+        };
+        const dismiss = event => {
+            if (picker.open && !picker.contains(event.target)) picker.open = false;
+        };
+        document.addEventListener('click', dismiss);
+        document.addEventListener('focusin', dismiss);
+        get(id + '-toggle').disabled = false;
+    }
+
+    function syncProvincePicker(id, selection) {
+        for (const input of get(id + '-options').querySelectorAll('input')) {
+            input.checked = selection.has(input.value);
+        }
+        get(id + '-count').textContent = fa(selection.size);
+    }
+
+    const compareKey = get('compare-key');
+    const compareChart = get('compare-chart');
+    let compareProvinces;
+    let compareTopic;
+
+    function setupComparison() {
+        compareProvinces = new Set(names);
+        const indicators = topicsData.filter(item => item.topic_name !== comprehensive)
+            .sort((a,b) => a.topic_name.localeCompare(b.topic_name, 'fa'));
+        indicators.forEach(({topic_name, master_color}, index) => {
+            const button = indicatorButton(topic_name, master_color || olive, index);
+            button.value = topic_name;
+            button.setAttribute('aria-controls', compareChart.id);
+            button.onclick = () => {
+                compareTopic = topic_name;
+                renderComparison();
+            };
+            compareKey.append(button);
+        });
+        if (!indicators.length) return;
+        setupProvincePicker('compare', (name, checked) => {
+            if (checked) compareProvinces.add(name);
+            else compareProvinces.delete(name);
+            renderComparison();
+        });
+        get('compare-all').onclick = () => {
+            compareProvinces = new Set(names);
+            renderComparison();
+        };
+        get('compare-clear').onclick = () => {
+            compareProvinces.clear();
+            renderComparison();
+        };
+    }
+
+    function renderComparison() {
+        syncProvincePicker('compare', compareProvinces);
+        for (const button of compareKey.children) {
+            button.setAttribute('aria-pressed', String(button.value === compareTopic));
+        }
+        // The Atlas already holds each indicator's latest year and national ranks.
+        const latest = rowsFor(compareTopic);
+        const rows = latest.filter(row => compareProvinces.has(row.province_name));
+        get('compare-topic').textContent = compareTopic;
+        get('compare-year').textContent = latest.length
+            ? 'رتبه کشوری و امتیاز از ۱۰۰ · سال ' + fa(latest[0].year) : '';
+        const status = get('compare-status');
+        const missing = compareProvinces.size - rows.length;
+        status.hidden = !missing && rows.length > 0;
+        if (!status.hidden) {
+            status.textContent = missing
+                ? 'برای ' + fa(missing) + ' استان داده‌ای ثبت نشده است.'
+                : 'برای مقایسه، یک یا چند استان را انتخاب کنید.';
+        }
+        compareChart.replaceChildren(...rows.map(row => {
+            const item = document.createElement('li');
+            const rank = document.createElement('small');
+            rank.textContent = valid(row.province_rank) ? fa(row.province_rank) : '—';
+            const bar = document.createElement('i');
+            bar.style.setProperty('--score', Math.max(0, Math.min(100, row.index_score)) + '%');
+            const value = document.createElement('b');
+            value.textContent = fa(row.index_score);
+            item.setAttribute('aria-label', row.province_name + '، رتبه کشوری ' + rank.textContent +
+                '، امتیاز ' + value.textContent);
+            item.append(rank, row.province_name, bar, value);
+            return item;
+        }));
+    }
+
+    bindAnalysis('compare', () => {
+        if (!compareTopic) {
+            compareTopic = topic.value === comprehensive ? compareKey.firstElementChild.value : topic.value;
+        }
+        renderComparison();
+    }, () => { get('compare-picker').open = false; }, 'start');
+
+    const trendPicker = get('trends-picker');
+    const trendGrid = get('trends-grid');
+    const trendStatus = get('trends-status');
+    const trendKey = get('trends-key');
+    const trendCharts = [];
+    const selectedProvinces = new Map();
+    const lineColors = [olive, '#28718a', '#b45633', '#77549c', '#16816c', '#ab4470', '#996710'];
+    let historyScores;
+    let historyRequest;
+
+    function addProvince(name) {
+        const used = new Set(selectedProvinces.values());
+        const color = lineColors.find(value => !used.has(value)) ||
+            'hsl(' + (names.indexOf(name) * 137 % 360) + ', 55%, 38%)';
+        selectedProvinces.set(name, color);
+    }
+
+    function clearTrendCharts() {
+        trendCharts.forEach(chart => chart.destroy());
+        trendCharts.length = 0;
+        trendGrid.replaceChildren();
+        trendGrid.hidden = true;
+    }
+
+    function drawTrendCard(title, scores) {
+        // Keep missing years as gaps and use the indicator's full reporting period.
+        const reported = Object.values(scores).flatMap(series => Object.keys(series).map(Number));
+        if (!reported.length) return;
+        const start = Math.min(...reported);
+        const years = Array.from({length:Math.max(...reported) - start + 1}, (_, i) => start + i);
+        const datasets = Array.from(selectedProvinces, ([label, color]) => ({
+            label, data:years.map(year => scores[label]?.[year] ?? null),
+            borderColor:color, backgroundColor:color, borderWidth:2,
+            pointRadius:2, pointHoverRadius:4, spanGaps:false
+        }));
+        const article = document.createElement('article');
+        const heading = document.createElement('h3');
+        heading.textContent = title;
+        const plot = document.createElement('div');
+        const canvas = document.createElement('canvas');
+        canvas.setAttribute('role','img');
+        canvas.setAttribute('aria-label', title + '، ' + datasets.map(series =>
+            series.label + '، ' + series.data.map((value,i) =>
+                value == null ? '' : fa(years[i]) + '، ' + fa(value)
+            ).filter(Boolean).join('؛ ')
+        ).join(' / '));
+        plot.append(canvas);
+        article.append(heading, plot);
+        trendGrid.append(article);
+        trendCharts.push(new Chart(canvas, {
+            type:'line', data:{labels:years.map(fa), datasets},
+            options:{
+                responsive:true, maintainAspectRatio:false, animation:false,
+                interaction:{mode:datasets.length > 6 ? 'nearest' : 'index', intersect:false},
+                scales:{
+                    x:{
+                        ticks:{maxRotation:0, autoSkip:false, color:ink}, grid:{display:false},
+                        afterBuildTicks(axis) {
+                            const ticks = axis.ticks;
+                            if (ticks.length > 5) {
+                                axis.ticks = [0,1,2,3,4].map(i => ticks[Math.round(i * (ticks.length - 1) / 4)]);
+                            }
+                        }
+                    },
+                    y:{suggestedMin:0, suggestedMax:100, ticks:{callback:fa, maxTicksLimit:5, color:ink},
+                        grid:{color:'#655f4626', drawTicks:false}}
+                },
+                plugins:{
+                    legend:{display:false},
+                    tooltip:{
+                        rtl:true, textDirection:'rtl', backgroundColor:ink, bodyColor:paper,
+                        titleAlign:'right', usePointStyle:true, cornerRadius:9,
+                        callbacks:{label:item => item.dataset.label + '، ' + fa(item.parsed.y)}
+                    }
+                }
+            }
+        }));
+    }
+
+    function renderTrends() {
+        clearTrendCharts();
+        syncProvincePicker('trends', selectedProvinces);
+        trendKey.replaceChildren();
+        for (const [name,color] of selectedProvinces) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.textContent = name;
+            chip.style.setProperty('--series',color);
+            chip.setAttribute('aria-label','حذف ' + name);
+            chip.onclick = () => {
+                selectedProvinces.delete(name);
+                renderTrends();
+                trendPicker.querySelector('summary').focus({preventScroll:true});
+            };
+            trendKey.append(chip);
+        }
+        if (!historyScores) return;
+        trendStatus.hidden = false;
+        if (!selectedProvinces.size) {
+            trendStatus.textContent = 'برای نمایش روند، یک یا چند استان را انتخاب کنید.';
+            return;
+        }
+        trendGrid.hidden = false;
+        for (const [title, scores] of Object.entries(historyScores)) {
+            if (title !== comprehensive) drawTrendCard(title, scores);
+        }
+        trendStatus.hidden = trendCharts.length > 0;
+        trendStatus.textContent = 'داده‌ای برای نمایش روند وجود ندارد.';
+    }
+
+    async function openTrends() {
+        if (!selectedProvinces.size) addProvince(province.value);
+        renderTrends();
+        if (historyScores) return;
+        trendStatus.hidden = false;
+        trendStatus.textContent = 'در حال دریافت روند امتیازها…';
+        const request = new AbortController();
+        historyRequest = request;
+        try {
+            const response = await dashboardFetch(API_BASE_URL + '/api/atlas/topic-trends',
+                {credentials:'include', signal:request.signal});
+            if (!response.ok) throw new Error('Trend request failed');
+            const {scores} = await response.json();
+            if (request.signal.aborted) return;
+            if (!scores) throw new Error('Missing trend scores');
+            historyScores = scores;
+            renderTrends();
+        } catch (error) {
+            if (request.signal.aborted) return;
+            trendStatus.textContent = 'نمایش روندها ممکن نشد. دوباره تلاش کنید.';
+        } finally {
+            if (historyRequest === request) historyRequest = null;
+        }
+    }
+
+    bindAnalysis('trends', openTrends, () => {
+        trendPicker.open = false;
+        historyRequest?.abort();
+        clearTrendCharts();
+    }, 'start');
 
     function render() {
         const rows = rowsFor(topic.value);
@@ -460,7 +732,7 @@
     }
 
     function stories() {
-        const featured = ['شاخص جامع فرهنگی اجتماعی','دانش و سرمایه انسانی','رفاه و عدالت اجتماعی'];
+        const featured = [comprehensive,'دانش و سرمایه انسانی','رفاه و عدالت اجتماعی'];
         for (const name of featured) {
             const best = rowsFor(name)[0];
             if (!best) continue;
@@ -495,12 +767,12 @@
             matrixToggle.disabled = true;
             matrixStatus.textContent = 'داده‌های اطلس در دسترس نیست.';
             home.querySelector('.home-analysis').hidden = true;
-            home.querySelectorAll('[data-scroll="home-bars"],[data-scroll="home-trend"]').forEach(el => el.hidden = true);
+            home.querySelectorAll('#home-compare-toggle,#home-trends-toggle').forEach(el => el.hidden = true);
             return;
         }
         const topics = topicsData.map(item => item.topic_name);
         for (const [field,options,type,initial] of [
-            [topic,topics,'موضوع','شاخص جامع فرهنگی اجتماعی'], [province,names,'استان','تهران']
+            [topic,topics,'موضوع',comprehensive], [province,names,'استان','تهران']
         ]) {
             field.replaceChildren(...options.map(name => new Option(name,name)));
             field.value = options.includes(initial) ? initial : options[0];
@@ -510,6 +782,12 @@
         }
         matrixProvince.replaceChildren(...names.map(name => new Option(name,name)));
         matrixProvince.disabled = false;
+        setupComparison();
+        setupProvincePicker('trends', (name, checked) => {
+            if (checked) addProvince(name);
+            else selectedProvinces.delete(name);
+            renderTrends();
+        });
         refreshSearch();
         stories();
         render();
