@@ -1,0 +1,117 @@
+/* Sign-in and personal workspaces share a landscape and readable paper surfaces. */
+html.curtain-auth #entry-view-curtain::before,
+body.profile-body,body.account-page-body {
+    background-color:var(--site-header-bg);
+    background-image:linear-gradient(to top,#f5eddb12,#f5eddb40 18vw,#f5eddb 33vw),
+        url("../assets/images/home-iran.jpg");
+    background-size:100% 100%,100% auto;
+    background-repeat:no-repeat;
+    background-position:center bottom;
+}
+body.profile-body,body.account-page-body { background-attachment:fixed }
+body.profile-body { display:flow-root }
+html.curtain-auth #entry-view-curtain::before { filter:saturate(.6) }
+html.curtain-auth #entry-auth-shell,
+body.profile-body .register-card,
+body.profile-body #profile-main,
+body.account-page-body .account-page-desk {
+    border:1px solid #dcd0b6;
+    border-radius:var(--ui-radius-card);
+    background:linear-gradient(150deg,#fffef9fa,#fbf6eafa);
+    box-shadow:0 12px 40px #4c39161a;
+    color:var(--ui-text-strong);
+}
+html.curtain-auth #entry-view-curtain .entry-scroll { top:var(--site-header-height); bottom:0; overflow-y:auto }
+html.curtain-auth #entry-auth-shell { padding:32px; overflow:visible }
+html.curtain-auth .entry-hero-stack { width:min(440px,calc(100% - 32px)) }
+html.curtain-auth-wide .entry-hero-stack { width:min(560px,calc(100% - 32px)) }
+#entry-auth-stage .register-card h1,body.profile-body .register-card h1 {
+    font-size:clamp(23px,2.1vw,30px); line-height:1.55; color:var(--ui-text-strong); font-weight:800;
+}
+#entry-auth-stage .register-kicker,body.profile-body .register-kicker {
+    font-size:14px; font-weight:650; color:var(--ui-muted);
+}
+#entry-auth-stage .register-lead { margin:8px auto 16px; font-size:15px; color:var(--ui-text) }
+#entry-auth-stage .register-field input,
+body.profile-body .register-card .register-field input {
+    border-radius:14px; border:1px solid var(--ui-border-strong); background:var(--ui-surface);
+    box-shadow:none; color:var(--ui-text-strong);
+}
+#entry-auth-stage .register-field input:focus,body.profile-body .register-field input:focus {
+    outline:2px solid var(--ui-focus); outline-offset:2px;
+}
+#entry-auth-stage form { gap:16px }
+#entry-auth-stage .register-submit,body.profile-body .register-submit,.account-page-body .support-button:not(.secondary) {
+    background:linear-gradient(115deg,#696931,var(--ui-primary-hover)); color:var(--ui-on-primary);
+    border-radius:var(--ui-radius-pill); min-height:46px; font-weight:700;
+}
+#entry-auth-stage .auth-support-help { border-color:var(--ui-border); color:var(--ui-text); line-height:2 }
+#entry-auth-stage .auth-back-fab,body.profile-body .auth-back-fab { background:var(--ui-surface-muted); color:var(--ui-primary); border:1px solid var(--ui-border) }
+html.curtain-auth #top-banner .banner-auth-btn { display:none }
+.account-sections {
+    display:flex; flex-wrap:wrap; width:fit-content; max-width:calc(100% - 24px);
+    margin:calc(var(--site-header-height) + 32px) auto 22px;
+    gap:4px; padding:5px; background:var(--ui-surface); border:1px solid var(--ui-border);
+    border-radius:28px; box-shadow:var(--ui-shadow-soft);
+}
+.account-sections a {
+    flex:auto; padding:9px 22px; text-decoration:none; text-align:center; font-size:15px;
+    line-height:1.65; color:var(--ui-text); font-weight:650; border-radius:24px;
+}
+.account-sections a:hover { background:var(--ui-hover) }
+.account-sections a[aria-current] { background:var(--ui-primary); color:var(--ui-on-primary) }
+body.profile-body .register-workspace {
+    min-height:0; align-items:flex-start;
+    padding:0 20px calc(48px + var(--profile-keyboard-inset,0px));
+}
+body.profile-body #profile-main { width:min(940px,100%); padding:28px 36px 36px }
+body.profile-body #profile-main h1 { font-size:26px; margin:4px auto 22px }
+body.profile-body #profile-form {
+    display:grid; grid-template-columns:175px minmax(0,1fr); align-items:start; gap:30px;
+    border-top:1px solid var(--ui-border); padding-top:24px;
+}
+#profile-main .profile-photo {
+    background:var(--site-paper); padding:22px 10px; border-radius:18px; border:1px solid var(--ui-border)
+}
+body.profile-body #profile-main .profile-photo-btn {
+    width:100px; height:100px; color:var(--ui-primary); border-color:var(--ui-border-strong)
+}
+.photo-prompt { color:var(--ui-primary); cursor:pointer; font-weight:700; font-size:15px }
+.profile-photo:not(:has(.is-image)) .profile-photo-clear { display:none }
+#profile-main .profile-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+#profile-main .profile-field-half { grid-column:auto }
+body.profile-body #profile-main .register-field input {
+    height:56px; padding-inline:15px; background:var(--ui-surface); color:var(--ui-text-strong);
+    border-color:var(--ui-border-strong); border-radius:13px; box-shadow:none
+}
+body.profile-body #profile-main .register-field > span { top:28px; font-size:15px }
+body.profile-body #profile-main .register-field input:is(:focus,:not(:placeholder-shown),.is-filled) + span { font-size:12px; top:5px }
+body.profile-body #profile-main #phone { background:var(--ui-surface-muted) }
+body.profile-body #profile-main #profile-submit { grid-column:1 / -1; width:min(100%,260px); justify-self:end }
+body.account-page-body .account-page-shell { width:min(1150px,100%); margin:0 auto 42px }
+body.guest-support-body .account-page-shell { margin-top:calc(var(--site-header-height) + 48px) }
+body.account-page-body .account-page-desk { padding:28px; --account-cream:var(--ui-surface); --account-shadow:0 0 0 1px var(--ui-border) }
+.account-page-heading { padding-bottom:16px; border-bottom:1px solid var(--ui-border) }
+.account-page-heading h1 { color:var(--ui-text-strong) }
+.guest-support-tab[aria-selected="true"] { color:var(--ui-primary); border-bottom:2px solid currentColor; font-weight:700 }
+.profile-contribution-stats>div { background:var(--site-paper) }
+.contributions-history { min-height:230px }
+@media(max-width:767px) {
+    .account-sections { margin:calc(var(--site-header-height) + 15px) auto 14px; border-radius:16px }
+    .account-sections a { padding:9px 12px; font-size:14px }
+    body.profile-body .register-workspace { padding-inline:12px }
+    body.profile-body #profile-main,body.account-page-body .account-page-desk { padding:20px 16px }
+    body.profile-body #profile-main h1 { font-size:23px; margin-bottom:12px }
+    body.profile-body #profile-form { grid-template-columns:1fr; gap:10px; padding-top:14px }
+    #profile-main .profile-photo { flex-direction:row; justify-content:center; padding:10px; gap:15px; margin-bottom:6px }
+    body.profile-body #profile-main .profile-photo-btn { width:68px; height:68px }
+    #profile-main .profile-fields { gap:12px }
+    body.profile-body #profile-main #profile-submit { width:100% }
+    html.curtain-auth #entry-auth-shell { padding:24px 20px }
+    html.curtain-auth #entry-view-curtain::before { background-image:linear-gradient(to top,#f5eddb12,#f5eddb 100%),url("../assets/images/home-iran.jpg"); background-size:100% 36%,auto 36%; background-position:center bottom,80% bottom }
+    body.guest-support-body .account-page-shell { margin-top:calc(var(--site-header-height) + 20px) }
+}
+@media(max-width:540px) {
+    .account-sections { display:grid; grid-template-columns:1fr 1fr; width:100% }
+    #profile-main .profile-fields { grid-template-columns:minmax(0,1fr) }
+}

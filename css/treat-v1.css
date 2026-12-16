@@ -295,33 +295,6 @@ html.treat-v1 .chart-switcher {
     padding: 3px;
 }
 
-html.treat-v1 .topic-marker-dot {
-    width: var(--treat-pearl);
-    height: var(--treat-pearl);
-    border-width: 1.5px;
-    box-shadow: none;
-}
-
-html.treat-v1 .topic-marker-content {
-    border-radius: var(--treat-radius-pill);
-    border: 1px solid var(--treat-line);
-    box-shadow: var(--treat-shadow);
-    padding: 4px 8px;
-}
-
-html.treat-v1 .topic-marker-content span {
-    font-weight: 600;
-}
-
-html.treat-v1 .topic-marker-content::after {
-    border-radius: var(--treat-radius-room);
-    box-shadow: var(--treat-shadow);
-}
-
-html.treat-v1 .y-tick span {
-    font-weight: 600;
-}
-
 html.treat-v1 .leaflet-tooltip.custom-tooltip {
     border-radius: var(--treat-radius-room);
     border: 1px solid var(--treat-line);
@@ -432,6 +405,9 @@ html.treat-v1 .map-dock-btn {
         padding: 0 10px 1px;
     }
 
+}
+
+@media (max-width: 1023px) {
     html.treat-v1 .index-list {
         gap: 8px;
     }

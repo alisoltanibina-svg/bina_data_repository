@@ -1,33 +1,29 @@
 .home {
-    --olive:#585a25; --ink:#393619; --line:#e6ddc8;
+    --olive:var(--ui-primary); --ink:var(--ui-text-strong); --line:var(--ui-border);
     background:linear-gradient(#ede1c8,#faf6ed 55%,#f6f0e3);
     color:var(--ink); text-align:right; font:500 16px/1.85 PeydaFaNumWeb,Tahoma,sans-serif;
 }
 .home *, .home *::before,.home *::after { box-sizing:border-box }
-.home [hidden], #home-menu { display:none !important }
-.home *:is(button,a,input,select):where(:not(.banner-left *)) { font:inherit; color:inherit; text-decoration:none; letter-spacing:normal }
+.home [hidden] { display:none !important }
+.home *:is(button,a,input,select) { font:inherit; color:inherit; text-decoration:none; letter-spacing:normal }
 .home *:is(button,a,select) { cursor:pointer }
-.home button:where(:not(.banner-left *)) { background:none; border:0; padding:0; box-shadow:none }
+.home button { background:none; border:0; padding:0; box-shadow:none }
 .home *:focus-visible { outline:3px solid #99722c; outline-offset:3px }
 .home *:is(h1,h2,h3,p) { margin:0; color:inherit }
 .home h2 { font-size:clamp(22px,2vw,29px); line-height:1.55 }
 .home h3,.home strong { font-size:19px; font-weight:800; color:var(--ink) }
 .home p { color:#5d543e; line-height:1.9; margin:8px 0 15px }
-.home *:is(nav,header,.home-actions,.home-cta,.pill,.home-scale,footer>div,.home-heading) {
+.home *:is(.home-cta,.pill,.home-scale,footer>div,.home-heading) {
     display:flex; align-items:center; gap:16px; justify-content:space-between;
 }
-.home *:is(main,header,footer>div) { width:min(94%,1280px); margin:auto }
-.home-mast { position:relative; isolation:isolate; z-index:2; background:#f5ecd9; padding-bottom:clamp(34px,4vw,75px) }
+.home *:is(main,footer>div) { width:min(94%,1280px); margin:auto }
+.home-mast { position:relative; isolation:isolate; z-index:2; background:var(--site-header-bg); padding-bottom:clamp(34px,4vw,75px) }
 .home-mast::before {
     content:""; position:absolute; inset:0; z-index:-1;
-    background:linear-gradient(#f5ecd9cc,transparent 46%),radial-gradient(ellipse at 33% 57%,#fff5df99,transparent 40%),url(../assets/images/home-iran.jpg) center bottom/100% 100% no-repeat;
-    filter:saturate(.53);
+    background:linear-gradient(var(--site-header-bg),transparent 40%),radial-gradient(ellipse at 33% 57%,#fff5df99,transparent 40%),url(../assets/images/home-iran.jpg) center bottom/100% 100% no-repeat;
+    filter:saturate(.53); mask-image:linear-gradient(transparent,#000 20%);
 }
-.home header { min-height:82px; position:relative; z-index:4 }
-.home-brand img,.home footer img { width:clamp(135px,13vw,180px); display:block; filter:sepia(1) saturate(.8) hue-rotate(10deg) brightness(.68) }
-#home-nav { gap:clamp(20px,3.2vw,58px); font-weight:650 }
-.home nav>* { border-bottom:2px solid transparent; padding:6px 0 }
-.home nav *:is([aria-current],:hover) { border-color:var(--olive) }
+.home footer img { width:clamp(135px,13vw,180px); display:block; filter:sepia(1) saturate(.8) hue-rotate(10deg) brightness(.68) }
 .home .pill {
     display:inline-flex; justify-content:center; gap:8px; line-height:1.5; font-weight:650;
     background:linear-gradient(115deg,#6c6b32,#484b1f); color:#fffdf2;
@@ -35,9 +31,7 @@
 }
 .home .pill.light { background:#fffcf1d9; color:var(--ink) }
 .home .pill:hover { filter:brightness(1.1); box-shadow:0 4px 12px #53402420 }
-.home .home-actions { gap:28px }
-.home-actions .pill { padding:6px 17px }
-.home svg:not(.iran):where(:not(.banner-left *)) { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle }
+.home svg:not(.iran) { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle }
 .home-intro { width:52%; margin-right:41%; text-align:center; padding-top:clamp(20px,3vw,56px) }
 .home h1 { font-size:clamp(32px,3.15vw,52px); line-height:1.4; font-weight:850; text-shadow:0 1px 10px #fff6da }
 .home-intro p { font-size:clamp(16px,1.36vw,21px); color:#40371f; line-height:1.7; margin:12px 0 21px }
@@ -50,7 +44,7 @@
 #home-query { border-radius:24px; padding:9px 26px 9px 46px; text-align:center; outline-offset:0 }
 #home-query::placeholder { color:#70674d }
 #home-search>button { position:absolute; left:6px; top:0; height:100%; width:40px }
-#home-results,#home-nav.open { background:#fffcf5; border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 26px #3c2d1722 }
+#home-results { background:#fffcf5; border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 26px #3c2d1722 }
 #home-results { position:absolute; top:106%; width:100%; padding:6px; max-height:285px; overflow:auto }
 #home-results>* { display:block; text-align:right; width:100%; padding:6px 12px; border-radius:10px }
 #home-results>*:is(:hover,:focus-visible) { background:#f0ead5; outline-offset:-2px }
@@ -71,9 +65,6 @@
 .home footer a:hover { text-decoration:underline }
 @media(max-width:980px) {
     .home-intro { width:60%; margin-right:37% }
-    .home header { min-height:70px }
-    #home-nav { gap:13px; font-size:14px }
-    .home .home-actions { gap:12px }
 }
 @media(min-width:801px) and (max-width:1180px) {
     .home-mast::before { background-size:100% 100%,100% 100%,100% auto; mask-image:linear-gradient(transparent,#000 45%) }
@@ -86,21 +77,12 @@
     .home-intro p { font-size:14px }
     .home .home-cta { gap:9px }
     .home .pill { font-size:14px; min-width:0; padding:8px 15px }
-    .home header { min-height:62px; padding:0 5px }
-    #home-menu { display:block !important; font-size:24px; order:-1; width:40px; height:44px }
-    .home-brand { margin-left:auto }
-    .home-brand img { width:118px }
-    #home-nav { display:none }
-    #home-nav.open { display:flex; flex-direction:column; gap:5px; position:absolute; top:100%; right:0; padding:15px 30px; min-width:190px; max-height:72dvh; overflow:auto }
-    #home-nav>* { width:100%; text-align:right; min-height:44px }
-    .home .home-actions>button:first-child { display:none }
     .home main { padding-top:12px }
     .home h2 { font-size:20px }
     .home strong,.home h3 { font-size:17px }
     .home footer>div { flex-direction:column }
 }
 @media(max-width:370px) {
-    .home header { gap:6px }
     .home .home-cta .pill { padding-inline:10px }
     .home-intro p br { display:none }
     .home-intro p { margin-inline:12px }

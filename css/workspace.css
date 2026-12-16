@@ -1,0 +1,153 @@
+/* Shared surfaces for analytical pages. The map and chart layers retain their own scales. */
+body.explorer-body,body.locations-body,body.statistics-body,html.atlas-view #main-content,body.surveys-page {
+    --workspace-shadow:0 3px 12px #50391a0b;
+    --workspace-outline:1px solid var(--ui-border);
+    --ex-panel-shadow:var(--workspace-shadow);
+    background:linear-gradient(170deg,#efe6d3,var(--ui-page-bg) 48%,#f5efdf);
+    color:var(--ui-text-strong);
+}
+#view-dashboard.ex-monitor-layout { background:transparent }
+html.atlas-view #main-content { padding-top:calc(var(--site-header-height) + 14px) }
+.atlas-toolbar,#view-dashboard .ex-nav-rail,.locations-workspace .locations-sidebar,
+.stat-sidebar .stat-panel,.stat-map-card,#view-dashboard .ex-filter-sidebar,
+#view-dashboard .ex-metadata-sidebar,#view-dashboard.ex-monitor-layout .ex-chart-room,
+html.treat-v1.atlas-view #left-popup-panel,html.treat-v1.atlas-view .right-card {
+    border:var(--workspace-outline); border-radius:18px; box-shadow:var(--workspace-shadow);
+    background:var(--ui-surface);
+}
+.atlas-toolbar,#view-dashboard .ex-nav-rail,.locations-workspace .locations-sidebar,
+.stat-sidebar .stat-panel,#view-dashboard .ex-metadata-sidebar,
+html.treat-v1.atlas-view .right-card-top { background:var(--site-paper) }
+.atlas-toolbar {
+    display:flex; flex:none; gap:18px; align-items:center; padding:8px 18px;
+    direction:rtl; min-width:0;
+}
+.atlas-toolbar h1,.workspace-title { margin:0; font-size:21px; font-weight:800; color:var(--ui-text-strong) }
+#atlas-topic { padding-inline-start:18px; border-inline-start:1px solid var(--ui-border-strong); font-weight:650 }
+#atlas-year { font-size:14px; color:var(--ui-muted); white-space:nowrap }
+#atlas-province {
+    margin-inline-start:auto; min-width:195px; font:inherit; font-weight:600; color:var(--ui-primary);
+    background:var(--ui-surface); border:1px solid var(--ui-border-strong); border-radius:12px;
+    height:40px; padding:0 12px; cursor:pointer;
+}
+html.treat-v1.atlas-view #left-popup-panel::before,html.treat-v1.atlas-view .right-card::before { display:none }
+html.treat-v1.atlas-view #left-popup-panel h3,html.atlas-view .index-kicker {
+    font-size:17px; color:var(--ui-text-strong); text-align:right; margin:0 0 10px; font-weight:800;
+}
+html.treat-v1.atlas-view .index-description-text {
+    font-size:14px; line-height:1.9; padding:0; border:none; background:none; color:var(--ui-text); text-align:start;
+}
+html.atlas-view #map-frame { border:var(--workspace-outline); background:#e9e9d8; box-shadow:var(--workspace-shadow) }
+html.atlas-view #map-legend { background:#fffdf7f5; border:var(--workspace-outline); border-radius:18px }
+html.atlas-view .map-dock-btn.is-active { color:var(--ui-on-primary); background:var(--ui-primary) }
+@media(min-width:1024px) {
+    html.atlas-view #right-panel .right-card-top { max-height:40%; overflow-y:auto; padding:18px; scrollbar-width:thin }
+    html.atlas-view #map-legend { width:min(640px,calc(100% - 32px)); box-sizing:border-box }
+    html.atlas-view .legend-scale-wrapper { width:100%; max-width:none }
+}
+html.atlas-view #map { background:#ebe8d8 }
+#left-province-hint { width:100%; min-height:0; flex:1; overflow:auto; padding:0 4px; scrollbar-width:thin; scrollbar-color:var(--ui-border-strong) transparent }
+#left-province-hint button {
+    display:flex; justify-content:space-between; gap:6px; position:relative; text-align:start; width:100%; margin-bottom:5px;
+    background:none; font:500 14px/1.6 var(--font-sans); color:var(--ui-text-strong); padding:8px 4px 11px;
+    cursor:pointer; border:0; border-radius:6px;
+}
+#left-province-hint button::after {
+    content:""; position:absolute; right:0; bottom:0; width:var(--score); height:5px;
+    background:linear-gradient(to left,var(--ui-primary),#b5b183); border-radius:8px;
+}
+#left-province-hint button b { white-space:nowrap; align-self:center }
+#left-province-hint button[aria-pressed=true] { background:var(--ui-selected); font-weight:800 }
+#left-province-hint button:hover { background:var(--ui-hover) }
+#province-pick-hint { font-size:15px; line-height:2; color:var(--ui-text) }
+#province-pick-hint strong { color:var(--ui-text-strong); font-size:18px }
+#province-pick-hint b { display:block; font-size:26px; padding:10px 0; color:var(--ui-primary) }
+.atlas-score { font-size:15px; font-weight:700; padding-block:8px; color:var(--ui-primary); text-align:center }
+html.atlas-view #index-list .index-item { background:var(--ui-surface); border:var(--workspace-outline); border-radius:14px; box-shadow:none }
+html.atlas-view #index-list .index-item.active { background:var(--ui-primary); border-color:var(--ui-primary) }
+html.atlas-view #index-list .index-item.active::after { display:none }
+html.atlas-view #index-list { gap:12px }
+html.atlas-view #index-list .index-divider,html.atlas-view #index-list .index-item::after { display:none }
+html.atlas-view #index-list .index-item { padding:5px; gap:4px }
+html.atlas-view #index-list .index-item-img { width:32px; height:32px }
+html.atlas-view #index-list .index-item:not(.active):hover { border-color:var(--ui-primary); background:var(--ui-hover) }
+html.atlas-view #index-list .index-item-text { line-height:1.35; text-wrap:balance }
+html.atlas-view #index-list .index-item.active .index-item-text { color:var(--ui-on-primary) }
+html.atlas-view #index-list .index-item:focus-visible,#left-province-hint button:focus-visible { outline:2px solid var(--ui-focus); outline-offset:-2px }
+.workspace-title { margin:18px 0 12px; line-height:1.6 }
+.workspace-return,#view-dashboard .ex-dash-head #btn-nav-subtopics {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; width:fit-content;
+    border-radius:24px; border:1px solid var(--ui-border-strong); padding:8px 16px;
+    background:var(--ui-surface); color:var(--ui-primary); text-decoration:none; font:650 15px/1.5 var(--font-sans);
+}
+.workspace-return:hover,#view-dashboard .ex-dash-head #btn-nav-subtopics:hover { background:var(--ui-hover); color:var(--ui-primary-hover) }
+#view-dashboard .ex-top-selectors .ex-rail-item {
+    border:1px solid var(--ui-border-strong); background:var(--ui-surface); color:var(--ui-text-strong);
+    border-radius:12px; font-weight:650;
+}
+#view-dashboard .ex-top-selectors .ex-rail-item[aria-expanded=true] { background:var(--ui-primary); color:var(--ui-on-primary) }
+#view-dashboard .ex-rail-item .ex-selector-label { color:var(--ui-muted) }
+#view-dashboard .ex-rail-item[aria-expanded=true] .ex-selector-label { color:inherit }
+#view-dashboard .ex-selection-panel { border:var(--workspace-outline); background:var(--ui-surface); box-shadow:var(--ui-shadow) }
+#view-dashboard .ex-filter-sidebar > h2,#view-dashboard .ex-metadata-heading h2,#view-dashboard #indicator-title { color:var(--ui-text-strong); font-weight:800 }
+#view-dashboard .ex-metadata-heading h2 { font-size:21px; line-height:1.6 }
+#view-dashboard .ex-metadata-facts { font-size:15px }
+#view-dashboard .ex-filter-sidebar { background:var(--ui-surface) }
+#view-dashboard .ex-selector-value { border-color:var(--ui-border) }
+.stat-sidebar .stat-search-box,.locations-sidebar #location-category-search { background:var(--ui-surface); border:1px solid var(--ui-border-strong); color:var(--ui-text) }
+body.surveys-page { margin:0; font:500 16px/1.8 var(--font-sans); overflow:auto; height:auto }
+.surveys-page * { box-sizing:border-box }
+.surveys-page .survey-workspace { padding:calc(var(--site-header-height) + 16px) 16px 28px; gap:16px; max-width:1680px; margin:auto }
+.surveys-page .survey-sidebar {
+    top:calc(var(--site-header-height) + 16px); min-height:0; border:var(--workspace-outline);
+    border-radius:18px; padding:20px; background:var(--site-paper);
+}
+.surveys-page .survey-main { background:none; min-width:0 }
+.surveys-page .survey-shell { padding:0; max-width:none }
+.surveys-page .survey-heading h1 { font-size:26px; color:var(--ui-text-strong); margin:0 }
+.surveys-page .card,.surveys-page .survey-nav button { border-radius:14px }
+.surveys-page .card { background:var(--ui-surface); border:var(--workspace-outline); box-shadow:var(--workspace-shadow) }
+.surveys-page .hero {
+    background:linear-gradient(to left,#fffdf7 12%,#faf6e9 52%,#fffdf710),url("../assets/images/home-iran.jpg") left bottom/cover;
+    padding:0; flex-direction:row;
+}
+.surveys-page .hero > div:first-child { flex:0 1 66%; padding:28px }
+.surveys-page .hero .button.secondary { background:var(--ui-primary); border-color:var(--ui-primary); color:var(--ui-on-primary) }
+.surveys-page .hero-mark { display:none }
+.surveys-page .survey-nav button.active,.surveys-page .button { background:var(--ui-primary); color:var(--ui-on-primary) }
+.surveys-page .button { border-radius:24px; border:1px solid var(--ui-primary) }
+.surveys-page .demo-notice { background:#f2e7cb; color:#614716 }
+@media(min-width:768px) {
+    .explorer-workspace:has(> #view-dashboard:not(.hidden)) { margin-top:calc(var(--site-header-height) + 6px) }
+    .stat-workspace { top:calc(var(--site-header-height) + 14px) }
+    #view-dashboard .ex-top-selectors { flex:1; justify-content:flex-start }
+    #view-dashboard .ex-top-selectors .ex-rail-item { flex:1 1 0; width:auto; padding:6px 12px; height:auto; max-height:none }
+
+    html.atlas-view #index-list .index-item-text { font-size:clamp(12px,.96vw,14px) }
+    html.atlas-view #index-list { justify-content:safe center; overflow-x:auto; scrollbar-width:thin }
+    html.atlas-view #index-list .index-item { min-width:106px }
+}
+@media(max-width:767px) {
+    html.atlas-view #main-content { padding-top:calc(var(--site-header-height) + 8px) }
+    html.atlas-view #index-list .index-item { width:102px }
+    html.atlas-view #index-list .index-item-text { font-size:12px }
+    .stat-workspace { margin-top:calc(var(--site-header-height) + 10px) }
+    .atlas-toolbar { gap:8px; padding:6px 8px; border-radius:14px }
+    .atlas-toolbar h1 { display:none }
+    #atlas-topic { border:none; padding:0; font-size:13px; line-height:1.45; flex:1 }
+    #atlas-year { font-size:12px }
+    #atlas-province { min-width:0; width:35%; padding:0 4px; font-size:14px }
+    #view-dashboard .ex-nav-rail { padding:8px }
+    #view-dashboard .ex-dash-head #btn-nav-subtopics,.locations-workspace .locations-back { width:44px; height:44px; padding:0 }
+    .locations-workspace .workspace-title { display:none }
+    #view-dashboard .ex-selector-value { font-size:14px }
+    .surveys-page .survey-workspace { display:block; padding:calc(var(--site-header-height) + 10px) 10px 22px }
+    .surveys-page .survey-sidebar { position:static; width:100%; padding:10px; margin-bottom:18px }
+    .surveys-page .survey-sidebar .workspace-title { display:none }
+    .surveys-page .survey-nav { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:10px }
+    .surveys-page .survey-nav button { white-space:nowrap; min-height:44px; flex:none; width:auto }
+    .surveys-page .survey-main { padding:0 }
+    .surveys-page .hero { background:var(--site-paper); min-height:0 }
+    .surveys-page .hero > div:first-child { flex:1; padding:20px }
+    .surveys-page .survey-nav button { justify-content:center; padding:6px; font-size:14px }
+}

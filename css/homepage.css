@@ -1,10 +1,9 @@
 /* Scope the landing page to the curtain so Atlas keeps its topic palette. */
-html:not(.atlas-view):not(.curtain-auth) #top-banner,
 html:not(.curtain-auth) #entry-hero,
 html.curtain-auth .home,
 html:not(.curtain-auth) #entry-view-curtain::before { display:none !important }
 html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
-    inset:0; overflow:auto; background:#f9f5eb; scrollbar-color:#aaa47b #f6eedf;
+    inset:var(--site-header-height) 0 0; overflow:auto; background:#f9f5eb; scrollbar-color:#aaa47b #f6eedf;
     transition:none; touch-action:pan-y pinch-zoom;
 }
 #entry-view-curtain { --curtain-dock-h:0px }

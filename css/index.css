@@ -61,14 +61,6 @@ body {
     box-shadow: 0 10px 28px color-mix(in srgb, var(--ui-primary) 8%, transparent);
 }
 
-/* Banner geometry is shared in global.css; the landing transition stays local. */
-#top-banner {
-    transition: top 0.9s cubic-bezier(0.22, 1, 0.36, 1), left 0.9s cubic-bezier(0.22, 1, 0.36, 1), right 0.9s cubic-bezier(0.22, 1, 0.36, 1), width 0.9s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.9s cubic-bezier(0.22, 1, 0.36, 1), background 0.6s ease;
-}
-#top-banner::before {
-    transition: background 0.6s ease, box-shadow 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 #entry-view-curtain {
     position: absolute; top: 0; left: 0; width: 100%; height: 100vh; height: var(--vvh, 100dvh);
     background-color: var(--ui-page-bg);
@@ -138,9 +130,7 @@ html.curtain-auth .page-nav {
     overscroll-behavior: none;
     transition: bottom 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
-html:not(.atlas-view) #top-banner .top-nav {
-    display: none;
-}
+
 
 .entry-dock {
     position: fixed;
@@ -832,31 +822,6 @@ path.leaflet-interactive:focus-visible {
 
 #left-popup-panel { position: absolute; left: 0; top: calc(var(--banner-gap) + 75px + 46px); bottom: 200px; width: 280px; background: color-mix(in srgb, var(--ui-surface) 95%, transparent); backdrop-filter: blur(5px); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); display: none; flex-direction: column; padding: 15px 10px; z-index: 1000; border: 1px solid var(--border-color); border-right: 15px solid var(--topic-accent, #0078d7); }
 #left-popup-panel h3 { font-size: 0.95rem; text-align: center; margin: 0 0 15px 0; color: var(--ui-text); }
-#left-chart-container { position: relative; flex-grow: 1; margin: 10px 0; }
-.left-chart-scale {
-    position: absolute;
-    inset: 12px 0;
-}
-#left-chart-container::before { content: ''; position: absolute; left: 50%; top: 12px; bottom: 12px; width: 2px; background: var(--ui-border); transform: translateX(-50%); }
-
-.y-tick { position: absolute; left: 50%; transform: translateX(-50%); width: 10px; height: 2px; background: var(--ui-muted); }
-.y-tick span { position: absolute; left: 15px; top: -10px; font-size: 0.8rem; font-weight: bold; color: var(--ui-muted); }
-#left-chart-markers { position: absolute; inset: 0; }
-
-.topic-marker { position: absolute; transform: translateY(50%); display: flex; align-items: center; gap: 8px; transition: bottom 1.5s cubic-bezier(0.25, 1, 0.5, 1); }
-.topic-marker:hover { z-index: 99999 !important; }
-.topic-marker.left-side { right: 50%; flex-direction: row-reverse; margin-right: -8px; }
-.topic-marker.right-side { left: 50%; flex-direction: row; margin-left: -8px; }
-.topic-marker.right-side .topic-marker-content { flex-direction: row-reverse; }
-
-.topic-marker-dot { width: 16px; height: 16px; border-radius: 50%; background: #0078d7; border: 2px solid var(--ui-surface); box-shadow: 0 0 4px rgba(0,0,0,0.4); flex-shrink: 0; }
-.topic-marker-content { display: flex; align-items: center; gap: 6px; background: var(--ui-surface); padding: 3px 6px; border-radius: 20px; border: 1px solid var(--ui-border); box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: relative; cursor: pointer; }
-.topic-marker-content img { width: 29px; height: 29px; border-radius: 50%; object-fit: cover; }
-.topic-marker-content span { font-size: 0.85rem; font-weight: bold; color: var(--ui-text); margin: 0 4px; }
-.topic-marker-content::after { content: attr(data-topic-name); position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0, 0, 0, 0.85); color: var(--ui-surface); padding: 5px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: normal; white-space: nowrap; opacity: 0; visibility: hidden; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.2); pointer-events: none; z-index: 10000; }
-.topic-marker.left-side .topic-marker-content::after, .topic-marker.right-side .topic-marker-content::after { left: 110%; right: auto; }
-.topic-marker-content:hover::after { opacity: 1; visibility: visible; }
-
 #map-legend {
     position: absolute; bottom: 145px; left: 50%; transform: translateX(-50%);
     padding: 4px 15px 8px 15px;
@@ -1120,6 +1085,9 @@ path.leaflet-interactive:focus-visible {
     .index-item .index-item-img { width: 26px; height: 26px; }
     .index-item .index-item-text { font-size: 0.6rem; }
 
+}
+
+@media (max-width: 1023px) {
     .map-dock-btn {
         flex: 1;
         border: none;
@@ -1190,14 +1158,6 @@ html.atlas-view #left-popup-panel {
     height: auto;
     min-height: 0;
     border-right-width: 1px;
-}
-
-html.atlas-view #left-popup-panel:not(.is-open) #left-chart-container {
-    display: none;
-}
-
-#left-province-hint[hidden] {
-    display: none;
 }
 
 html.atlas-view #center-column {
@@ -1313,47 +1273,11 @@ html.atlas-view .index-item.active .index-item-text {
     color: var(--ui-surface);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
     html.atlas-view #main-content {
         padding: calc(env(safe-area-inset-top, 0px) + var(--banner-gap) + 68px + 10px) 10px calc(8px + env(safe-area-inset-bottom, 0px));
         gap: clamp(8px, 1.8vw, 12px);
     }
-    html.atlas-view #atlas-page-nav:not([hidden]) {
-        display: flex;
-        position: relative;
-        z-index: 4;
-        flex: 0 0 auto;
-        flex-shrink: 0;
-        width: 100%;
-        padding: 4px;
-        border-radius: 999px;
-        background: var(--ui-surface);
-        box-shadow: 0 6px 18px color-mix(in srgb, var(--ui-primary) 8%, transparent);
-    }
-    html.atlas-view #atlas-page-nav .banner-seg {
-        display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        direction: rtl;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        background: transparent;
-        gap: 0;
-    }
-    html.atlas-view #atlas-page-nav .banner-seg-btn {
-        flex: 1 1 0;
-        height: clamp(34px, 5.4vw, 40px);
-        padding: 0 6px 1px;
-        border-radius: 999px;
-        font-size: clamp(0.72rem, 3.2vw, 0.88rem);
-        font-weight: 700;
-        min-width: 0;
-    }
-    html.atlas-view #atlas-page-nav .banner-seg-btn[data-nav="atlas"] { grid-column: 1; }
-    html.atlas-view #atlas-page-nav .banner-seg-btn[data-nav="explorer"] { grid-column: 2; }
-    html.atlas-view #atlas-page-nav .banner-seg-btn[data-nav="index"] { grid-column: 3; }
-    html.atlas-view #atlas-page-nav .banner-seg-btn[data-nav="types"] { grid-column: 4; }
-
     html.atlas-view #atlas-stage {
         flex-direction: column;
         flex: 1 1 auto;
@@ -1583,58 +1507,6 @@ html.atlas-view .index-item.active .index-item-text {
         margin: 0 0 10px;
         flex-shrink: 0;
     }
-    html.atlas-view body.map-sheet-topics #left-chart-container {
-        position: relative;
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow: hidden;
-        margin: 4px 0 0;
-    }
-    html.atlas-view body.map-sheet-topics .left-chart-scale {
-        inset: 18px 0;
-    }
-    html.atlas-view body.map-sheet-topics #left-chart-container::before {
-        display: block;
-        top: 18px;
-        bottom: 18px;
-        width: 2px;
-        background: color-mix(in srgb, var(--ui-primary) 22%, transparent);
-    }
-    html.atlas-view body.map-sheet-topics .y-tick {
-        display: block;
-        background: color-mix(in srgb, var(--ui-primary) 35%, transparent);
-    }
-    html.atlas-view body.map-sheet-topics .y-tick span {
-        font-size: 0.72rem;
-        color: var(--ui-primary);
-        top: -8px;
-    }
-    html.atlas-view body.map-sheet-topics #left-chart-markers {
-        position: absolute;
-        inset: 0;
-        display: block;
-        overflow: visible;
-    }
-    html.atlas-view body.map-sheet-topics .topic-marker,
-    html.atlas-view body.map-sheet-topics .topic-marker.left-side,
-    html.atlas-view body.map-sheet-topics .topic-marker.right-side {
-        position: absolute;
-        transform: translateY(50%);
-    }
-    html.atlas-view body.map-sheet-topics .topic-marker-dot {
-        width: 12px;
-        height: 12px;
-    }
-    html.atlas-view body.map-sheet-topics .topic-marker-content {
-        padding: 2px 5px;
-        gap: 4px;
-    }
-    html.atlas-view body.map-sheet-topics .topic-marker-content span { font-size: 0.72rem; }
-    html.atlas-view body.map-sheet-topics .topic-marker-content img { width: 20px; height: 20px; }
-    html.atlas-view body.map-sheet-topics .topic-marker-content::after {
-        display: none;
-    }
-
     html.atlas-view #bottom-panel {
         height: auto;
         flex: 0 0 auto;

@@ -1,16 +1,12 @@
-/* The catalog owns its header only while the analysis desk is closed. */
-.explorer-body:has(#view-dashboard.hidden) #top-banner,
-.explorer-body:has(#view-dashboard.hidden) #explorer-page-nav,
 #view-landing[hidden] { display:none !important }
-.explorer-workspace:has(> #view-dashboard.hidden) { margin:0; padding:0 }
+.explorer-workspace:has(> #view-dashboard.hidden) { margin:var(--site-header-height) 0 0; padding:0 }
+@media(max-width:767px) {
+    .explorer-body .explorer-workspace { margin-top:var(--site-header-height) }
+}
 #view-landing { overflow:auto; margin:0; scrollbar-color:#aaa47b #f6eedf }
 #view-landing > * { flex-shrink:0 }
 #view-landing main { flex-grow:1; padding-top:0; margin-block:0; padding-bottom:40px }
 #view-landing .home-heading { margin:22px 0 }
-#catalog-account .user-texts { max-width:130px }
-#catalog-account .user-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-#catalog-account .user-circle { background:var(--olive); color:#fffdf5; width:40px; height:40px }
-#catalog-account .user-menu-dropdown { text-align:right; background:#fffdf5; border:1px solid var(--line) }
 #view-landing .home-mast { padding-bottom:clamp(40px,6vw,120px) }
 #view-landing .home-intro { padding-top:clamp(18px,2.4vw,36px) }
 #view-landing .home-intro p { font-size:clamp(15px,1.25vw,19px) }

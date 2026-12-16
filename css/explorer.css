@@ -835,21 +835,6 @@ body.explorer-body {
             height: 100svh;
         }
     }
-    body.explorer-body #explorer-page-nav:not([hidden]) {
-        display: flex;
-        margin-top: calc(env(safe-area-inset-top, 0px) + var(--banner-gap) + 68px + 8px);
-        flex-shrink: 0;
-    }
-    body.explorer-body #explorer-page-nav .banner-seg {
-        display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        direction: rtl;
-        width: 100%;
-    }
-    body.explorer-body #explorer-page-nav .banner-seg-btn[data-nav="atlas"] { grid-column: 1; }
-    body.explorer-body #explorer-page-nav .banner-seg-btn[data-nav="explorer"] { grid-column: 2; }
-    body.explorer-body #explorer-page-nav .banner-seg-btn[data-nav="index"] { grid-column: 3; }
-    body.explorer-body #explorer-page-nav .banner-seg-btn[data-nav="types"] { grid-column: 4; }
     .explorer-workspace {
         margin-top: 0;
         padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));

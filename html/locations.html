@@ -21,14 +21,15 @@
     <script src="../js/place-map.js" defer></script>
     <script src="../js/locations.js" defer></script>
     <script src="../js/auth.js" defer></script>
+    <link rel="stylesheet" href="../css/workspace.css">
 </head>
 <body class="locations-body">
     <div id="top-banner" data-page="explorer"></div>
     <script src="../js/banner.js"></script>
     <main class="locations-workspace">
         <aside id="locations-sidebar" class="locations-sidebar" aria-label="انتخاب نوع مکان">
-            <a class="locations-back place-primary" href="explorer.html" aria-label="بازگشت به ماژول‌های کاوشگر"><span>بازگشت به ماژول‌ها</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7M17 12H3"/></svg></a>
-            <p class="locations-eyebrow">کاوشگر</p>
+            <a class="locations-back workspace-return" href="explorer.html" aria-label="بازگشت به کاوشگر"><span>بازگشت به کاوشگر</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7M17 12H3"/></svg></a>
+            <h2 class="workspace-title">مکان‌ها</h2>
             <p class="locations-intro">نوع مکان را انتخاب کنید؛ برای دیدن مکان‌های نزدیک، نقشه را بزرگ‌نمایی کنید.</p>
             <label class="locations-search-label" for="location-category-search">جستجوی نوع مکان</label>
             <input id="location-category-search" type="search" placeholder="مثلاً مسجد یا کتابخانه" autocomplete="off" aria-label="جستجوی نوع مکان">

@@ -139,9 +139,11 @@ function openCurtainAuth() {
     const stage = document.getElementById('entry-auth-stage');
     const shell = document.getElementById('entry-auth-shell');
     if (!stage || !shell) return;
+    if (document.documentElement.classList.contains('atlas-view')) window.setAtlasView(false);
     showPanel('auth-gate');
     stage.hidden = false;
     document.documentElement.classList.add('curtain-auth');
+    document.querySelector('#entry-view-curtain .entry-scroll').scrollTop = 0;
     preferPortraitOnMobile();
     if (!window.matchMedia('(max-width: 767px)').matches) {
         const phone = document.getElementById('gate-phone');
@@ -150,6 +152,7 @@ function openCurtainAuth() {
     if (window.location.hash !== '#auth') {
         try { history.replaceState(null, '', '#auth'); } catch (e) {}
     }
+    window.dispatchEvent(new Event('bina-navigation'));
 }
 
 function closeCurtainAuth() {
@@ -178,6 +181,7 @@ function closeCurtainAuth() {
         try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
     }
     try { sessionStorage.removeItem(AUTH_NEXT_KEY); } catch (e) {}
+    window.dispatchEvent(new Event('bina-navigation'));
 }
 
 window.openCurtainAuth = openCurtainAuth;
@@ -481,10 +485,8 @@ onReady(() => {
     });
 
     const openBtn = document.getElementById('btn-open-login');
-    if (openBtn) openBtn.addEventListener('click', openCurtainAuth);
-    const bannerBtn = document.getElementById('banner-auth-btn');
-    if (bannerBtn && document.getElementById('entry-auth-shell')) {
-        bannerBtn.addEventListener('click', event => {
+    if (openBtn && document.getElementById('entry-auth-shell')) {
+        openBtn.addEventListener('click', event => {
             event.preventDefault();
             openCurtainAuth();
         });

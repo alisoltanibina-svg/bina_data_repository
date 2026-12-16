@@ -1,18 +1,12 @@
 // Shared by the homepage and the Explorer catalog. Results are built only
 // from the public Atlas or the catalog returned for this session.
 window.landingSearch = (() => {
-    const menu = document.getElementById('home-menu');
-    const nav = document.getElementById('home-nav');
     const form = document.getElementById('home-search');
     const input = document.getElementById('home-query');
     const results = document.getElementById('home-results');
     let items = [];
     let choose;
 
-    function setMenu(open) {
-        menu.setAttribute('aria-expanded', String(open));
-        nav.classList.toggle('open', open);
-    }
     function dismiss() {
         results.hidden = true;
         results.replaceChildren();
@@ -46,21 +40,14 @@ window.landingSearch = (() => {
         results.hidden = false;
     }
 
-    menu.onclick = () => setMenu(!nav.classList.contains('open'));
     document.addEventListener('click', event => {
-        if (!menu.contains(event.target)) setMenu(false);
         if (!form.contains(event.target)) dismiss();
     });
     document.addEventListener('focusin', event => {
-        if (!menu.contains(event.target) && !nav.contains(event.target)) setMenu(false);
         if (!form.contains(event.target)) dismiss();
     });
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
-        if (nav.classList.contains('open')) {
-            setMenu(false);
-            menu.focus();
-        }
         if (!results.hidden) {
             input.focus();
             dismiss();
@@ -92,6 +79,6 @@ window.landingSearch = (() => {
             dismiss();
             if (document.activeElement === input) suggest();
         },
-        reset() { input.value = ''; dismiss(); setMenu(false); }
+        reset() { input.value = ''; dismiss(); }
     };
 })();

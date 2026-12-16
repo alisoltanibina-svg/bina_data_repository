@@ -31,6 +31,7 @@
     <script src="../js/landing.js" defer></script>
     <script src="../js/explorer.js" defer></script>
     <script src="../js/auth.js" defer></script>
+    <link rel="stylesheet" href="../css/workspace.css">
 </head>
 <body class="explorer-body">
 
@@ -41,24 +42,11 @@
     <div id="top-banner" data-page="explorer"></div>
     <script src="../js/banner.js"></script>
     <header id="main-header" hidden></header>
-    <nav id="explorer-page-nav" class="page-nav" hidden aria-label="ناوبری اصلی"></nav>
 
     <div class="explorer-workspace">
 
         <div id="view-landing" class="ex-landing home">
             <div class="home-mast">
-                <header>
-                    <a href="../index.html" class="home-brand"><img src="../assets/images/Logo.webp" alt="مرکز رصد بینا"></a>
-                    <button id="home-menu" aria-expanded="false" aria-controls="home-nav" aria-label="فهرست">☰</button>
-                    <nav id="home-nav" aria-label="ناوبری اصلی">
-                        <a href="../index.html">صفحه اصلی</a>
-                        <a href="../index.html#atlas">اطلس شاخص‌ها</a>
-                        <a href="explorer.html" aria-current="page">کاوشگر</a>
-                        <a href="support.html">پشتیبانی</a>
-                        <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
-                    </nav>
-                    <div id="catalog-account"></div>
-                </header>
                 <div class="home-intro">
                     <h1>کاوشگر داده‌ها</h1>
                     <p>برای شروع، جستجو کنید یا یکی از مجموعه‌های زیر را انتخاب کنید.</p>
@@ -85,7 +73,7 @@
         <div id="view-dashboard" class="ex-dash ex-monitor-layout hidden">
             <div id="explorer-rail-guide" class="ex-rail-guide" aria-hidden="true"><svg viewBox="0 0 68 38" focusable="false"><path d="m42 3 18 16-18 16H30l18-16L30 3Z"/><path d="m27 3 18 16-18 16H15l18-16L15 3Z" opacity=".5"/><path d="m12 3 18 16-18 16H0l18-16L0 3Z" opacity=".2"/></svg></div>
             <nav class="ex-nav-rail ex-dash-head" aria-label="انتخاب داده‌ها">
-                <button type="button" id="btn-nav-subtopics" class="ex-module-return"><span>بازگشت به ماژول‌ها</span><svg class="ex-back-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m10 5 7 7-7 7M17 12H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <button type="button" id="btn-nav-subtopics" class="ex-module-return workspace-return"><span>بازگشت به کاوشگر</span><svg class="ex-back-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m10 5 7 7-7 7M17 12H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 <div class="ex-top-selectors">
                     <button type="button" class="ex-rail-item" id="dd-topic-btn" data-explorer-section="topic" aria-controls="explorer-selection-panel" aria-expanded="false"><span class="ex-selector-label">حوزه</span><span class="ex-selector-value" id="dd-topic-value"></span><svg class="ex-selector-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     <button type="button" class="ex-rail-item" id="dd-subtopic-btn" data-explorer-section="subtopic" aria-controls="explorer-selection-panel" aria-expanded="false"><span class="ex-selector-label">موضوع</span><span class="ex-selector-value" id="dd-subtopic-value"></span><svg class="ex-selector-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

@@ -68,6 +68,8 @@
             } catch (e) {}
         }
     </script>
+    <link rel="stylesheet" href="css/member.css">
+    <link rel="stylesheet" href="css/workspace.css">
 </head>
 <body>
     <!-- Header Banner (filled by the deferred banner script after parsing). -->
@@ -86,22 +88,6 @@
         <div class="entry-scroll">
             <div class="home" id="entry-launch-home">
                 <div class="home-mast">
-                    <header>
-                        <a href="index.html" class="home-brand"><img src="assets/images/Logo.webp" alt="مرکز رصد بینا"></a>
-                        <button id="home-menu" aria-expanded="false" aria-controls="home-nav" aria-label="فهرست">☰</button>
-                        <nav id="home-nav" aria-label="ناوبری اصلی">
-                            <a href="index.html" aria-current="page">صفحه اصلی</a>
-                            <button data-atlas>اطلس شاخص‌ها</button>
-                            <a href="html/explorer.html?source=start">کاوشگر</a>
-                            <button data-scroll="home-features">یافته‌های تحلیلی</button>
-                            <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
-                        </nav>
-                        <div class="home-actions">
-                            <button data-scroll="home-query" aria-label="جستجو"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
-                            <button class="pill" id="btn-open-login"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0116 0Z"/></svg>ورود</button>
-                            <a class="pill" id="btn-open-profile" href="html/profile.html" hidden>حساب من</a>
-                        </div>
-                    </header>
                     <div class="home-intro">
                         <h1>تصویری دقیق‌تر از<br>وضعیت فرهنگی و اجتماعی ایران</h1>
                         <p>داده‌ها را ببینید، روندها را دنبال کنید و وضعیت استان‌ها را<br>در حوزه‌های فرهنگی و اجتماعی مقایسه کنید.</p>
@@ -188,11 +174,12 @@
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
                             </button>
                             <p class="register-kicker">حساب کاربری</p>
-                            <h1>ورود | ثبت نام</h1>
+                            <h1>ورود یا ثبت‌نام</h1>
+                            <p class="register-lead">برای ادامه، شماره موبایل خود را وارد کنید.</p>
                             <form id="gate-form" novalidate autocomplete="off">
                                 <label class="register-field">
                                     <span class="visually-hidden">شماره موبایل</span>
-                                    <input type="text" id="gate-phone" name="gate_phone" inputmode="numeric" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required maxlength="11" placeholder="شماره تماس خود را وارد کنید">
+                                    <input type="tel" id="gate-phone" name="gate_phone" inputmode="numeric" dir="ltr" autocomplete="tel-national" autocorrect="off" autocapitalize="off" spellcheck="false" required maxlength="11" placeholder="۰۹۱۲۱۲۳۴۵۶۷">
                                     <em class="register-error" id="err-gate-phone" hidden></em>
                                 </label>
                                 <button type="submit" class="register-submit" id="gate-submit">ادامه</button>
@@ -353,7 +340,7 @@
                                     </div>
                                     <em class="register-error" id="err-register-captcha-answer" hidden></em>
                                 </div>
-                                <button type="submit" class="register-submit" id="register-submit">ورود</button>
+                                <button type="submit" class="register-submit" id="register-submit">ادامه و تأیید شماره موبایل</button>
                             </form>
                         <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
                         <section class="register-card" id="auth-status" hidden>
@@ -377,21 +364,16 @@
     </div>
     <!-- Main Dashboard Content -->
     <div id="main-content" inert>
-        <nav id="atlas-page-nav" class="page-nav atlas-page-nav" hidden aria-label="ناوبری اصلی"></nav>
+        <div class="atlas-toolbar">
+            <h1>اطلس شاخص‌ها</h1>
+            <span id="atlas-topic" aria-live="polite"></span>
+            <span id="atlas-year"></span>
+            <select id="atlas-province" aria-label="انتخاب استان" disabled><option value="">همه استان‌ها</option></select>
+        </div>
         <div id="atlas-stage">
             <div id="left-popup-panel">
                 <h3 id="left-popup-title">شاخص‌ها</h3>
-                <p id="left-province-hint" class="instruction">روی یک استان کلیک کنید</p>
-                <div id="left-chart-container">
-                    <div class="left-chart-scale">
-                        <div class="y-tick" style="bottom: 0%;"><span>۰</span></div>
-                        <div class="y-tick" style="bottom: 25%;"><span>۲۵</span></div>
-                        <div class="y-tick" style="bottom: 50%;"><span>۵۰</span></div>
-                        <div class="y-tick" style="bottom: 75%;"><span>۷۵</span></div>
-                        <div class="y-tick" style="bottom: 100%;"><span>۱۰۰</span></div>
-                        <div id="left-chart-markers"></div>
-                    </div>
-                </div>
+                <div id="left-province-hint"></div>
             </div>
 
             <div id="center-column">
@@ -402,7 +384,7 @@
                     <span class="legend-title" id="legend-title-text">طیف امتیاز شاخص</span>
                     <div class="legend-scale-wrapper">
                         <div class="legend-scale-bar" id="legend-bar"><div id="score-pointer"><div id="pointer-label">۰</div></div></div>
-                        <div class="legend-labels"><span>بد</span><span>متوسط</span><span>خوب</span></div>
+                        <div class="legend-labels"><span>کمتر</span><span>متوسط</span><span>بیشتر</span></div>
                     </div>
                 </div>
             </div>
@@ -412,7 +394,7 @@
                     <div id="province-details"><p class="instruction">در حال بارگذاری اطلاعات...</p></div>
                 </div>
                 <div class="right-card right-card-bottom">
-                    <p id="province-pick-hint" class="instruction">روی یک استان کلیک کنید</p>
+                    <div id="province-pick-hint" class="instruction"></div>
                     <div id="bottom-prov-header" style="width: 100%;"></div>
                     <div id="chart-wrapper" style="width: 100%; height: 150px; margin-bottom: 5px; display: none;"><canvas id="rankingBarChart"></canvas></div>
                     <div id="trend-wrapper" style="width: 100%; height: 150px; margin-bottom: 5px; display: none;"><canvas id="trendChartPanel"></canvas></div>
@@ -428,7 +410,7 @@
         <div id="map-panel-dock">
             <button type="button" class="map-dock-btn is-active" data-sheet="map">نقشه</button>
             <button type="button" class="map-dock-btn" data-sheet="details">توضیحات</button>
-            <button type="button" class="map-dock-btn" data-sheet="topics">تجمیعی</button>
+            <button type="button" class="map-dock-btn" data-sheet="topics">امتیازها</button>
             <button type="button" class="map-dock-btn" data-sheet="charts">نمودار</button>
         </div>
     </div>
@@ -440,7 +422,7 @@
             const atlasBtn = document.getElementById('btn-atlas');
             const entryCurtain = document.getElementById('entry-view-curtain');
             const explorerBtn = document.getElementById('btn-explorer');
-            const logoImg = document.getElementById('logo-img');
+
 
             function isAtlasView() {
                 return document.documentElement.classList.contains('atlas-view');
@@ -451,12 +433,11 @@
                 const mobileMotion = window.atlasCurtainMotion && window.atlasCurtainMotion.begin(on);
                 document.documentElement.classList.toggle('atlas-view', on);
                 if (entryCurtain) entryCurtain.classList.toggle('curtain-up', on);
-                if (atlasBtn) atlasBtn.classList.toggle('is-current', on);
+                window.dispatchEvent(new Event('bina-navigation'));
                 entryCurtain.inert = on;
                 document.getElementById('main-content').inert = !on;
                 if (on) ensureAtlasMap();
                 if (on) {
-                    updateHeaderButtonsVisibility();
                     if (!mobileMotion && typeof scheduleMapSync === 'function') {
                         requestAnimationFrame(function () { scheduleMapSync({ animate: false }); });
                         setTimeout(function () { scheduleMapSync({ animate: false }); }, 400);
@@ -469,11 +450,6 @@
             function setExplorerHrefByState() {
                 if (!explorerBtn) return;
                 explorerBtn.href = isAtlasView() ? SITE.page("explorer.html?source=atlas") : SITE.page("explorer.html?source=start");
-            }
-
-            function updateHeaderButtonsVisibility() {
-                const inAtlas = isAtlasView() && window.location.hash === '#atlas';
-                if (atlasBtn) atlasBtn.classList.toggle('is-current', inAtlas);
             }
 
             function consumeCurtainEnter() {
@@ -492,16 +468,17 @@
                 setAtlasView(true);
             } else if (curtainEnter) {
                 if (entryCurtain) entryCurtain.classList.add('curtain-up');
-                if (atlasBtn) atlasBtn.classList.remove('is-current');
-            } else {
-                updateHeaderButtonsVisibility();
+
             }
 
             setExplorerHrefByState();
 
             if (atlasBtn) {
                 atlasBtn.addEventListener('click', (event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
                     event.preventDefault();
+                    if (isAtlasView()) return;
+                    if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
                     if (window.location.hash !== '#atlas') {
                         history.pushState("", document.title, window.location.pathname + window.location.search + '#atlas');
                     }
@@ -511,30 +488,40 @@
                         const topicObj = topicsData.find(t => t.topic_name === currentIndex);
                         if (topicObj) updateTopicColors(topicObj);
                     }
-                    if (typeof clearSelection === 'function') clearSelection();
                 });
             }
 
-            if (logoImg) {
-                logoImg.addEventListener('click', () => {
-                    if (document.documentElement.classList.contains('curtain-auth')) {
-                        if (typeof window.closeCurtainAuth === 'function') window.closeCurtainAuth();
-                        return;
-                    }
-                    setAtlasView(false);
-                    setExplorerHrefByState();
-                    history.pushState("", document.title, window.location.pathname + window.location.search);
-                    if (entryCurtain) {
-                        const scroller = entryCurtain.querySelector('.entry-scroll');
-                        if (scroller) scroller.scrollTop = 0;
-                        entryCurtain.scrollTop = 0;
-                    }
-                });
+            function showLanding(findings) {
+                if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
+                setAtlasView(false);
+                setExplorerHrefByState();
+                if (findings) {
+                    const section = document.getElementById('home-features');
+                    if (!section.hidden) section.scrollIntoView({block:'start'});
+                } else {
+                    entryCurtain.querySelector('.entry-scroll').scrollTop = 0;
+                }
             }
+
+            document.querySelectorAll('#top-banner .institution, [data-nav="home"], [data-nav="findings"]').forEach(link => {
+                link.addEventListener('click', event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+                    event.preventDefault();
+                    const hash = link.dataset.nav === 'findings' ? '#findings' : '';
+                    if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
+                    if (location.hash !== hash) {
+                        history.pushState(null, '', location.pathname + location.search + hash);
+                    }
+                    showLanding(hash === '#findings');
+                });
+            });
 
             window.addEventListener('popstate', () => {
-                setAtlasView(window.location.hash === '#atlas');
-                setExplorerHrefByState();
+                if (location.hash === '#atlas') {
+                    if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
+                    setAtlasView(true);
+                    setExplorerHrefByState();
+                } else if (location.hash !== '#auth') showLanding(location.hash === '#findings');
             });
 
             if (curtainEnter) {
@@ -546,14 +533,7 @@
                 });
             }
 
-            window.addEventListener('pageshow', function() {
-                if (window.location.hash === '#atlas') {
-                    updateHeaderButtonsVisibility();
-                } else if (atlasBtn) {
-                    atlasBtn.classList.remove('is-current');
-                }
-                setExplorerHrefByState();
-            });
+            window.addEventListener('pageshow', setExplorerHrefByState);
         });
     </script>
 </body>

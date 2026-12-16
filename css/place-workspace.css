@@ -61,8 +61,6 @@
 .place-request-status { margin-bottom:18px; padding:14px 20px; background:var(--ui-selected); border-inline-start:3px solid var(--ui-muted); border-radius:12px; font-size:.85rem; color:var(--ui-muted); }
 .place-request-status p { margin:0; }.place-request-status a { display:inline-block; margin-top:8px; color:var(--ui-primary); }
 #place-registration-map { height:clamp(340px,52dvh,580px); border:1px solid var(--ui-border); border-radius:16px; overflow:hidden; direction:ltr; isolation:isolate; }
-.place-page-body #top-banner { box-sizing:border-box; max-width:calc(100% - 32px); }
-@media(max-width:767px) { .place-page-body #top-banner { max-width:calc(100% - 16px); }.place-page-body #top-banner .top-nav { display:none; } }
 #place-point-status { font-size:.85rem; color:var(--ui-muted); min-height:28px; }
 #place-point-status:empty,#place-map-status:empty,#place-province-hint:empty { display:none; }
 .place-map-heading { margin-block:18px 14px; }.place-form .place-map-heading h2 { margin:0; }

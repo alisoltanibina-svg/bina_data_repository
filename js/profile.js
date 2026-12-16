@@ -837,6 +837,7 @@ onReady(async () => {
     }
 
     function syncPasswordMenu() {
+        window.dispatchEvent(new Event("bina-navigation"));
         const onPassword = location.hash === '#password';
         const profileLink = document.getElementById('btn-profile');
         const passwordLink = document.getElementById('btn-password');

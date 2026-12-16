@@ -234,7 +234,7 @@ async function loadExplorerData() {
         if (queryIndicator && queryTopic) {
             const module = explorerModules.find(m => m.active && m.kind === 'monitor');
             if (!module || !await enterExplorerModule(module, {autoSelect: false})) return;
-            setTimeout(() => loadIndicator(queryIndicator, queryTopic), 50);
+            loadIndicator(queryIndicator, queryTopic);
         } else if (queryOpenTopic) {
             const module = explorerModules.find(m => m.active && m.kind === 'monitor');
             if (!module || !await enterExplorerModule(module, {autoSelect: false})) return;
@@ -655,10 +655,6 @@ function explorerModulePresentation(module) {
 }
 
 function setExplorerLanding(visible) {
-    // Keep a single authenticated account menu and its existing event listeners.
-    const host = document.getElementById(visible ? 'catalog-account' : 'top-banner');
-    const account = document.querySelector('.banner-left');
-    if (account && account.parentElement !== host) host.append(account);
     document.getElementById('view-landing').hidden = !visible;
     document.getElementById('view-dashboard').classList.toggle('hidden', visible);
     if (!visible) window.landingSearch?.reset();
@@ -746,12 +742,26 @@ function renderIndicatorDescription(description) {
     document.getElementById('insight-text').textContent = narrative;
 }
 
+// A visit to the monitor occupies one history entry, even after changing filters or indicators.
+function recordMonitorView(indicator, topic) {
+    const url = new URL(location.href);
+    const direct = url.searchParams.has('indicator') || url.searchParams.has('openTopic');
+    url.searchParams.delete('openTopic');
+    url.searchParams.set('topic', topic);
+    url.searchParams.set('indicator', indicator);
+    if (direct) history.replaceState(history.state, '', url);
+    else history.pushState({fromCatalog:true}, '', url);
+}
+
 async function loadIndicator(indicatorName, topicName) {
     const request = ++explorerIndicatorRequest;
     explorerLoadState = 'loading';
     activeIndicatorGlob = indicatorName;
     if (topicName) activeTopicGlob = topicName;
-    if (activeTopicGlob) applyExplorerTheme(activeTopicGlob);
+    if (activeTopicGlob) {
+        applyExplorerTheme(activeTopicGlob);
+        recordMonitorView(indicatorName, activeTopicGlob);
+    }
     
     setExplorerLanding(false);
     document.getElementById('indicator-title').innerText = indicatorName;
@@ -824,6 +834,13 @@ async function loadIndicator(indicatorName, topicName) {
 }
 
 function goBackToLanding() {
+    if (history.state?.fromCatalog) {
+        history.back();
+        return;
+    }
+    const url = new URL(location.href);
+    for (const key of ['indicator','topic','openTopic']) url.searchParams.delete(key);
+    history.replaceState(null, '', url);
     resetExplorerSelection();
     const insightLayer = document.getElementById('insight-layer');
     if (insightLayer) insightLayer.hidden = true;
@@ -1917,6 +1934,21 @@ function bindExplorerChrome() {
 
 function startExplorer() {
     setExplorerLanding(true);
+    window.addEventListener('popstate', async () => {
+        const params = new URLSearchParams(location.search);
+        const topic = params.get('topic');
+        const indicator = params.get('indicator');
+        if (!topic || !indicator) return goBackToLanding();
+        const module = explorerModules.find(m => m.active && m.kind === 'monitor');
+        if (module && await enterExplorerModule(module, {autoSelect:false})) loadIndicator(indicator, topic);
+    });
+    document.getElementById('btn-explorer').addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+        event.preventDefault();
+        if (document.getElementById('view-landing').hidden) goBackToLanding();
+        document.getElementById('view-landing').scrollTop = 0;
+        window.scrollTo(0,0);
+    });
     if (applyChartDefaults()) registerExplorerChartPlugin();
     else showNotice('مشکل در بارگذاری نمودار.');
     bindExplorerChrome();

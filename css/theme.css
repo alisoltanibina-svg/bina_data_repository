@@ -2,19 +2,22 @@
    Chart series, map values and provider basemaps retain their data colors. */
 :root {
     color-scheme: light;
-    --ui-primary: #515811;
-    --ui-primary-hover: #3f460d;
+    --site-header-height: 76px;
+    --site-header-bg: #f5eddb;
+    --site-paper: linear-gradient(160deg, #fffdf7, #f3ecd9);
+    --ui-primary: #585a25;
+    --ui-primary-hover: #41451e;
     --ui-on-primary: var(--ui-surface);
-    --ui-page-bg: #faf7f4;
-    --ui-surface: #ffffff;
-    --ui-surface-muted: #f8f4ec;
+    --ui-page-bg: #f7f2e7;
+    --ui-surface: #fffdf7;
+    --ui-surface-muted: #f5efdf;
     --ui-field-bg: var(--ui-surface-muted);
-    --ui-hover: #efeddf;
-    --ui-selected: #e9ead4;
-    --ui-text: var(--ui-primary);
-    --ui-text-strong: var(--ui-primary-hover);
-    --ui-muted: #817550;
-    --ui-border: #e0dacb;
+    --ui-hover: #efe9d6;
+    --ui-selected: #ebe8ce;
+    --ui-text: #494529;
+    --ui-text-strong: #393619;
+    --ui-muted: #706447;
+    --ui-border: #e2d9c3;
     --ui-border-strong: #b6b18c;
     --ui-focus: #7c8539;
     --ui-success: #3d632c;
@@ -31,3 +34,5 @@
 }
 ::selection { color: var(--ui-text-strong); background: var(--ui-selected); }
 input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--ui-primary); }
+
+@media (max-width:767px) { :root { --site-header-height:calc(68px + env(safe-area-inset-top,0px)) } }

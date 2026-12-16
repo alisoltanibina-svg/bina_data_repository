@@ -29,6 +29,7 @@
     <script src="../js/profile-viewport.js" defer></script>
     <script src="../js/profile.js?v=otp-proof-1" defer></script>
     <script src="../js/auth.js" defer></script>
+    <link rel="stylesheet" href="../css/member.css">
 </head>
 <body class="register-body profile-body">
 
@@ -47,8 +48,9 @@
                 <div class="profile-photo">
                     <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" hidden>
                     <button type="button" class="profile-photo-btn" id="avatar-pick" aria-label="انتخاب عکس">
-                        <span class="profile-photo-preview" id="avatar-preview"></span>
+                        <span class="profile-photo-preview" id="avatar-preview"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M3 22a9 9 0 0 1 18 0"/></svg></span>
                     </button>
+                    <label class="photo-prompt" for="avatar-file">انتخاب عکس</label>
                     <button type="button" class="profile-photo-clear" id="avatar-clear">حذف عکس</button>
                 </div>
 
@@ -97,7 +99,7 @@
         </section>
 
         <section class="register-card" id="profile-password-intro" hidden>
-            <a class="auth-back-fab account-return" id="profile-password-intro-back" href="../index.html" aria-label="بازگشت به صفحه اصلی">
+            <a class="auth-back-fab account-return" id="profile-password-intro-back" href="profile.html" aria-label="بازگشت به حساب من">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
             </a>
             <p class="register-kicker">حساب کاربری</p>

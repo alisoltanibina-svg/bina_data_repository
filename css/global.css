@@ -136,84 +136,61 @@ body {
     font-family: 'PeydaFaNumWeb', Tahoma, sans-serif !important;
 }
 
+/* One header for the landing screens, analytical workspaces and account pages. */
 #top-banner {
-    position: absolute;
-    top: var(--banner-gap);
-    left: var(--banner-side-gap);
-    right: var(--banner-side-gap);
-    width: calc(100% - 2 * var(--banner-side-gap));
-    margin: 0;
-    height: 75px;
-    flex-shrink: 0;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 25px;
-    color: var(--ui-primary);
-    z-index: 2000;
-    box-shadow: none;
-    border-radius: 12px;
-    overflow: visible;
+    position:fixed; inset:0 0 auto; width:100%; height:var(--site-header-height);
+    display:flex; align-items:center; justify-content:space-between; gap:20px;
+    box-sizing:border-box; padding:env(safe-area-inset-top,0px) max(3%, (100% - 1280px) / 2) 0;
+    background:var(--site-header-bg); color:var(--ui-text-strong);
+    border-bottom:1px solid var(--ui-border); z-index:2000;
+    font:600 16px/1.6 var(--font-sans); direction:rtl;
 }
-#top-banner::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--ui-surface);
-    z-index: -1;
-    box-shadow: 0 4px 18px color-mix(in srgb, var(--ui-primary) 8%, transparent);
-    transition: background-color 0.6s ease, box-shadow 0.6s ease;
+#top-banner [hidden] { display:none !important }
+#top-banner .institution { display:block; flex:none }
+#logo-img { display:block; width:clamp(128px,12vw,166px); height:auto; filter:sepia(1) saturate(.8) hue-rotate(10deg) brightness(.68) }
+#home-nav { display:flex; gap:clamp(16px,2.4vw,36px); align-items:center }
+#home-nav a {
+    display:flex; align-items:center; min-height:44px; padding:0 2px; color:inherit;
+    font:inherit; white-space:nowrap; text-decoration:none; border-bottom:2px solid transparent;
 }
-.banner-right { display: flex; align-items: center; gap: 20px; position: relative; min-width: 0; }
-.banner-left { display: flex; align-items: center; flex-shrink: 0; }
-.institution { display: flex; align-items: center; gap: 12px; }
-#logo-img {
-    display: block;
-    height: 44px;
-    width: auto;
-    object-fit: contain;
-    flex-shrink: 0;
-    cursor: pointer;
+#home-nav a[aria-current], #home-nav a:hover { color:var(--ui-primary-hover); border-color:var(--ui-primary) }
+#home-nav a[aria-current] { font-weight:800 }
+#home-menu { display:none }
+#top-banner *:focus-visible { outline:3px solid var(--ui-focus); outline-offset:3px }
+#top-banner .user-box:not(.is-signed-in) .user-menu { display:none }
+#top-banner .user-name { display:block; max-width:142px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-decoration:none }
+#top-banner .user-role { max-width:142px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#top-banner .banner-auth-btn { gap:8px; padding-inline:18px; font-size:15px; background:linear-gradient(115deg,#696931,var(--ui-primary-hover)) }
+#top-banner .user-circle { width:40px; height:40px }
+#top-banner .banner-left { flex:none }
+@media(min-width:1101px) {
+    #top-banner { display:grid; grid-template-columns:1fr auto 1fr }
+    #top-banner .institution { justify-self:start }
+    #top-banner .banner-left { justify-self:end }
 }
-.banner-divider { width: 2px; height: 42px; flex-shrink: 0; background: var(--ui-muted); margin: 0 14px; }
-.project-texts { display: flex; flex-direction: column; line-height: 1.7; position: relative; flex-shrink: 0; }
-.project-main { font-weight: 800; font-size: 0.95rem; color: var(--ui-primary); }
-.project-sub { font-size: 0.8rem; color: var(--ui-primary); }
-.banner-seg {
-    display: flex;
-    align-items: center;
-    margin-inline-start: 18px;
-    padding: 0;
-    border-radius: 0;
-    background: var(--ui-page-bg);
-    flex-shrink: 0;
+@media(max-width:1100px) {
+    #top-banner { padding-inline:2%; font-size:14px }
+    #top-banner .user-texts { display:none }
 }
-.banner-seg-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 34px;
-    padding: 0 14px 1px;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: var(--ui-primary);
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    white-space: nowrap;
+@media(max-width:900px) {
+    #top-banner { gap:8px; padding-inline:12px }
+    #top-banner .institution { margin-inline-end:auto }
+    #home-menu {
+        width:42px; height:44px; display:grid; place-items:center;
+        border:0; color:inherit; background:none; cursor:pointer;
+    }
+    #home-nav {
+        display:none; position:absolute; inset:calc(100% + 6px) 12px auto auto;
+        padding:10px; min-width:min(235px,90vw); max-height:calc(100dvh - var(--site-header-height) - 24px);
+        overflow:auto; background:var(--ui-surface); border:1px solid var(--ui-border);
+        border-radius:16px; box-shadow:var(--ui-shadow); font-size:16px;
+    }
+    #home-nav.open { display:block }
+    #home-nav a { padding-inline:16px; border:0; border-radius:10px }
+    #home-nav a[aria-current], #home-nav a:hover { background:var(--ui-hover) }
+    #logo-img { width:116px }
+    #top-banner .banner-auth-btn { padding-inline:14px }
 }
-.banner-seg-btn:hover { color: var(--ui-primary); }
-.banner-seg-btn.is-current {
-    background: var(--ui-primary);
-    color: var(--ui-surface);
-}
-.banner-seg-btn.is-current:hover { color: var(--ui-surface); }
-.banner-seg-btn[aria-disabled="true"] { cursor: default; }
 .user-box { display: flex; align-items: center; gap: 10px; padding-right: 6px; flex-direction: row-reverse; }
 .user-menu { position: relative; flex-shrink: 0; overflow: visible; }
 .user-circle {
@@ -319,12 +296,6 @@ body {
 .lazy-bg { background-size: cover; background-position: center; background-repeat: no-repeat; }
 .bg-placeholder { background-color: var(--ui-surface-muted); }
 
-/* iPhone / Samsung device preview: keep the desktop design, fit the frame */
-@media (min-width: 768px) and (max-width: 1100px) {
-    /* Let navigation scroll without moving the shared brand or account controls. */
-    #top-banner .banner-seg { min-width: 0; flex-shrink: 1; overflow-x: auto; }
-    #top-banner .banner-seg-btn { flex-shrink: 0; }
-}
 @media (max-width: 767px) {
     html, body {
         max-width: 100%;
@@ -333,141 +304,4 @@ body {
     input, select, textarea {
         font-size: 16px !important;
     }
-    html #top-banner {
-        height: 68px;
-        min-height: 68px;
-        flex-wrap: nowrap;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 12px;
-        padding-top: max(8px, env(safe-area-inset-top));
-        padding-inline-start: 10px;
-        padding-inline-end: 12px;
-        width: calc(100% - 16px) !important;
-        left: 8px !important;
-        right: 8px !important;
-    }
-    html #top-banner .project-sub,
-    html #top-banner .user-role,
-    html #top-banner .user-name,
-    html #top-banner .user-texts {
-        display: none !important;
-    }
-    html #top-banner .banner-divider {
-        display: block;
-        width: 1.5px;
-        height: 38px;
-        margin: 0 8px;
-        flex-shrink: 0;
-    }
-    html #top-banner .banner-right {
-        gap: 0;
-        min-width: 0;
-        flex: 1 1 auto;
-        flex-wrap: nowrap;
-    }
-    html #top-banner .banner-left {
-        flex: 0 0 auto;
-    }
-    html #top-banner .institution {
-        gap: 0;
-        margin-inline-start: 0;
-        flex-shrink: 0;
-    }
-    html #top-banner .project-texts {
-        min-width: 0;
-        flex: 1 1 auto;
-    }
-    html #top-banner .project-main {
-        font-size: 0.78rem;
-        line-height: 1.35;
-        white-space: normal;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        max-width: 8.4rem;
-    }
-    html #top-banner .banner-seg {
-        margin-inline-start: 4px;
-        padding: 0;
-        flex-shrink: 1;
-        min-width: 0;
-    }
-    html #top-banner .banner-seg-btn {
-        height: 26px;
-        padding: 0 7px 1px;
-        font-size: 0.68rem;
-    }
-    html #top-banner .user-box {
-        gap: 8px;
-    }
-    html #top-banner .user-circle {
-        width: 34px;
-        height: 34px;
-    }
-    html #top-banner .user-circle svg {
-        width: 16px;
-        height: 16px;
-    }
-    html #top-banner .banner-auth-btn {
-        display: none !important;
-    }
-    html #top-banner .user-name {
-        font-size: 0.72rem;
-        max-width: 5.5rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    html #top-banner #logo-img {
-        height: 40px !important;
-    }
-
-    html.atlas-view .page-nav:not([hidden]),
-    html body.explorer-body .page-nav:not([hidden]),
-    html body.explorer-body #explorer-page-nav:not([hidden]) {
-        display: flex;
-        flex: 0 0 auto;
-        width: calc(100% - 20px);
-        margin-left: 10px;
-        margin-right: 10px;
-        padding: 4px;
-        border-radius: 999px;
-        background: var(--ui-surface);
-        box-shadow: 0 6px 18px color-mix(in srgb, var(--ui-primary) 8%, transparent);
-        position: relative;
-        z-index: 1800;
-    }
-    html.atlas-view .page-nav:not([hidden]) {
-        width: 100%;
-        margin: 0;
-    }
-    html.curtain-auth .page-nav {
-        display: none !important;
-    }
-    .page-nav .banner-seg {
-        display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        direction: rtl;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        background: transparent;
-        gap: 0;
-    }
-    .page-nav .banner-seg-btn {
-        flex: none;
-        height: clamp(34px, 5.4vw, 40px);
-        padding: 0 6px 1px;
-        border-radius: 999px;
-        font-size: clamp(0.72rem, 3.2vw, 0.88rem);
-        font-weight: 700;
-        min-width: 0;
-        order: 0;
-    }
-    .page-nav .banner-seg-btn[data-nav="atlas"] { grid-column: 1; }
-    .page-nav .banner-seg-btn[data-nav="explorer"] { grid-column: 2; }
-    .page-nav .banner-seg-btn[data-nav="index"] { grid-column: 3; }
-    .page-nav .banner-seg-btn[data-nav="types"] { grid-column: 4; }
 }

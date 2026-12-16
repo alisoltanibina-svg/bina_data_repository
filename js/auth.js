@@ -143,7 +143,6 @@
 
     function applyProfile(profile) {
         signedIn = !!profile;
-        const authBtn = document.getElementById('banner-auth-btn');
         const texts = document.getElementById('user-texts');
         const nameEl = document.querySelector('.user-name');
         const roleEl = document.querySelector('.user-role');
@@ -156,11 +155,10 @@
         if (loginBtn) loginBtn.hidden = !!profile;
         if (profileBtn) profileBtn.hidden = !profile;
         if (profile) {
-            if (authBtn) authBtn.hidden = true;
             if (texts) texts.hidden = false;
             if (box) box.classList.add('is-signed-in');
             const name = displayName(profile);
-            if (nameEl) nameEl.textContent = name;
+            if (nameEl) nameEl.textContent = name || 'حساب من';
             if (roleEl) roleEl.textContent = roleLine(profile);
             applyBannerAvatar(profile.avatar_url);
             if (typeof window.closeCurtainAuth === 'function' && document.documentElement.classList.contains('curtain-auth') && profileReady) {
@@ -168,7 +166,6 @@
             }
             return;
         }
-        if (authBtn) authBtn.hidden = false;
         if (texts) texts.hidden = true;
         if (box) box.classList.remove('is-signed-in');
         if (nameEl) nameEl.textContent = '';
@@ -254,9 +251,11 @@
     }
 
     function setupLogoHome() {
-        const logo = document.getElementById('logo-img');
+        const logo = document.querySelector('#top-banner .institution');
         if (!logo || isIndexPage()) return;
-        logo.addEventListener('click', function () {
+        logo.addEventListener('click', function (event) {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+            event.preventDefault();
             snapshotAppTheme();
             if (isProfilePage()) {
                 goHomeFromProfile();
@@ -285,7 +284,7 @@
         setupLogoHome();
         playProfileReturn();
         if (isProfilePage()) {
-            document.querySelectorAll('a.auth-back-fab[href]').forEach(function (el) {
+            document.querySelectorAll('#profile-main a.auth-back-fab[href]').forEach(function (el) {
                 el.addEventListener('click', function (event) {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
@@ -301,8 +300,6 @@
         });
         window.addEventListener('bina-session-changed', loadProfile);
         bindGatedNav();
-        placeMobilePageNav();
-        window.addEventListener('resize', debounce(placeMobilePageNav, 150));
         const btn = document.getElementById('user-menu-btn');
         const menu = document.getElementById('user-menu-dropdown');
         const logoutBtn = document.getElementById('btn-logout');

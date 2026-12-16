@@ -34,7 +34,8 @@
         button.onclick = async () => {
             const name = button.dataset.atlas === 'detail' ? province.value : '';
             document.getElementById('btn-atlas').click();
-            if (!await atlasDataReady) return;
+            if (!await atlasDataReady || location.hash !== '#atlas') return;
+            clearSelection();
             const index = topicsData.findIndex(item => item.topic_name === topic.value);
             document.querySelectorAll('#index-list .index-item')[index]?.click();
             if (!name) return;
@@ -277,7 +278,8 @@
             get('stories').append(button);
         }
         get('features').hidden = !get('stories').childElementCount;
-        home.querySelector('[data-scroll="home-features"]').hidden = get('features').hidden;
+        document.querySelector('[data-nav="findings"]').hidden = get('features').hidden;
+        if (location.hash === '#findings') jump('home-features');
     }
 
     async function start() {
@@ -286,7 +288,7 @@
         if (!ready || !names.length || !topicsData.length) {
             get('summary').textContent = 'داده‌های اطلس در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.';
             get('detail').textContent = '';
-            home.querySelector('[data-scroll="home-features"]').hidden = true;
+            document.querySelector('[data-nav="findings"]').hidden = true;
             home.querySelector('.home-analysis').hidden = true;
             home.querySelectorAll('[data-scroll="home-bars"],[data-scroll="home-trend"]').forEach(el => el.hidden = true);
             return;
