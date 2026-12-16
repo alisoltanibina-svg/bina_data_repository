@@ -44,7 +44,6 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     border-radius:50%; color:var(--olive); border:1px solid var(--line); background:var(--ui-surface);
 }
 .home .analysis-close:hover { background:var(--ui-hover) }
-#home-trends { scroll-margin-block-start:clamp(10px,100dvh - var(--site-header-height) - 620px,210px) }
 .province-picker { position:relative }
 .province-picker summary {
     display:flex; align-items:center; gap:8px; padding:7px 12px; cursor:pointer; list-style:none;
@@ -81,8 +80,8 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     border-radius:9px; font-size:14px; font-weight:700;
 }
 .home .province-actions button:hover { background:var(--ui-selected) }
-#home-compare-plot { margin:0; align-self:start; min-width:0 }
-#home-compare-plot figcaption {
+.analysis-body figure { margin:0; align-self:start; min-width:0 }
+.analysis-body figcaption {
     display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
     gap:4px 12px; padding-bottom:8px; border-bottom:1px solid var(--line);
 }
@@ -110,23 +109,19 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 }
 @media(max-width:540px) {
     #home-compare-chart li { grid-template-columns:18px 105px minmax(0,1fr) 3.4em; gap:5px; font-size:13px }
-    #home-compare-plot h3 { font-size:17px }
+    .analysis-body h3 { font-size:17px }
 }
-#home-trends-key { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px }
-#home-trends-key button {
+#home-trends-provinces { display:flex; flex-wrap:wrap; gap:6px }
+#home-trends-provinces button {
     display:flex; gap:7px; align-items:center; padding:3px 11px; font-size:14px; border-radius:24px;
     background:var(--ui-surface); border:1px solid var(--line);
 }
-#home-trends-key button:hover { border-color:var(--olive) }
-#home-trends-key button::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--series) }
-#home-trends-key button::after { content:"×"; color:var(--ui-muted); font:16px Tahoma,sans-serif }
-#home-trends-status { display:grid; place-items:center; min-height:min(420px,53vh); margin:0; text-align:center }
-#home-trends-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
-#home-trends-grid article {
-    min-width:0; padding:12px; background:var(--ui-surface); border:1px solid var(--line); border-radius:14px;
-}
-#home-trends-grid h3 { font-size:16px; text-align:center; margin-bottom:6px }
-#home-trends-grid article>div { position:relative; height:clamp(132px,17vh,180px); direction:ltr }
+#home-trends-provinces button:hover { border-color:var(--olive) }
+#home-trends-provinces button::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--series) }
+#home-trends-provinces button::after { content:"×"; color:var(--ui-muted); font:16px Tahoma,sans-serif }
+#home-trends-status,.trend-plot { height:calc(var(--plot-height) - 48px); margin:12px 0 0 }
+#home-trends-status { display:grid; place-items:center; text-align:center }
+.trend-plot { position:relative; direction:ltr }
 .analysis-body { display:grid; grid-template-columns:clamp(245px,21vw,280px) minmax(0,1fr); gap:20px; align-items:center }
 .matrix-plot { position:relative; height:var(--plot-height); grid-area:1 / 2 }
 .matrix-plot canvas { direction:ltr }
@@ -159,10 +154,6 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 #home-stories strong { font-size:17px }
 #home-stories img { width:100%; aspect-ratio:1; object-fit:contain; border-radius:12px; grid-column:2; grid-row:1/4; mix-blend-mode:multiply; filter:sepia(.55) }
 #home-stories small { font-size:14px; color:var(--olive); font-weight:bold }
-@media(max-width:1080px) {
-    #home-trends-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
-    #home-trends { scroll-margin-block-start:min(25vh,210px) }
-}
 @media(max-width:980px) {
     .home-analysis { grid-template-columns:1fr 1fr }
     #home-trend { grid-column:span 2 }
@@ -185,13 +176,12 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     #home-stories { grid-template-columns:1fr }
     #home-stories button { display:grid; text-align:right; grid-template-columns:1fr 85px }
 }
-@media(max-width:560px) {
-    #home-trends-grid { grid-template-columns:1fr }
-}
 @media(max-width:540px) {
     .analysis-heading { flex-wrap:wrap; gap:10px; margin-bottom:12px }
     .home .analysis-heading select,.province-picker { order:4; width:100% }
     .home .analysis-heading h2 { font-size:19px }
+    #home-trends-provinces { flex-basis:100%; gap:4px }
+    #home-trends-provinces button { gap:4px; padding:4px 7px; font-size:13px }
     .home .indicator-key button { font-size:12px; padding:2px; gap:5px }
     .home .indicator-key span { width:22px; height:22px; border-width:2px; font-size:13px }
     #home-trend { grid-template-columns:1fr; text-align:center; padding:18px }

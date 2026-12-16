@@ -187,9 +187,19 @@
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
                             </button>
                         </div>
-                        <div id="home-trends-key" role="group" aria-label="استان‌های انتخاب‌شده"></div>
-                        <p id="home-trends-status" role="status"></p>
-                        <div id="home-trends-grid" hidden></div>
+                        <div class="analysis-body">
+                            <div class="indicator-key" id="home-trends-key" role="group" aria-label="انتخاب شاخص برای تحلیل روند"></div>
+                            <figure id="home-trends-plot">
+                                <figcaption>
+                                    <h3 id="home-trends-topic" aria-live="polite"></h3>
+                                    <div id="home-trends-provinces" role="group" aria-label="استان‌های انتخاب‌شده"></div>
+                                </figcaption>
+                                <p id="home-trends-status" role="status"></p>
+                                <div class="trend-plot" hidden>
+                                    <canvas id="home-trends-chart" role="img"></canvas>
+                                </div>
+                            </figure>
+                        </div>
                     </section>
                     <section class="paper analysis-panel" id="home-matrix" hidden aria-labelledby="home-matrix-title">
                         <div class="analysis-heading">
