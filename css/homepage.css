@@ -27,6 +27,23 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .home-paths .paper::after { content:"←"; color:var(--ink); border:1px solid #cec09d; background:#fffdf573; border-radius:50%; width:27px; margin-top:10px }
 .home-paths .paper:hover::after { color:white; background:var(--olive) }
 .home .home-paths svg { color:var(--olive); width:42px; height:42px; margin-bottom:7px }
+#home-matrix-toggle::after { transform:rotate(-90deg) }
+#home-matrix-toggle[aria-expanded=true] { border-color:var(--olive); background:var(--ui-selected) }
+#home-matrix-toggle[aria-expanded=true]::after { transform:rotate(90deg); background:var(--olive); color:var(--ui-on-primary) }
+#home-matrix {
+    margin-top:16px; padding:clamp(12px,2vw,26px); scroll-margin-block:10px;
+    background:var(--ui-surface); box-shadow:var(--ui-shadow-soft);
+}
+.matrix-heading { display:flex; gap:14px; align-items:center; margin-bottom:16px }
+.home .matrix-heading select { width:min(38%,230px); margin-inline-start:auto; font-size:15px }
+#home-matrix-close {
+    flex:none; display:grid; place-items:center; width:40px; height:40px;
+    border-radius:50%; color:var(--olive); border:1px solid var(--line);
+}
+#home-matrix-close:hover { background:var(--ui-hover) }
+.matrix-plot,#home-matrix-status { height:clamp(340px,46vh,500px); position:relative }
+#home-matrix-status { display:grid; place-items:center; text-align:center; margin:0 }
+.matrix-plot canvas { direction:ltr }
 .home-analysis { margin-top:24px; grid-template-columns:2.1fr 1fr 1fr }
 .home-analysis .paper { padding:20px; text-align:center; min-width:0 }
 #home-trend { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:16px; text-align:right }
@@ -61,6 +78,9 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     #home-stories button { display:grid; text-align:right; grid-template-columns:1fr 85px }
 }
 @media(max-width:540px) {
+    .matrix-heading { flex-wrap:wrap; gap:10px }
+    .home .matrix-heading select { order:1; width:100% }
+    #home-matrix-close { margin-inline-start:auto }
     #home-trend { grid-template-columns:1fr; text-align:center; padding:18px }
     #home-mini svg { height:120px }
     .home .home-heading { gap:6px }

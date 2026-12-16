@@ -16,7 +16,7 @@
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
         </button>
         <a class="institution" href="${home}" aria-label="مرکز رصد بینا، صفحه اصلی">
-            <img id="logo-img" src="${SITE.asset('images/Logo.webp')}" alt="مرکز رصد بینا">
+            <img id="logo-img" width="504" height="164" src="${SITE.asset('images/logo-header.webp')}" alt="مرکز رصد بینا">
         </a>
         <nav id="home-nav" aria-label="ناوبری اصلی">
             <a href="${home}" data-nav="home">صفحه اصلی</a>

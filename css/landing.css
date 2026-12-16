@@ -20,7 +20,7 @@
 .home-mast { position:relative; isolation:isolate; z-index:2; background:var(--site-header-bg); padding-bottom:clamp(34px,4vw,75px) }
 .home-mast::before {
     content:""; position:absolute; inset:0; z-index:-1;
-    background:linear-gradient(var(--site-header-bg),transparent 40%),radial-gradient(ellipse at 33% 57%,#fff5df99,transparent 40%),url(../assets/images/home-iran.jpg) center bottom/100% 100% no-repeat;
+    background:linear-gradient(var(--site-header-bg),transparent 40%),radial-gradient(ellipse at 33% 57%,#fff5df99,transparent 40%),var(--site-landscape) center bottom/100% 100% no-repeat;
     filter:saturate(.53); mask-image:linear-gradient(transparent,#000 20%);
 }
 .home footer img { width:clamp(135px,13vw,180px); display:block; filter:sepia(1) saturate(.8) hue-rotate(10deg) brightness(.68) }

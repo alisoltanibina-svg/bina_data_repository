@@ -231,6 +231,157 @@
         }
     }
 
+    const matrix = get('matrix');
+    const matrixToggle = get('matrix-toggle');
+    const matrixProvince = get('matrix-province');
+    const matrixStatus = get('matrix-status');
+    const matrixCanvas = get('matrix-chart');
+    let matrixChart;
+    let matrixRequest;
+    let matrixName;
+
+    function matrixAxis(points, key, title) {
+        const extent = Math.max(1, ...points.map(point => Math.abs(point[key])));
+        const limit = Math.ceil(extent * 1.15);
+        return {
+            min:-limit, max:limit,
+            ticks:{
+                count:ctx => key === 'x' && ctx.chart.width < 460 ? 5 : 9,
+                callback:fa, maxRotation:0, color:'#655f46'
+            },
+            grid:{
+                color:ctx => ctx.tick.value === 0 ? '#494529a6' : '#655f4617',
+                lineWidth:ctx => ctx.tick.value === 0 ? 2 : 1
+            },
+            border:{display:false},
+            title:{display:true, text:title, color:'#494529', font:{size:14, weight:'bold'}}
+        };
+    }
+
+    // Keep the two gradients aligned to the plot rather than the canvas margins.
+    const matrixBackground = {
+        id:'matrixBackground',
+        beforeDraw({ctx, chartArea:{left, right, top, bottom}}) {
+            ctx.save();
+            for (const gradient of [
+                ctx.createLinearGradient(left, bottom, right, bottom),
+                ctx.createLinearGradient(left, bottom, left, top)
+            ]) {
+                gradient.addColorStop(0, '#c9664926');
+                gradient.addColorStop(.5, '#fffdf700');
+                gradient.addColorStop(1, '#75954430');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(left, top, right - left, bottom - top);
+            }
+            ctx.restore();
+        }
+    };
+
+    function drawMatrix(points, name) {
+        matrixCanvas.setAttribute('aria-label', 'ماتریس وضعیت استان ' + name + '، ' + points.map(p =>
+            p.topic + '، تغییر امتیاز ' + fa(p.x) + '، فاصله از میانگین کشور ' + fa(p.y)
+        ).join('؛ '));
+        matrixChart = new Chart(matrixCanvas, {
+            type:'scatter',
+            plugins:[matrixBackground],
+            data:{datasets:[{
+                data:points, backgroundColor:points.map(p => p.color || '#585a25'),
+                borderColor:'#fff', borderWidth:1.5,
+                pointRadius:ctx => ctx.chart.width < 540 ? 10 : 15,
+                pointHoverRadius:ctx => ctx.chart.width < 540 ? 13 : 18,
+                pointHitRadius:4
+            }]},
+            options:{
+                responsive:true, maintainAspectRatio:false, animation:false,
+                layout:{padding:8},
+                scales:{
+                    x:matrixAxis(points, 'x', 'تغییرات نسبت به دوره قبل'),
+                    y:matrixAxis(points, 'y', 'فاصله از میانگین کل کشور')
+                },
+                plugins:{
+                    legend:{display:false},
+                    tooltip:{
+                        rtl:true, textDirection:'rtl', backgroundColor:'#393619',
+                        bodyFont:{size:15}, padding:10,
+                        callbacks:{title:() => '', label:ctx => ctx.raw.topic}
+                    }
+                }
+            }
+        });
+    }
+
+    async function updateMatrix() {
+        if (matrix.hidden) return;
+        const name = province.value;
+        if (matrixName === name && (matrixChart || matrixRequest)) return;
+        matrixName = name;
+        matrixProvince.value = name;
+        matrixRequest?.abort();
+        matrixChart?.destroy();
+        matrixChart = null;
+        matrixCanvas.parentElement.hidden = true;
+        matrixStatus.hidden = false;
+        matrixStatus.textContent = 'در حال دریافت داده‌های ماتریس…';
+        if (!name) return;
+        const request = new AbortController();
+        matrixRequest = request;
+        try {
+            const response = await dashboardFetch(API_BASE_URL + '/api/atlas/status-matrix?province=' +
+                encodeURIComponent(name), {credentials:'include', signal:request.signal});
+            if (!response.ok) throw new Error('Matrix request failed');
+            const {points} = await response.json();
+            if (request.signal.aborted) return;
+            if (!points.length) {
+                matrixStatus.textContent = 'برای مقایسه این استان داده کافی وجود ندارد.';
+                return;
+            }
+            matrixStatus.hidden = true;
+            matrixCanvas.parentElement.hidden = false;
+            drawMatrix(points, name);
+        } catch (error) {
+            if (request.signal.aborted) return;
+            matrixCanvas.parentElement.hidden = true;
+            matrixStatus.hidden = false;
+            matrixStatus.textContent = 'نمایش ماتریس وضعیت ممکن نشد. دوباره تلاش کنید.';
+        } finally {
+            if (matrixRequest === request) matrixRequest = null;
+        }
+    }
+
+    function closeMatrix() {
+        matrixRequest?.abort();
+        matrixRequest = null;
+        matrixChart?.destroy();
+        matrixChart = null;
+        matrix.hidden = true;
+        matrixToggle.setAttribute('aria-expanded','false');
+        matrixToggle.focus();
+    }
+    matrixToggle.onclick = () => {
+        if (!matrix.hidden) return closeMatrix();
+        matrixToggle.setAttribute('aria-expanded','true');
+        matrix.hidden = false;
+        updateMatrix();
+        matrix.scrollIntoView({block:'nearest'});
+    };
+    get('matrix-close').onclick = closeMatrix;
+    matrixProvince.onchange = () => selectProvince(matrixProvince.value);
+    matrix.onkeydown = event => {
+        if (event.key === 'Escape') closeMatrix();
+    };
+    matrixCanvas.onkeydown = event => {
+        if (!matrixChart || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        const points = matrixChart.getDatasetMeta(0).data;
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        const active = matrixChart.getActiveElements()[0];
+        const index = active ? (active.index + step + points.length) % points.length : 0;
+        const items = [{datasetIndex:0, index}];
+        matrixChart.setActiveElements(items);
+        matrixChart.tooltip.setActiveElements(items, points[index].getCenterPoint());
+        matrixChart.update('none');
+    };
+
     function render() {
         const rows = rowsFor(topic.value);
         const row = scores(province.value);
@@ -252,6 +403,7 @@
         paintMap(rows);
         ranking(rows);
         trend();
+        updateMatrix();
     }
 
     function stories() {
@@ -288,6 +440,8 @@
         if (!ready || !names.length || !topicsData.length) {
             get('summary').textContent = 'داده‌های اطلس در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.';
             get('detail').textContent = '';
+            matrixToggle.disabled = true;
+            matrixStatus.textContent = 'داده‌های اطلس در دسترس نیست.';
             document.querySelector('[data-nav="findings"]').hidden = true;
             home.querySelector('.home-analysis').hidden = true;
             home.querySelectorAll('[data-scroll="home-bars"],[data-scroll="home-trend"]').forEach(el => el.hidden = true);
@@ -303,6 +457,8 @@
             field.onchange = render;
             searchItems.push(...options.map(name => ({ name,type })));
         }
+        matrixProvince.replaceChildren(...names.map(name => new Option(name,name)));
+        matrixProvince.disabled = false;
         refreshSearch();
         stories();
         render();

@@ -1273,6 +1273,35 @@ html.atlas-view .index-item.active .index-item-text {
     color: var(--ui-surface);
 }
 
+.atlas-chart-switch {
+    display: none;
+}
+html.atlas-view body.map-sheet-charts .atlas-chart-switch:not([hidden]) {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--ui-selected);
+}
+.atlas-chart-switch-btn {
+    flex: 1;
+    height: 28px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ui-primary);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.atlas-chart-switch-btn.is-active {
+    background: var(--ui-primary);
+    color: var(--ui-surface);
+}
+
 @media (max-width: 1023px) {
     html.atlas-view #main-content {
         padding: calc(env(safe-area-inset-top, 0px) + var(--banner-gap) + 68px + 10px) 10px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -1380,34 +1409,6 @@ html.atlas-view .index-item.active .index-item-text {
         flex-direction: column;
         min-height: 0;
         flex: 1 1 auto;
-    }
-    .atlas-chart-switch {
-        display: none;
-    }
-    html.atlas-view body.map-sheet-charts .atlas-chart-switch {
-        display: flex;
-        flex-shrink: 0;
-        gap: 6px;
-        margin-top: 8px;
-        padding: 3px;
-        border-radius: 999px;
-        background: var(--ui-selected);
-    }
-    .atlas-chart-switch-btn {
-        flex: 1;
-        height: 28px;
-        border: 0;
-        border-radius: 999px;
-        background: transparent;
-        color: var(--ui-primary);
-        font: inherit;
-        font-size: 0.72rem;
-        font-weight: 700;
-        cursor: pointer;
-    }
-    .atlas-chart-switch-btn.is-active {
-        background: var(--ui-primary);
-        color: var(--ui-surface);
     }
     html.atlas-view body.map-sheet-charts-rank #trend-wrapper {
         display: none !important;

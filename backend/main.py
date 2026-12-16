@@ -536,6 +536,46 @@ def get_atlas_trend(province: str, topic: str, request: Request):
         ttl_seconds=3600,
     )
 
+def _compute_status_matrix(province: str) -> dict:
+    # Each topic has its own reporting schedule. Use the last two provincial
+    # observations and the latest published national score for that topic.
+    with db_connection() as conn:
+        points = fetchall_dicts(conn, """
+            WITH ranked AS (
+                SELECT province_name, topic_name, index_score,
+                       ROW_NUMBER() OVER series AS position,
+                       LEAD(index_score) OVER series AS previous_score
+                FROM analytics.trend_score
+                WHERE province_name IN (:province, :national)
+                  AND year IS NOT NULL AND index_score IS NOT NULL
+                WINDOW series AS (PARTITION BY province_name, topic_name ORDER BY year DESC)
+            )
+            SELECT p.topic_name AS topic, p.index_score - p.previous_score AS x,
+                   p.index_score - n.index_score AS y, t.master_color AS color
+            FROM ranked p
+            JOIN ranked n ON n.topic_name = p.topic_name
+            LEFT JOIN analytics.topics t ON t.topic_name = p.topic_name
+            WHERE p.province_name = :province AND n.province_name = :national
+              AND p.position = 1 AND n.position = 1 AND p.previous_score IS NOT NULL
+            ORDER BY p.topic_name
+        """, {"province": province, "national": NATIONAL_NAME})
+    _round_field(points, "x")
+    _round_field(points, "y")
+    return {"province_name": province, "points": points}
+
+
+@app.get("/api/atlas/status-matrix")
+def get_status_matrix(province: str, request: Request):
+    provinces = get_cache().get("trend-provinces", _compute_trend_provinces)
+    name = resolve_catalog_name(province, provinces)
+    if not name:
+        raise HTTPException(status_code=404, detail="استان یافت نشد")
+    return _cached_json(
+        f"atlas-matrix::{_name_key(name)}", lambda: _compute_status_matrix(name),
+        request, ttl_seconds=3600,
+    )
+
+
 def _compute_explorer_init() -> dict:
     with db_connection() as conn:
         colors = fetchall_dicts(conn, "SELECT topic_name, upper_color, lower_color, master_color FROM analytics.topics ORDER BY id")

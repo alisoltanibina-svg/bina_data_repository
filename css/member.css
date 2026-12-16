@@ -3,7 +3,7 @@ html.curtain-auth #entry-view-curtain::before,
 body.profile-body,body.account-page-body {
     background-color:var(--site-header-bg);
     background-image:linear-gradient(to top,#f5eddb12,#f5eddb40 18vw,#f5eddb 33vw),
-        url("../assets/images/home-iran.jpg");
+        var(--site-landscape);
     background-size:100% 100%,100% auto;
     background-repeat:no-repeat;
     background-position:center bottom;
@@ -108,7 +108,7 @@ body.account-page-body .account-page-desk { padding:28px; --account-cream:var(--
     #profile-main .profile-fields { gap:12px }
     body.profile-body #profile-main #profile-submit { width:100% }
     html.curtain-auth #entry-auth-shell { padding:24px 20px }
-    html.curtain-auth #entry-view-curtain::before { background-image:linear-gradient(to top,#f5eddb12,#f5eddb 100%),url("../assets/images/home-iran.jpg"); background-size:100% 36%,auto 36%; background-position:center bottom,80% bottom }
+    html.curtain-auth #entry-view-curtain::before { background-image:linear-gradient(to top,#f5eddb12,#f5eddb 100%),var(--site-landscape); background-size:100% 36%,auto 36%; background-position:center bottom,80% bottom }
     body.guest-support-body .account-page-shell { margin-top:calc(var(--site-header-height) + 20px) }
 }
 @media(max-width:540px) {

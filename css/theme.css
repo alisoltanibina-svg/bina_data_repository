@@ -2,6 +2,8 @@
    Chart series, map values and provider basemaps retain their data colors. */
 :root {
     color-scheme: light;
+    /* Match the mutually exclusive landscape preloads on Home and Explorer. */
+    --site-landscape: url("../assets/images/home-iran-1680.webp");
     --site-header-height: 76px;
     --site-header-bg: #f5eddb;
     --site-paper: linear-gradient(160deg, #fffdf7, #f3ecd9);
@@ -35,4 +37,5 @@
 ::selection { color: var(--ui-text-strong); background: var(--ui-selected); }
 input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--ui-primary); }
 
+@media (max-width:800px) { :root { --site-landscape:url("../assets/images/home-iran-840.webp") } }
 @media (max-width:767px) { :root { --site-header-height:calc(68px + env(safe-area-inset-top,0px)) } }

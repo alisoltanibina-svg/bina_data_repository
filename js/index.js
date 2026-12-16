@@ -90,9 +90,8 @@ function setAtlasChartKind(kind) {
     document.body.classList.toggle('map-sheet-charts-rank', isCompactMap() && atlasChartKind === 'rank');
     document.querySelectorAll('#atlas-chart-switch .atlas-chart-switch-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.atlasChart === atlasChartKind);
+        btn.setAttribute('aria-pressed', String(btn.dataset.atlasChart === atlasChartKind));
     });
-    const switcher = document.getElementById('atlas-chart-switch');
-    if (switcher) switcher.hidden = !(isCompactMap() && document.body.classList.contains('map-sheet-charts'));
     requestAnimationFrame(() => {
         if (deferMobileCurtainMapSync()) return;
         try { if (typeof rankingBarChart !== 'undefined' && rankingBarChart && rankingBarChart.resize) rankingBarChart.resize(); } catch (e) {}
@@ -105,10 +104,9 @@ function setMapSheet(sheet) {
     if (!allowed.includes(sheet)) sheet = 'map';
     document.body.classList.remove('map-sheet-map', 'map-sheet-details', 'map-sheet-topics', 'map-sheet-charts', 'map-sheet-charts-trend', 'map-sheet-charts-rank');
     if (!isCompactMap()) {
-        const switcher = document.getElementById('atlas-chart-switch');
-        if (switcher) switcher.hidden = true;
         return;
     }
+    if (sheet !== 'map') map?.stop();
     document.body.classList.add('map-sheet-' + sheet);
     document.querySelectorAll('#map-panel-dock .map-dock-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.sheet === sheet);
@@ -259,7 +257,7 @@ function showIranView({ animate = false } = {}) {
 }
 
 function fitMapTo(bounds, { animate = false, maxZoom = MAP_MAX_ZOOM, duration = 1.6 } = {}) {
-    if (!map || !bounds) return;
+    if (!mapContainerHasSize() || !bounds) return;
     const opts = { ...mapOverlayPadding(), maxZoom: Math.min(maxZoom, MAP_MAX_ZOOM) };
     if (animate) map.flyToBounds(bounds, { ...opts, duration });
     else map.fitBounds(bounds, opts);
@@ -286,6 +284,7 @@ function bindMapPanelDock() {
         setMapSheet(btn.dataset.sheet);
     });
     const chartSwitch = document.getElementById('atlas-chart-switch');
+    setAtlasChartKind(atlasChartKind);
     if (chartSwitch) {
         chartSwitch.addEventListener('click', (event) => {
             const btn = event.target.closest('[data-atlas-chart]');
@@ -316,8 +315,6 @@ function bindMapPanelDock() {
         if (!mobileAtlas) {
             dock.hidden = true;
             document.body.classList.remove('map-sheet-map', 'map-sheet-details', 'map-sheet-topics', 'map-sheet-charts', 'map-sheet-charts-trend', 'map-sheet-charts-rank');
-            const switcher = document.getElementById('atlas-chart-switch');
-            if (switcher) switcher.hidden = true;
             return;
         }
         dock.hidden = false;
@@ -669,13 +666,19 @@ function setTopicItemActive(item, isActive) {
 
 function initUI() {
     const selector = document.getElementById('atlas-province');
+    document.getElementById('pick-atlas-province').onclick = () => {
+        selector.focus();
+        if (navigator.userActivation?.isActive) selector.showPicker?.();
+    };
+    const markers = document.getElementById('left-chart-markers');
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(layoutTopicMarkers).observe(markers);
     const names = Object.keys(mapScoresLookup).sort((a,b) => a.localeCompare(b,'fa'));
     selector.append(...names.map(name => new Option(name,name)));
     selector.disabled = !names.length;
     selector.addEventListener('change', () => {
         if (!selector.value) return clearSelection();
         restoreSelectedProvince(selector.value);
-        if (isCompactMap()) setMapSheet('charts');
+        if (isCompactMap() && !document.body.classList.contains('map-sheet-topics')) setMapSheet('charts');
     });
     const list = document.getElementById('index-list');
     list.innerHTML = '';
@@ -745,7 +748,7 @@ function restoreSelectedProvince(provName) {
     selectedProvince = provName;
     try { sessionStorage.setItem('atlasSelectedProvince', provName); } catch(e) {}
     const bounds = selectedProvinceBounds();
-    if (bounds) fitMapTo(bounds, { animate:true, maxZoom:MAP_MAX_ZOOM, duration:1.6 });
+    if (bounds && !isCompactMap()) fitMapTo(bounds, { animate:true, maxZoom:MAP_MAX_ZOOM, duration:1.6 });
     updateRightPanel(provName);
     updateLegendTitle();
     updateMapStyles();
@@ -758,7 +761,7 @@ function updatePointer() {
     const score = getProvinceScore(selectedProvince, currentIndex);
     if (score != null) {
         pointer.style.display = 'flex'; // Changed to 'flex' for the new circle UI
-        pointer.style.left = score + '%'; 
+        pointer.style.left = Math.max(0, Math.min(100, score)) + '%';
         pointerLabel.innerText = toFa(Math.round(score));
     } else {
         pointer.style.display = 'none';
@@ -770,29 +773,13 @@ function getProvinceScore(province, topic) {
     return score != null && Number.isFinite(Number(score)) ? Number(score) : null;
 }
 
-function scoreButton(name, score, onClick) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    const value = document.createElement('b');
-    value.textContent = score == null ? 'بدون داده' : score.toLocaleString('fa-IR');
-    button.append(name, value);
-    button.style.setProperty('--score', Math.max(0, Math.min(100, score ?? 0)) + '%');
-    button.onclick = onClick;
-    return button;
-}
-
 function atlasOverview() {
+    document.getElementById('left-popup-title').textContent = 'شاخص‌های استان';
+    document.getElementById('left-province-hint').hidden = false;
+    document.getElementById('left-chart-container').hidden = true;
     const rows = (mapScoresByTopic[currentIndex] || [])
         .filter(row => row.index_score != null && Number.isFinite(Number(row.index_score)))
         .sort((a,b) => b.index_score - a.index_score);
-    const list = document.getElementById('left-province-hint');
-    delete list.dataset.province;
-    document.getElementById('left-popup-title').textContent = 'امتیاز استان‌ها';
-    list.replaceChildren(...rows.map(row => scoreButton(row.province_name, Number(row.index_score), () => {
-        restoreSelectedProvince(row.province_name);
-        if (isCompactMap()) setMapSheet('charts');
-    })));
-    list.scrollTop = 0;
     const summary = document.getElementById('province-pick-hint');
     summary.replaceChildren();
     const label = document.createElement('strong');
@@ -804,23 +791,86 @@ function atlasOverview() {
     summary.append(label, values, 'برای مشاهده رتبه و روند تغییرات، یک استان را انتخاب کنید.');
 }
 
-function renderTopicScores(province) {
-    const list = document.getElementById('left-province-hint');
-    if (list.dataset.province !== province) {
-        list.dataset.province = province;
-        document.getElementById('left-popup-title').textContent = 'شاخص‌های ' + province;
-        const topics = document.querySelectorAll('#index-list .index-item');
-        list.replaceChildren(...topicsData.map(({topic_name}, i) =>
-            scoreButton(topic_name, getProvinceScore(province, topic_name), () => {
-                topics[i].click();
-                if (isCompactMap()) setMapSheet('charts');
-            })
-        ));
-        list.scrollTop = 0;
+// Keep the dots on their true 0–100 positions. Only the labels move to
+// accommodate closely spaced scores on either side of the scale.
+function layoutTopicMarkers() {
+    const host = document.getElementById('left-chart-markers');
+    const width = host.clientWidth, height = host.clientHeight;
+    if (!width || !height) return;
+    const lines = document.getElementById('topic-leaders');
+    lines.replaceChildren();
+    for (const side of [-1, 1]) {
+        const markers = Array.from(host.children)
+            .filter(btn => !btn.hidden && Number(btn.dataset.side) === side)
+            .map(btn => ({btn, y:height * (1 - Number(btn.dataset.score) / 100)}))
+            .sort((a,b) => a.y - b.y);
+        const gap = Math.min(46, height / Math.max(1, markers.length - 1));
+        let next = 0;
+        for (const item of markers) {
+            item.label = Math.max(item.y, next);
+            next = item.label + gap;
+        }
+        next = height;
+        for (const item of markers.reverse()) {
+            const {btn, y} = item;
+            const label = Math.min(item.label, next);
+            next = label - gap;
+            btn.style.top = label + 'px';
+            const x = width / 2 + side * 18;
+            const line = document.createElementNS(lines.namespaceURI, 'line');
+            line.setAttribute('x1', x);
+            line.setAttribute('x2', width / 2 + side * 38);
+            line.setAttribute('y1', y);
+            line.setAttribute('y2', label);
+            const dot = document.createElementNS(lines.namespaceURI, 'circle');
+            dot.setAttribute('cx', x);
+            dot.setAttribute('cy', y);
+            dot.setAttribute('r', btn.getAttribute('aria-pressed') === 'true' ? 5 : 3.5);
+            dot.setAttribute('fill', btn.dataset.color);
+            lines.append(line, dot);
+        }
     }
+}
+
+function renderTopicScores(province) {
+    const host = document.getElementById('left-chart-markers');
+    const caption = document.getElementById('left-chart-caption');
+    document.getElementById('left-province-hint').hidden = true;
+    document.getElementById('left-chart-container').hidden = false;
+    document.getElementById('left-popup-title').textContent = 'شاخص‌های ' + province;
+
+    if (!host.childElementCount) {
+        const topics = document.querySelectorAll('#index-list .index-item');
+        topicsData.forEach((topic, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'topic-marker';
+            btn.dataset.side = i < Math.floor(topicsData.length / 2) ? -1 : 1;
+            btn.dataset.color = topic.upper_color || '#585a25';
+            const img = document.createElement('img');
+            img.alt = '';
+            img.src = SITE.asset('images/تاپیک ' + topic.topic_name + '.webp');
+            img.onerror = () => { img.hidden = true; };
+            btn.append(img, document.createElement('span'));
+            btn.onmouseenter = btn.onfocus = () => { caption.textContent = btn.title; };
+            btn.onmouseleave = btn.onblur = () => { caption.textContent = currentIndex; };
+            btn.onclick = () => topics[i].click();
+            host.append(btn);
+        });
+    }
+    caption.textContent = currentIndex;
     topicsData.forEach(({topic_name}, i) => {
-        list.children[i].setAttribute('aria-pressed', String(topic_name === currentIndex));
+        const btn = host.children[i];
+        const score = getProvinceScore(province, topic_name);
+        btn.hidden = score == null;
+        if (btn.hidden) return;
+        btn.dataset.score = Math.max(0, Math.min(100, score));
+        btn.title = topic_name + ' · ' + score.toLocaleString('fa-IR');
+        btn.setAttribute('aria-label', btn.title);
+        btn.setAttribute('aria-pressed', String(topic_name === currentIndex));
+        btn.lastElementChild.textContent = toFa(Math.round(score));
     });
+    layoutTopicMarkers();
 }
 
 function clearSelection() {
@@ -1008,6 +1058,7 @@ function renderTopicDetails(desc) {
 
 function updateDefaultPanel() {
     atlasOverview();
+    document.getElementById('atlas-chart-switch').hidden = true;
     const tObj = topicsData.find(t => t.topic_name === currentIndex);
     renderTopicDetails(tObj ? tObj.topic_description : '');
 
@@ -1031,6 +1082,7 @@ function updateDefaultPanel() {
 
 function updateRightPanel(provinceName) {
     renderTopicScores(provinceName);
+    document.getElementById('atlas-chart-switch').hidden = false;
     document.getElementById('right-panel').classList.add('show-panel');
 
     const bottomCard = document.querySelector('.right-card-bottom');
