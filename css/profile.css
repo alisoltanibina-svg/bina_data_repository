@@ -576,6 +576,7 @@ body.profile-body #birth_date.is-filled {
 .shamsi-cal-head select {
     flex: 1 1 0;
     min-width: 0;
+    padding: 0 6px;
     height: 34px;
     border: 0;
     border-radius: 999px;
@@ -586,6 +587,16 @@ body.profile-body #birth_date.is-filled {
     font-weight: 600;
     text-align: center;
     cursor: pointer;
+}
+
+body.profile-body .shamsi-cal-head select {
+    gap: 2px;
+    white-space: nowrap;
+}
+.shamsi-cal-head select.shamsi-cal-month { flex-grow: 1.3; }
+body.profile-body .shamsi-cal-head select::picker-icon { width: 14px; height: 14px; }
+body.profile-body .shamsi-cal-head select::picker(select) {
+    min-width: 130px;
 }
 
 .shamsi-cal-shift {

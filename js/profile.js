@@ -495,7 +495,7 @@ function bindBirthCalendar() {
         closeCal();
     });
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && !cal.hidden) closeCal();
+        if (event.key === 'Escape' && event.target.tagName !== 'OPTION' && !cal.hidden) closeCal();
     });
 }
 

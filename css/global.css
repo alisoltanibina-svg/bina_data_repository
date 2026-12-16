@@ -95,6 +95,64 @@ body {
     background: var(--ui-page-bg);
 }
 
+/* Single-choice fields only. The Explorer indicator panels have their own controls. */
+body:where(:not(.explorer-body)) select:where(:not([multiple],[size])) {
+    box-sizing:border-box; max-width:100%; padding:8px 12px;
+    border:1px solid var(--ui-border-strong); border-radius:12px;
+    background:var(--ui-surface); color:var(--ui-text-strong);
+    cursor:pointer; font:inherit; text-align:start; text-overflow:ellipsis;
+}
+body:not(.explorer-body) select:not([multiple],[size]):disabled {
+    cursor:default; color:var(--ui-muted); background-color:var(--ui-surface-muted);
+}
+body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
+    outline:2px solid var(--ui-focus); outline-offset:2px;
+}
+@supports (appearance:base-select) and selector(select::picker(select)) {
+    body:not(.explorer-body) select:not([multiple],[size]) {
+        appearance:base-select; align-items:center; gap:6px; white-space:normal;
+        overflow-wrap:anywhere; line-height:1.45;
+
+        &::picker-icon {
+            content:""; flex:none; width:18px; height:18px; margin-inline-start:auto;
+            background:currentColor;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+        }
+        &:open::picker-icon { transform:rotate(180deg) }
+        &:open {
+            border-color:var(--ui-primary); box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-primary) 14%,transparent);
+        }
+        &::picker(select) {
+            appearance:base-select; box-sizing:border-box; margin-block:6px; padding:6px;
+            width:anchor-size(width); min-width:min(210px,90vw); max-width:calc(100vw - 24px);
+            max-height:min(360px,45dvh); scroll-padding-block:6px;
+            overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+            scrollbar-color:var(--ui-border-strong) var(--ui-surface);
+            border:1px solid var(--ui-border); border-radius:14px; box-shadow:var(--ui-shadow);
+            background:var(--ui-surface); color:var(--ui-text-strong);
+            font:500 15px/1.6 var(--font-sans); direction:rtl; text-align:right;
+        }
+        & option {
+            align-items:center; gap:6px; min-height:38px; padding:7px 10px;
+            border-radius:9px; white-space:normal; overflow-wrap:anywhere; cursor:pointer;
+            color:inherit; background:transparent; font:inherit;
+        }
+        & option::checkmark {
+            order:1; margin-inline-start:auto;
+        }
+        & option:is(:hover,:focus) {
+            background:var(--ui-hover); outline:none;
+        }
+        & option:checked {
+            color:var(--ui-on-primary); background:var(--ui-primary); font-weight:700;
+        }
+        & option:disabled {
+            background:transparent; color:var(--ui-muted); cursor:default;
+        }
+        & option:disabled::checkmark { display:none }
+    }
+}
+
 #app-notice {
     position: fixed;
     box-sizing: border-box;

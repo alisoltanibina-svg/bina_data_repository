@@ -33,7 +33,8 @@
     home.querySelectorAll('[data-atlas]').forEach(button => {
         button.onclick = async () => {
             const name = button.dataset.atlas === 'detail' ? province.value : '';
-            document.getElementById('btn-atlas').click();
+            if (location.hash !== '#atlas') history.pushState(null, '', '#atlas');
+            window.setAtlasView(true);
             if (!await atlasDataReady || location.hash !== '#atlas') return;
             clearSelection();
             const index = topicsData.findIndex(item => item.topic_name === topic.value);
@@ -235,7 +236,13 @@
     const matrixToggle = get('matrix-toggle');
     const matrixProvince = get('matrix-province');
     const matrixStatus = get('matrix-status');
+    const matrixBody = get('matrix-body');
+    const matrixKey = get('matrix-key');
     const matrixCanvas = get('matrix-chart');
+    const theme = getComputedStyle(matrix);
+    const olive = theme.getPropertyValue('--ui-primary').trim();
+    const paper = theme.getPropertyValue('--ui-surface').trim();
+    const ink = theme.getPropertyValue('--ui-text-strong').trim();
     let matrixChart;
     let matrixRequest;
     let matrixName;
@@ -246,54 +253,103 @@
         return {
             min:-limit, max:limit,
             ticks:{
-                count:ctx => key === 'x' && ctx.chart.width < 460 ? 5 : 9,
-                callback:fa, maxRotation:0, color:'#655f46'
+                count:ctx => ctx.chart.width < 460 ? 5 : 9,
+                callback:fa, maxRotation:0, color:ink, font:{size:12, weight:500}
             },
             grid:{
-                color:ctx => ctx.tick.value === 0 ? '#494529a6' : '#655f4617',
-                lineWidth:ctx => ctx.tick.value === 0 ? 2 : 1
+                drawTicks:false, color:ctx => ctx.tick.value === 0 ? olive : '#655f4626',
+                lineWidth:ctx => ctx.tick.value === 0 ? 1.5 : 1
             },
-            border:{display:false},
-            title:{display:true, text:title, color:'#494529', font:{size:14, weight:'bold'}}
+            border:{display:false, dash:ctx => ctx.tick?.value === 0 ? [] : [3,4]},
+            title:{display:true, text:title, color:ink, font:{size:14, weight:700}}
         };
     }
 
     // Keep the two gradients aligned to the plot rather than the canvas margins.
-    const matrixBackground = {
-        id:'matrixBackground',
+    const matrixStyle = {
+        id:'matrixStyle',
         beforeDraw({ctx, chartArea:{left, right, top, bottom}}) {
             ctx.save();
+            ctx.fillStyle = paper;
+            ctx.fillRect(left, top, right - left, bottom - top);
             for (const gradient of [
                 ctx.createLinearGradient(left, bottom, right, bottom),
                 ctx.createLinearGradient(left, bottom, left, top)
             ]) {
-                gradient.addColorStop(0, '#c9664926');
-                gradient.addColorStop(.5, '#fffdf700');
-                gradient.addColorStop(1, '#75954430');
+                gradient.addColorStop(0, '#c3974830');
+                gradient.addColorStop(.5, '#c3974800');
+                gradient.addColorStop(.5, '#8a903800');
+                gradient.addColorStop(1, '#8a903836');
                 ctx.fillStyle = gradient;
                 ctx.fillRect(left, top, right - left, bottom - top);
             }
             ctx.restore();
+        },
+        afterDatasetsDraw(chart) {
+            const {ctx} = chart;
+            ctx.save();
+            ctx.font = '800 ' + (chart.width < 540 ? 13 : 15) + 'px ' + Chart.defaults.font.family;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const markers = chart.getDatasetMeta(0).data;
+            markers.forEach((point, index) => {
+                matrixKey.children[index].classList.toggle('active', point.active);
+                // Chart.js draws active points last. Keep covered numbers off the top marker.
+                if (!point.active && markers.some((other, i) =>
+                    (i > index || other.active) &&
+                    Math.hypot(point.x - other.x, point.y - other.y) < other.options.radius + 3
+                )) return;
+                ctx.fillStyle = point.active ? paper : ink;
+                ctx.fillText(fa(index + 1), point.x, point.y + 1);
+            });
+            ctx.restore();
         }
     };
 
+    function highlightMatrixPoint(index) {
+        if (!matrixChart) return;
+        const point = matrixChart.getDatasetMeta(0).data[index];
+        const items = point ? [{datasetIndex:0, index}] : [];
+        matrixChart.setActiveElements(items);
+        matrixChart.tooltip.setActiveElements(items, point?.getCenterPoint());
+        matrixChart.draw();
+    }
+
     function drawMatrix(points, name) {
+        const colors = points.map(p => p.color || olive);
+        matrixKey.replaceChildren(...points.map((point, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            const marker = document.createElement('span');
+            marker.style.borderColor = colors[index];
+            marker.textContent = fa(index + 1);
+            button.append(marker, point.topic);
+            // Let the chart process its pending pointer exit before highlighting the key.
+            button.onmouseenter = button.onfocus = button.onclick = () => requestAnimationFrame(() => {
+                if (button.matches(':hover,:focus')) highlightMatrixPoint(index);
+            });
+            button.onmouseleave = () => {
+                if (!button.matches(':focus')) highlightMatrixPoint(-1);
+            };
+            button.onblur = () => highlightMatrixPoint(-1);
+            return button;
+        }));
         matrixCanvas.setAttribute('aria-label', 'ماتریس وضعیت استان ' + name + '، ' + points.map(p =>
             p.topic + '، تغییر امتیاز ' + fa(p.x) + '، فاصله از میانگین کشور ' + fa(p.y)
         ).join('؛ '));
         matrixChart = new Chart(matrixCanvas, {
             type:'scatter',
-            plugins:[matrixBackground],
+            plugins:[matrixStyle],
             data:{datasets:[{
-                data:points, backgroundColor:points.map(p => p.color || '#585a25'),
-                borderColor:'#fff', borderWidth:1.5,
-                pointRadius:ctx => ctx.chart.width < 540 ? 10 : 15,
-                pointHoverRadius:ctx => ctx.chart.width < 540 ? 13 : 18,
+                data:points, backgroundColor:paper, hoverBackgroundColor:olive,
+                borderColor:colors, hoverBorderColor:colors, borderWidth:3, hoverBorderWidth:3,
+                pointRadius:ctx => ctx.chart.width < 540 ? 10 : 13,
+                pointHoverRadius:ctx => ctx.chart.width < 540 ? 12 : 16,
                 pointHitRadius:4
             }]},
             options:{
                 responsive:true, maintainAspectRatio:false, animation:false,
-                layout:{padding:8},
+                layout:{padding:4},
                 scales:{
                     x:matrixAxis(points, 'x', 'تغییرات نسبت به دوره قبل'),
                     y:matrixAxis(points, 'y', 'فاصله از میانگین کل کشور')
@@ -301,8 +357,8 @@
                 plugins:{
                     legend:{display:false},
                     tooltip:{
-                        rtl:true, textDirection:'rtl', backgroundColor:'#393619',
-                        bodyFont:{size:15}, padding:10,
+                        rtl:true, textDirection:'rtl', backgroundColor:ink, bodyColor:paper,
+                        bodyFont:{size:15}, padding:10, caretPadding:14, cornerRadius:10, displayColors:false,
                         callbacks:{title:() => '', label:ctx => ctx.raw.topic}
                     }
                 }
@@ -319,7 +375,7 @@
         matrixRequest?.abort();
         matrixChart?.destroy();
         matrixChart = null;
-        matrixCanvas.parentElement.hidden = true;
+        matrixBody.hidden = true;
         matrixStatus.hidden = false;
         matrixStatus.textContent = 'در حال دریافت داده‌های ماتریس…';
         if (!name) return;
@@ -336,11 +392,11 @@
                 return;
             }
             matrixStatus.hidden = true;
-            matrixCanvas.parentElement.hidden = false;
+            matrixBody.hidden = false;
             drawMatrix(points, name);
         } catch (error) {
             if (request.signal.aborted) return;
-            matrixCanvas.parentElement.hidden = true;
+            matrixBody.hidden = true;
             matrixStatus.hidden = false;
             matrixStatus.textContent = 'نمایش ماتریس وضعیت ممکن نشد. دوباره تلاش کنید.';
         } finally {
@@ -367,7 +423,7 @@
     get('matrix-close').onclick = closeMatrix;
     matrixProvince.onchange = () => selectProvince(matrixProvince.value);
     matrix.onkeydown = event => {
-        if (event.key === 'Escape') closeMatrix();
+        if (event.key === 'Escape' && event.target.tagName !== 'OPTION') closeMatrix();
     };
     matrixCanvas.onkeydown = event => {
         if (!matrixChart || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
@@ -376,10 +432,7 @@
         const step = event.key === 'ArrowRight' ? 1 : -1;
         const active = matrixChart.getActiveElements()[0];
         const index = active ? (active.index + step + points.length) % points.length : 0;
-        const items = [{datasetIndex:0, index}];
-        matrixChart.setActiveElements(items);
-        matrixChart.tooltip.setActiveElements(items, points[index].getCenterPoint());
-        matrixChart.update('none');
+        highlightMatrixPoint(index);
     };
 
     function render() {
@@ -430,7 +483,6 @@
             get('stories').append(button);
         }
         get('features').hidden = !get('stories').childElementCount;
-        document.querySelector('[data-nav="findings"]').hidden = get('features').hidden;
         if (location.hash === '#findings') jump('home-features');
     }
 
@@ -442,7 +494,6 @@
             get('detail').textContent = '';
             matrixToggle.disabled = true;
             matrixStatus.textContent = 'داده‌های اطلس در دسترس نیست.';
-            document.querySelector('[data-nav="findings"]').hidden = true;
             home.querySelector('.home-analysis').hidden = true;
             home.querySelectorAll('[data-scroll="home-bars"],[data-scroll="home-trend"]').forEach(el => el.hidden = true);
             return;

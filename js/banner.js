@@ -4,12 +4,6 @@
     if (!root) return;
 
     const page = root.getAttribute('data-page') || '';
-    const hashAtlas = window.location.hash === '#atlas';
-    let explorerHref = SITE.page('explorer.html');
-    if (page === 'index') {
-        explorerHref = hashAtlas ? SITE.page('explorer.html?source=atlas') : SITE.page('explorer.html?source=start');
-    }
-
     const home = SITE.page('index.html');
     root.innerHTML = `
         <button id="home-menu" type="button" aria-expanded="false" aria-controls="home-nav" aria-label="فهرست">
@@ -20,9 +14,6 @@
         </a>
         <nav id="home-nav" aria-label="ناوبری اصلی">
             <a href="${home}" data-nav="home">صفحه اصلی</a>
-            <a href="${home}#atlas" id="btn-atlas" data-nav="atlas">اطلس شاخص‌ها</a>
-            <a href="${explorerHref}" id="btn-explorer" data-nav="explorer">کاوشگر</a>
-            <a href="${home}#findings" data-nav="findings">یافته‌های تحلیلی</a>
             <a href="${SITE.page('support.html')}" data-nav="support">پشتیبانی</a>
             <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
         </nav>` +
@@ -38,10 +29,6 @@
                     '</button>' +
                     '<div class="user-menu-dropdown" id="user-menu-dropdown" hidden>' +
                         '<a href="' + SITE.page('profile.html') + '" class="user-menu-link' + (page === 'profile' && window.location.hash !== '#password' ? ' is-current' : '') + '" id="btn-profile">حساب من</a>' +
-                        '<a href="' + SITE.page('contributions.html') + '" class="user-menu-link' + (page === 'contributions' ? ' is-current' : '') + '" id="btn-my-contributions"' + (page === 'contributions' ? ' aria-current="page"' : '') + '>مشارکت‌های من</a>' +
-                        '<a href="' + SITE.page('tickets.html') + '" class="user-menu-link' + (page === 'tickets' ? ' is-current' : '') + '" id="btn-my-tickets">تیکت‌های من</a>' +
-                        '<a href="' + SITE.page('profile.html') + '#password" class="user-menu-link' + (page === 'profile' && window.location.hash === '#password' ? ' is-current' : '') + '" id="btn-password">تغییر رمز عبور</a>' +
-                        '<a href="' + SITE.page('admin.html') + '" class="user-menu-link' + (page === 'admin' ? ' is-current' : '') + '" id="btn-admin-panel" hidden>پنل مدیریت</a>' +
                         '<button type="button" class="user-exit-btn" id="btn-logout">' +
                             '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
                                 '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>' +
@@ -62,19 +49,18 @@
 
     const menu = root.querySelector('#home-menu');
     const nav = root.querySelector('#home-nav');
-    const accountLinks = [];
+    const accountLinks = [root.querySelector('#btn-profile')];
     if (['profile','tickets','contributions'].includes(page)) {
         const accountNav = document.createElement('nav');
         accountNav.className = 'account-sections';
         accountNav.setAttribute('aria-label','بخش‌های حساب کاربری');
-        for (const id of ['btn-profile','btn-password','btn-my-tickets','btn-my-contributions']) {
-            const original = root.querySelector('#' + id);
-            const link = original.cloneNode(true);
-            accountLinks.push({original,link});
-            link.removeAttribute('id');
-            link.removeAttribute('class');
-            accountNav.append(link);
-        }
+        accountNav.innerHTML = `
+            <a href="${SITE.page('profile.html')}">حساب من</a>
+            <a href="${SITE.page('profile.html')}#password" id="btn-password">تغییر رمز عبور</a>
+            <a href="${SITE.page('tickets.html')}" id="btn-my-tickets">تیکت‌های من</a>
+            <a href="${SITE.page('contributions.html')}" id="btn-my-contributions">مشارکت‌های من</a>
+            <a href="${SITE.page('admin.html')}" id="btn-admin-panel" hidden>پنل مدیریت</a>`;
+        accountLinks.push(...accountNav.children);
         root.after(accountNav);
     }
     function setMenu(open) {
@@ -84,19 +70,17 @@
     function syncNavigation() {
         let active = page;
         if (page === 'index') {
-            active = location.hash === '#auth' ? '' : location.hash === '#atlas' ? 'atlas' : location.hash === '#findings' ? 'findings' : 'home';
+            active = ['#auth','#atlas'].includes(location.hash) ? '' : 'home';
         } else if (page === 'tickets') active = 'support';
         for (const link of nav.querySelectorAll('[data-nav]')) {
             if (link.dataset.nav === active) link.setAttribute('aria-current','page');
             else link.removeAttribute('aria-current');
         }
-        for (const {original,link} of accountLinks) {
+        for (const link of accountLinks) {
             const current = link.pathname === location.pathname &&
                 (page !== 'profile' || (link.hash === '#password') === (location.hash === '#password'));
-            for (const item of [original,link]) {
-                if (current) item.setAttribute('aria-current','page');
-                else item.removeAttribute('aria-current');
-            }
+            if (current) link.setAttribute('aria-current','page');
+            else link.removeAttribute('aria-current');
         }
         setMenu(false);
     }

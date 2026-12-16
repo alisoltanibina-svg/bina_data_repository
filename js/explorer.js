@@ -1942,13 +1942,6 @@ function startExplorer() {
         const module = explorerModules.find(m => m.active && m.kind === 'monitor');
         if (module && await enterExplorerModule(module, {autoSelect:false})) loadIndicator(indicator, topic);
     });
-    document.getElementById('btn-explorer').addEventListener('click', event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
-        event.preventDefault();
-        if (document.getElementById('view-landing').hidden) goBackToLanding();
-        document.getElementById('view-landing').scrollTop = 0;
-        window.scrollTo(0,0);
-    });
     if (applyChartDefaults()) registerExplorerChartPlugin();
     else showNotice('مشکل در بارگذاری نمودار.');
     bindExplorerChrome();

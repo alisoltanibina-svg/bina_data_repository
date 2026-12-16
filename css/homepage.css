@@ -31,19 +31,34 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 #home-matrix-toggle[aria-expanded=true] { border-color:var(--olive); background:var(--ui-selected) }
 #home-matrix-toggle[aria-expanded=true]::after { transform:rotate(90deg); background:var(--olive); color:var(--ui-on-primary) }
 #home-matrix {
+    --plot-height:clamp(360px,46vh,480px);
     margin-top:16px; padding:clamp(12px,2vw,26px); scroll-margin-block:10px;
-    background:var(--ui-surface); box-shadow:var(--ui-shadow-soft);
 }
-.matrix-heading { display:flex; gap:14px; align-items:center; margin-bottom:16px }
-.home .matrix-heading select { width:min(38%,230px); margin-inline-start:auto; font-size:15px }
+.matrix-heading { display:flex; gap:14px; align-items:center; margin-bottom:18px }
+#home-matrix-title { display:flex; align-items:center; gap:10px; font-size:22px; font-weight:800 }
+#home-matrix-title svg { width:27px; height:27px; color:var(--olive) }
+.matrix-heading::before { content:""; height:1px; background:var(--line); flex:1; order:1 }
+.home .matrix-heading select { order:2; width:min(38%,230px); font-size:15px }
 #home-matrix-close {
-    flex:none; display:grid; place-items:center; width:40px; height:40px;
-    border-radius:50%; color:var(--olive); border:1px solid var(--line);
+    order:3; flex:none; display:grid; place-items:center; width:40px; height:40px;
+    border-radius:50%; color:var(--olive); border:1px solid var(--line); background:var(--ui-surface);
 }
 #home-matrix-close:hover { background:var(--ui-hover) }
-.matrix-plot,#home-matrix-status { height:clamp(340px,46vh,500px); position:relative }
-#home-matrix-status { display:grid; place-items:center; text-align:center; margin:0 }
+#home-matrix-body { display:grid; grid-template-columns:clamp(245px,21vw,280px) minmax(0,1fr); gap:20px; align-items:center }
+.matrix-plot { position:relative; height:var(--plot-height); grid-area:1 / 2 }
 .matrix-plot canvas { direction:ltr }
+#home-matrix-status { display:grid; place-items:center; min-height:var(--plot-height); text-align:center; margin:0 }
+#home-matrix-key { display:grid; align-self:stretch; border-inline-end:1px solid var(--line); padding-inline-end:16px }
+#home-matrix-key button {
+    display:flex; align-items:center; gap:10px; padding:5px 8px; border-radius:10px;
+    font-size:15px; line-height:1.45; text-align:right;
+}
+#home-matrix-key span {
+    flex:none; display:grid; place-items:center; width:25px; height:25px; border-radius:50%;
+    background:var(--ui-surface); border:3px solid; font-size:14px; font-weight:800; line-height:1;
+}
+#home-matrix-key button:is(:hover,:focus-visible,.active) { background:var(--ui-selected); color:var(--olive) }
+#home-matrix-key .active span { background:var(--olive); color:var(--ui-on-primary) }
 .home-analysis { margin-top:24px; grid-template-columns:2.1fr 1fr 1fr }
 .home-analysis .paper { padding:20px; text-align:center; min-width:0 }
 #home-trend { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:16px; text-align:right }
@@ -69,6 +84,12 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     #home-stories img { width:75px; order:-1 }
 }
 @media(max-width:800px) {
+    #home-matrix { --plot-height:clamp(275px,68vw,360px) }
+    #home-matrix-body { grid-template-columns:1fr; gap:12px }
+    .matrix-plot { grid-area:auto; min-width:0 }
+    #home-matrix-key { grid-template-columns:repeat(2,1fr); border:0; border-top:1px solid var(--line); padding:10px 0 0 }
+    #home-matrix-key button { padding:4px; font-size:14px; gap:6px; min-height:38px }
+    #home-matrix-status { min-height:calc(var(--plot-height) + 213px) }
     .home-overview { grid-template-columns:1fr; text-align:center; padding:20px }
     .home-overview select { max-width:420px }
     .home-scale { max-width:420px; margin-inline:auto }
@@ -78,9 +99,11 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     #home-stories button { display:grid; text-align:right; grid-template-columns:1fr 85px }
 }
 @media(max-width:540px) {
-    .matrix-heading { flex-wrap:wrap; gap:10px }
-    .home .matrix-heading select { order:1; width:100% }
-    #home-matrix-close { margin-inline-start:auto }
+    .matrix-heading { flex-wrap:wrap; gap:10px; margin-bottom:12px }
+    .home .matrix-heading select { order:4; width:100% }
+    #home-matrix-title { font-size:19px }
+    #home-matrix-key button { font-size:12px; padding:2px; gap:5px }
+    #home-matrix-key span { width:22px; height:22px; border-width:2px; font-size:13px }
     #home-trend { grid-template-columns:1fr; text-align:center; padding:18px }
     #home-mini svg { height:120px }
     .home .home-heading { gap:6px }

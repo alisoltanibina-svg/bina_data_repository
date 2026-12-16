@@ -265,7 +265,7 @@ body.surveys-page { margin:0; font:500 16px/1.8 var(--font-sans); overflow:auto;
     .atlas-toolbar h1 { display:none }
     #atlas-topic { border:none; padding:0; font-size:13px; line-height:1.45; flex:1 }
     #atlas-year { font-size:12px }
-    #atlas-province { min-width:0; width:35%; padding:0 4px; font-size:14px }
+    #atlas-province { min-width:118px; width:35%; padding:0 6px; gap:3px; font-size:14px; line-height:1.15 }
     #view-dashboard .ex-nav-rail { padding:8px }
     #view-dashboard .ex-dash-head #btn-nav-subtopics,.locations-workspace .locations-back { width:44px; height:44px; padding:0 }
     .locations-workspace .workspace-title { display:none }

@@ -99,7 +99,7 @@
                         </form>
                         <div class="home-cta">
                             <button class="pill" data-atlas><svg viewBox="0 0 24 24"><path d="M4 21v-6m5 6V9m5 12V4m5 17V7" stroke-width="3"/></svg>مشاهده اطلس</button>
-                            <a class="pill light" href="html/explorer.html?source=start"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16 7l-2 7-7 3 3-7Z" fill="currentColor"/></svg>شروع کاوش</a>
+                            <a class="pill light" href="html/explorer.html?source=start"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16 7l-2 7-7 3 3-7Z" fill="currentColor"/></svg>مجموعه داده‌ها</a>
                         </div>
                     </div>
                 </div>
@@ -140,15 +140,21 @@
                     </div>
                     <section class="paper" id="home-matrix" hidden aria-labelledby="home-matrix-title">
                         <div class="matrix-heading">
-                            <h2 id="home-matrix-title">ماتریس وضعیت</h2>
+                            <h2 id="home-matrix-title">
+                                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v28M2 16h28"/><g fill="currentColor"><circle cx="7" cy="10" r="2"/><circle cx="24" cy="6" r="3"/><circle cx="22" cy="23" r="2"/><circle cx="9" cy="26" r="1.5"/></g></svg>
+                                ماتریس وضعیت
+                            </h2>
                             <select id="home-matrix-province" aria-label="استان ماتریس وضعیت" disabled></select>
                             <button type="button" id="home-matrix-close" aria-label="بستن ماتریس وضعیت">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
                             </button>
                         </div>
                         <p id="home-matrix-status" role="status"></p>
-                        <div class="matrix-plot" hidden>
-                            <canvas id="home-matrix-chart" role="img" tabindex="0"></canvas>
+                        <div id="home-matrix-body" hidden>
+                            <div class="matrix-plot">
+                                <canvas id="home-matrix-chart" role="img" tabindex="0"></canvas>
+                            </div>
+                            <div id="home-matrix-key" role="group" aria-label="موضوعات ماتریس وضعیت"></div>
                         </div>
                     </section>
                     <section class="home-analysis">
@@ -452,14 +458,7 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function() {
-            const atlasBtn = document.getElementById('btn-atlas');
             const entryCurtain = document.getElementById('entry-view-curtain');
-            const explorerBtn = document.getElementById('btn-explorer');
-
-
-            function isAtlasView() {
-                return document.documentElement.classList.contains('atlas-view');
-            }
             window.setAtlasView = setAtlasView;
 
             function setAtlasView(on) {
@@ -480,11 +479,6 @@
                 }
             }
 
-            function setExplorerHrefByState() {
-                if (!explorerBtn) return;
-                explorerBtn.href = isAtlasView() ? SITE.page("explorer.html?source=atlas") : SITE.page("explorer.html?source=start");
-            }
-
             function consumeCurtainEnter() {
                 const params = new URLSearchParams(window.location.search);
                 if (params.get('curtain') !== '1') return false;
@@ -501,33 +495,11 @@
                 setAtlasView(true);
             } else if (curtainEnter) {
                 if (entryCurtain) entryCurtain.classList.add('curtain-up');
-
-            }
-
-            setExplorerHrefByState();
-
-            if (atlasBtn) {
-                atlasBtn.addEventListener('click', (event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
-                    event.preventDefault();
-                    if (isAtlasView()) return;
-                    if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
-                    if (window.location.hash !== '#atlas') {
-                        history.pushState("", document.title, window.location.pathname + window.location.search + '#atlas');
-                    }
-                    setAtlasView(true);
-                    setExplorerHrefByState();
-                    if (typeof topicsData !== 'undefined' && typeof updateTopicColors === 'function' && typeof currentIndex !== 'undefined') {
-                        const topicObj = topicsData.find(t => t.topic_name === currentIndex);
-                        if (topicObj) updateTopicColors(topicObj);
-                    }
-                });
             }
 
             function showLanding(findings) {
                 if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
                 setAtlasView(false);
-                setExplorerHrefByState();
                 if (findings) {
                     const section = document.getElementById('home-features');
                     if (!section.hidden) section.scrollIntoView({block:'start'});
@@ -536,16 +508,13 @@
                 }
             }
 
-            document.querySelectorAll('#top-banner .institution, [data-nav="home"], [data-nav="findings"]').forEach(link => {
+            document.querySelectorAll('#top-banner .institution, [data-nav="home"]').forEach(link => {
                 link.addEventListener('click', event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
                     event.preventDefault();
-                    const hash = link.dataset.nav === 'findings' ? '#findings' : '';
                     if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
-                    if (location.hash !== hash) {
-                        history.pushState(null, '', location.pathname + location.search + hash);
-                    }
-                    showLanding(hash === '#findings');
+                    if (location.hash) history.pushState(null, '', location.pathname + location.search);
+                    showLanding(false);
                 });
             });
 
@@ -553,7 +522,6 @@
                 if (location.hash === '#atlas') {
                     if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
                     setAtlasView(true);
-                    setExplorerHrefByState();
                 } else if (location.hash !== '#auth') showLanding(location.hash === '#findings');
             });
 
@@ -561,12 +529,10 @@
                 requestAnimationFrame(function () {
                     requestAnimationFrame(function () {
                         setAtlasView(false);
-                        setExplorerHrefByState();
                     });
                 });
             }
 
-            window.addEventListener('pageshow', setExplorerHrefByState);
         });
     </script>
 </body>
