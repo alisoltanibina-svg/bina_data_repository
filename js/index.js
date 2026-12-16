@@ -33,16 +33,13 @@ function syncVisualViewportHeight() {
 function initCurtainBannerOffset() {
     const curtain = document.getElementById('entry-view-curtain');
     const banner = document.getElementById('top-banner');
-    const dock = document.getElementById('entry-dock');
     if (!curtain || !banner) return;
     const sync = () => {
         if (window.atlasCurtainMotion && window.atlasCurtainMotion.isMoving()) return;
         // Read dimensions together before writing styles to avoid repeated forced layout.
         const bannerH = `${Math.round(banner.getBoundingClientRect().bottom)}px`;
-        const dockH = dock ? `${Math.max(76, Math.round(dock.getBoundingClientRect().height) || 0)}px` : '';
         syncVisualViewportHeight();
         if (curtain.style.getPropertyValue('--curtain-banner-h') !== bannerH) curtain.style.setProperty('--curtain-banner-h', bannerH);
-        if (dock && curtain.style.getPropertyValue('--curtain-dock-h') !== dockH) curtain.style.setProperty('--curtain-dock-h', dockH);
     };
     let frame = 0;
     const requestSync = () => {
@@ -54,7 +51,6 @@ function initCurtainBannerOffset() {
     if (typeof ResizeObserver !== 'undefined') {
         const ro = new ResizeObserver(requestSync);
         ro.observe(banner);
-        if (dock) ro.observe(dock);
     } else {
         window.addEventListener('resize', requestSync);
     }
@@ -357,80 +353,10 @@ function bindMapPanelDock() {
     }
 }
 
-function initCurtainContactPanel() {
-    const toggle = document.getElementById('entry-contact-toggle');
-    const popover = document.getElementById('entry-contact-popover');
-    const detail = document.getElementById('entry-contact-detail');
-    if (!toggle || !popover || !detail) return;
-
-    const details = {
-        address: 'تهران، میدان ولیعصر، بلوار کریمخان زند، خیابان پازند، پلاک ۲۷۶',
-        phone: '۰۲۱–۸۸۹۴۶۶۱۸',
-        email: 'rasadbina@iran.ir'
-    };
-    let closeTimer = 0;
-    let typingVersion = 0;
-
-    const clearDetail = () => {
-        typingVersion += 1;
-        detail.textContent = '';
-        detail.removeAttribute('dir');
-        popover.querySelectorAll('.entry-contact-icon').forEach(button => button.classList.remove('is-selected'));
-    };
-    const close = () => {
-        if (popover.hidden) return;
-        clearDetail();
-        toggle.setAttribute('aria-expanded', 'false');
-        popover.classList.remove('is-open');
-        window.clearTimeout(closeTimer);
-        closeTimer = window.setTimeout(() => { popover.hidden = true; }, 260);
-    };
-    const open = () => {
-        window.clearTimeout(closeTimer);
-        popover.hidden = false;
-        toggle.setAttribute('aria-expanded', 'true');
-        requestAnimationFrame(() => popover.classList.add('is-open'));
-    };
-    const typeDetail = (key, button) => {
-        const value = details[key];
-        if (!value) return;
-        const version = ++typingVersion;
-        detail.textContent = '';
-        detail.dir = key === 'email' || key === 'phone' ? 'ltr' : 'rtl';
-        popover.querySelectorAll('.entry-contact-icon').forEach(icon => icon.classList.toggle('is-selected', icon === button));
-        let textTarget = detail;
-        if (key === 'phone') {
-            const link = document.createElement('a');
-            link.href = 'tel:+982188946618';
-            link.dir = 'ltr';
-            detail.appendChild(link);
-            textTarget = link;
-        }
-        const characters = Array.from(value);
-        let cursor = 0;
-        const tick = () => {
-            if (version !== typingVersion) return;
-            textTarget.textContent += characters.slice(cursor, cursor + 2).join('');
-            cursor += 2;
-            if (cursor < characters.length) window.setTimeout(tick, 18);
-        };
-        tick();
-    };
-
-    toggle.addEventListener('click', () => (popover.hidden ? open() : close()));
-    popover.querySelectorAll('[data-contact-detail]').forEach(button => {
-        button.addEventListener('click', () => typeDetail(button.dataset.contactDetail, button));
-    });
-    document.addEventListener('click', event => {
-        if (!popover.hidden && !popover.contains(event.target) && !toggle.contains(event.target)) close();
-    });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
-}
 window.addEventListener('DOMContentLoaded', () => {
     initCurtainBannerOffset();
     initCurtainReveal();
     bindMapPanelDock();
-    initCurtainContactPanel();
     if (!sessionStorage.getItem('welcomeShown')) {
         const overlay = document.getElementById('welcome-overlay');
         if (overlay) {
@@ -635,91 +561,51 @@ function normalizeFaSearch(s) {
         .trim();
 }
 
-function appendHighlightedName(el, title, query) {
-    const idx = title.indexOf(query);
-    if (idx < 0) {
-        el.textContent = title;
-        return;
+// Both renderers use the same boundary data, independent of the map provider.
+let provinceGeometry;
+function loadProvinceGeometry() {
+    if (!provinceGeometry) {
+        provinceGeometry = fetchJson(SITE.staticFile('data/iran.geojson')).catch(error => {
+            provinceGeometry = null;
+            throw error;
+        });
     }
-    el.appendChild(document.createTextNode(title.slice(0, idx)));
-    const mark = document.createElement('strong');
-    mark.textContent = title.slice(idx, idx + query.length);
-    el.appendChild(mark);
-    el.appendChild(document.createTextNode(title.slice(idx + query.length)));
+    return provinceGeometry;
 }
 
-let indicatorSearchInitStarted = false;
+let atlasMapReady;
+function ensureAtlasMap() {
+    if (!atlasMapReady) atlasMapReady = prepareAtlasMap();
+    return atlasMapReady;
+}
 
-function initIndicatorSearch() {
-    if (indicatorSearchInitStarted) return;
-    indicatorSearchInitStarted = true;
-
-    dashboardFetch(`${API_BASE_URL}/api/explorer/init`, { credentials: 'include' })
-        .then(r => {
-            if (!r.ok) throw new Error('explorer init ' + r.status);
-            return r.json();
-        })
-        .then(data => {
-            let allIndicatorsList = [];
-            for (let topic in data.hierarchy) {
-                for (let subtopic in data.hierarchy[topic]) {
-                    data.hierarchy[topic][subtopic].forEach(ind => {
-                        allIndicatorsList.push({
-                            title: ind,
-                            topic: topic,
-                            key: normalizeFaSearch(ind),
-                        });
-                    });
-                }
-            }
-            
-            const searchInput = document.getElementById('indicator-search');
-            const suggestionsBox = document.getElementById('search-suggestions');
-            
-            if(searchInput && suggestionsBox) {
-                searchInput.addEventListener('input', function() {
-                    const query = this.value.trim();
-                    suggestionsBox.innerHTML = '';
-                    suggestionsBox.hidden = true;
-                    
-                    if (query.length === 0) {
-                        return;
-                    }
-
-                    const queryKey = normalizeFaSearch(query);
-                    const matches = allIndicatorsList.filter(ind =>
-                        (queryKey && ind.key.includes(queryKey)) || ind.title.includes(query)
-                    );
-                    
-                    if (matches.length === 0) {
-                        const li = document.createElement('li');
-                        li.textContent = 'نتیجه‌ای پیدا نشد';
-                        li.style.color = '#888';
-                        li.style.cursor = 'default';
-                        suggestionsBox.appendChild(li);
-                    } else {
-                        matches.forEach(match => {
-                            const li = document.createElement('li');
-                            appendHighlightedName(li, match.title, query);
-                            
-                            li.addEventListener('click', () => {
-                                window.location.href = SITE.page(`explorer.html?indicator=${encodeURIComponent(match.title)}&topic=${encodeURIComponent(match.topic)}&source=search`);
-                            });
-                            
-                            suggestionsBox.appendChild(li);
-                        });
-                    }
-                    suggestionsBox.hidden = false;
-                });
-
-                document.addEventListener('click', function(e) {
-                    if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
-                        suggestionsBox.hidden = true;
-                    }
-                });
-            }
-        })
-        .catch(err => console.error("Error loading indicator search data", err));
+async function prepareAtlasMap() {
+    if (!await atlasDataReady) return;
+    try {
+        if (typeof L === 'undefined') {
+            const base = 'https://static.neshan.org/sdk/leaflet/v1.9.4/neshan-sdk/v1.0.8/index.';
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = base + 'css';
+            document.head.append(css);
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = base + 'js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.append(script);
+            });
+        }
+        const boundaries = await loadProvinceGeometry();
+        await initMap();
+        renderMapData(boundaries);
+        map.whenReady(() => scheduleMapSync({ animate: false }));
+    } catch (error) {
+        console.error('Unable to initialize Atlas map:', error);
+        const target = document.getElementById('map');
+        target.textContent = 'بارگذاری نقشه ممکن نشد. لطفاً دوباره تلاش کنید.';
+        target.setAttribute('role', 'alert');
+    }
 }
 
 async function loadAllData() {
@@ -760,37 +646,11 @@ async function loadAllData() {
         const rightPanel = document.getElementById('right-panel');
         if (rightPanel) rightPanel.classList.add('show-panel');
         updateDefaultPanel();
-        try {
-            await initMap();
-        } catch (err) {
-            console.error('Unable to initialize Atlas map:', err);
-            const target = document.getElementById('map');
-            if (target) {
-                target.textContent = 'بارگذاری نقشه ممکن نشد. لطفاً دوباره تلاش کنید.';
-                target.setAttribute('role', 'alert');
-            }
-            return;
-        }
-
-        const geoRes = await fetch(SITE.staticFile('data/iran.geojson'));
-        if (!geoRes.ok) throw new Error("GeoJSON not found");
-        renderMapData(await geoRes.json());
-        if (map && typeof map.whenReady === 'function') {
-            map.whenReady(() => scheduleMapSync({ animate: false }));
-        } else {
-            scheduleMapSync({ animate: false });
-        }
-
-        // Explorer data is protected. Avoid an expected 401 for signed-out visitors.
-        if (typeof window.binaWhenAuthReady === 'function') {
-            window.binaWhenAuthReady((signedIn) => {
-                if (signedIn) initIndicatorSearch();
-            });
-        }
-
+        return true;
     } catch (err) {
-        console.error("Error connecting to FastAPI backend:", err);
-        showNotice("خطا در ارتباط با سرور بک‌اند.");
+        console.error('Atlas data unavailable:', err);
+        document.getElementById('map').textContent = 'داده‌های اطلس در دسترس نیست.';
+        return false;
     }
 }
 
@@ -1382,4 +1242,4 @@ const onGlobalResize = debounce(() => {
 window.addEventListener('resize', onGlobalResize);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', onGlobalResize);
 
-loadAllData();
+const atlasDataReady = loadAllData();

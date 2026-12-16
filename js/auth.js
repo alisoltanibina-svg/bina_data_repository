@@ -39,7 +39,7 @@
     }
 
     function isHomeCurtain() {
-        if (!document.getElementById('entry-dock') || !document.getElementById('entry-auth-shell')) return false;
+        if (!document.getElementById('entry-launch-home') || !document.getElementById('entry-auth-shell')) return false;
         if (document.documentElement.classList.contains('atlas-view')) return false;
         const curtain = document.getElementById('entry-view-curtain');
         if (curtain && curtain.classList.contains('curtain-up')) return false;
@@ -91,6 +91,7 @@
 
     function notifyAuthReady() {
         profileReady = true;
+        window.dispatchEvent(new CustomEvent('bina-session-ready', { detail: signedIn }));
         const waiters = authReadyWaiters.splice(0);
         for (let i = 0; i < waiters.length; i++) {
             try { waiters[i](signedIn); } catch (e) {}
@@ -271,7 +272,7 @@
             return;
         }
         if (!document.documentElement.classList.contains('curtain-to-profile')) return;
-        if (!document.getElementById('entry-dock')) return;
+        if (!document.getElementById('entry-launch-home')) return;
         requestAnimationFrame(function () {
             document.documentElement.classList.remove('curtain-to-profile-instant');
             requestAnimationFrame(function () {
