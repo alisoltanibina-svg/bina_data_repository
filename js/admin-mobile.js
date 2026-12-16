@@ -17,7 +17,6 @@
             filterControls.push({filters,toggle});
             filters.addEventListener('input',synchronize);
         }
-        let lastPane=null;
         function synchronize() {
             const active=tabs.find(tab=>tab.getAttribute('aria-selected')==='true');if(active)select.value=active.dataset.view;
             for(const {filters,toggle} of filterControls) {
@@ -30,19 +29,9 @@
                     const label=cell.colSpan>1?'':labels[index] || '';if(cell.dataset.label!==label)cell.dataset.label=label;
                 });
             }
-            const pane=matchMedia('(max-width:767px)').matches?[...workspace.querySelectorAll('.admin-detail:not([hidden])')].find(el=>el.getClientRects().length):null;
-            if(pane && pane!==lastPane)pane.querySelector('.admin-icon-btn')?.focus({preventScroll:true});
-            lastPane=pane;
         }
-        document.addEventListener('keydown',event=>{
-            if(!lastPane || document.querySelector('dialog[open]') || !document.getElementById('admin-dialog-root').hidden)return;
-            if(event.key==='Escape'){event.preventDefault();lastPane.querySelector('.admin-icon-btn')?.click();}
-            if(event.key==='Tab') {
-                const controls=[...lastPane.querySelectorAll('button:not(:disabled),a[href],input,select,textarea,summary')].filter(el=>el.getClientRects().length && !el.closest('[hidden]'));
-                const first=controls[0],last=controls.at(-1);
-                if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();}
-                else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
-            }
+        workspace.addEventListener('keydown',event=>{
+            if(event.key==='Escape')event.target.closest('.admin-detail')?.querySelector('.admin-icon-btn')?.click();
         });
         let queued=false;
         const observer=new MutationObserver(()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;synchronize();});});

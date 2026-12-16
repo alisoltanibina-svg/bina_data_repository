@@ -70,6 +70,7 @@
     function options(id,rows,value,label){
         const select=$(id),selected=select.value;select.replaceChildren();
         rows.forEach(row=>{const o=document.createElement('option');o.value=value(row);o.textContent=label(row);select.append(o);});
+        if(select.multiple)select.size=Math.max(1,rows.length);
         if(rows.some(r=>value(r)===selected))select.value=selected;
     }
     function card(title,value){

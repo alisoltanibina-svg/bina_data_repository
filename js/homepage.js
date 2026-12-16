@@ -181,6 +181,16 @@
         if (!list.length) box.textContent = 'امتیازی ثبت نشده است.';
     }
 
+    // Thin labels on narrow charts without introducing unreported calendar years.
+    function limitYearTicks(axis, maxLabels = Infinity) {
+        const ticks = axis.ticks;
+        const count = Math.min(maxLabels, Math.max(3, Math.floor(axis.chart.width / 55)));
+        if (ticks.length > count) {
+            axis.ticks = Array.from({length:count}, (_, i) =>
+                ticks[Math.round(i * (ticks.length - 1) / (count - 1))]);
+        }
+    }
+
     async function trend() {
         const request = ++trendVersion;
         const box = get('line');
@@ -209,21 +219,18 @@
             box.replaceChildren(canvas);
             chart = new Chart(canvas,{
                 type:'line',
-                data:{ datasets:[{ label:'امتیاز', data:points.map(row => ({ x:+row.year, y:+row.index_score })),
+                data:{ labels:points.map(row => fa(row.year)),
+                    datasets:[{ label:'امتیاز', data:points.map(row => +row.index_score),
+                    cubicInterpolationMode:'monotone',
                     fill:true, backgroundColor:'#a6a46932', borderColor:'#686931', borderWidth:2,
                     pointRadius:3, pointBackgroundColor:'#686931' }] },
                 options:{ responsive:true, maintainAspectRatio:false, animation:false,
                     plugins:{ legend:{ display:false }, tooltip:{ callbacks:{
-                        title:items => fa(items[0].parsed.x), label:item => 'امتیاز ' + fa(item.parsed.y)
+                        title:items => items[0].label, label:item => 'امتیاز ' + fa(item.parsed.y)
                     } } },
                     scales:{ x:{
-                        type:'linear', bounds:'data', ticks:{ callback:fa, maxRotation:0 },
-                        afterBuildTicks(axis) {
-                            // Keep the first and last actual year legible even in a narrow card.
-                            const start = Number(first.year), end = Number(last.year);
-                            const middle = Math.round((start + end) / 2);
-                            axis.ticks = [...new Set([start,middle,end])].map(value => ({ value }));
-                        }
+                        ticks:{ autoSkip:false, maxRotation:0 },
+                        afterBuildTicks:axis => limitYearTicks(axis, 3)
                     },
                         y:{ ticks:{ maxTicksLimit:5, callback:fa } } }
                 }
@@ -628,15 +635,14 @@
         trendCanvas.parentElement.hidden = true;
     }
 
-    function drawTrend(title, scores) {
-        // Keep missing years as gaps and use the indicator's full reporting period.
-        const reported = Object.values(scores).flatMap(series => Object.keys(series).map(Number));
-        const start = Math.min(...reported);
-        const years = Array.from({length:Math.max(...reported) - start + 1}, (_, i) => start + i);
+    function drawTrend(title, scores, years) {
         const datasets = Array.from(selectedProvinces, ([label, color]) => ({
-            label, data:years.map(year => scores[label]?.[year] ?? null),
+            label, data:years.map(year => {
+                const value = scores[label]?.[year];
+                return valid(value) ? Number(value) : null;
+            }),
             borderColor:color, backgroundColor:color, borderWidth:2,
-            pointRadius:3, pointHoverRadius:5, spanGaps:false
+            pointRadius:3, pointHoverRadius:5, spanGaps:true, cubicInterpolationMode:'monotone'
         }));
         trendCanvas.setAttribute('aria-label', title + '، ' + datasets.map(series =>
             series.label + '، ' + series.data.map((value,i) =>
@@ -652,14 +658,7 @@
                 scales:{
                     x:{
                         ticks:{maxRotation:0, autoSkip:false, color:ink}, grid:{display:false},
-                        afterBuildTicks(axis) {
-                            const ticks = axis.ticks;
-                            const count = Math.max(3, Math.floor(axis.chart.width / 55));
-                            if (ticks.length > count) {
-                                axis.ticks = Array.from({length:count}, (_, i) =>
-                                    ticks[Math.round(i * (ticks.length - 1) / (count - 1))]);
-                            }
-                        }
+                        afterBuildTicks:axis => limitYearTicks(axis)
                     },
                     y:{suggestedMin:0, suggestedMax:100, ticks:{callback:fa, stepSize:20, color:ink},
                         grid:{color:'#655f4626', drawTicks:false}}
@@ -700,13 +699,19 @@
             trendStatus.textContent = 'برای نمایش روند، یک یا چند استان را انتخاب کنید.';
             return;
         }
-        const scores = historyScores[trendTopic];
-        if (!scores || !Array.from(selectedProvinces.keys()).some(prov => Object.keys(scores[prov] || {}).length)) {
+        const scores = historyScores[trendTopic] || {};
+        const reported = new Set();
+        for (const province of selectedProvinces.keys()) {
+            for (const [year, value] of Object.entries(scores[province] || {})) {
+                if (valid(year) && valid(value)) reported.add(Number(year));
+            }
+        }
+        if (!reported.size) {
             trendStatus.textContent = 'داده‌ای برای نمایش روند این شاخص در استان‌های انتخاب‌شده وجود ندارد.';
             return;
         }
         trendStatus.hidden = true;
-        drawTrend(trendTopic, scores);
+        drawTrend(trendTopic, scores, [...reported].sort((a,b) => a - b));
     }
 
     async function openTrends() {

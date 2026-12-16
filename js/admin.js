@@ -246,6 +246,21 @@ function rowActionsHtml(row) {
     );
 }
 
+function revealDetail(id) {
+    const pane = document.getElementById(id);
+    if (!pane.getClientRects().length) return;
+    pane.querySelector('.admin-icon-btn').focus({preventScroll:true});
+    pane.scrollIntoView({block:'start'});
+}
+
+function returnToRow(selector) {
+    const row = document.querySelector(selector);
+    if (!row) return;
+    row.tabIndex = -1;
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:'center'});
+}
+
 function renderDetail() {
     const pane = document.getElementById('admin-detail');
     const row = selectedRow();
@@ -617,6 +632,7 @@ async function selectUser(id) {
     if (request !== userSelectionRequest || !sameId(usersState.selectedId, id)) return;
     syncUserProfile(profile);
     renderUsers();
+    revealDetail('user-detail');
 }
 
 async function refreshVisibleUsers() {
@@ -914,6 +930,7 @@ function bind() {
         if (!tr) return;
         state.selectedId = tr.dataset.id;
         refresh();
+        revealDetail('admin-detail');
     });
 
     document.getElementById('detail-actions').addEventListener('click', event => {
@@ -924,8 +941,10 @@ function bind() {
     });
 
     document.getElementById('admin-detail-close').addEventListener('click', () => {
+        const id = state.selectedId;
         state.selectedId = null;
         refresh();
+        returnToRow('#admin-tbody tr[data-id="' + CSS.escape(id) + '"]');
     });
 
     document.getElementById('dialog-cancel').addEventListener('click', closeDialog);
@@ -975,9 +994,11 @@ function bind() {
         try { await selectUser(tr.dataset.userId); } catch (err) { showNotice('بارگذاری پرونده ممکن نشد.'); }
     });
     document.getElementById('user-detail-close').addEventListener('click', () => {
+        const id = usersState.selectedId;
         usersState.selectedId = null;
         usersState.detail = null;
         renderUsers();
+        returnToRow('#users-tbody tr[data-user-id="' + CSS.escape(id) + '"]');
     });
     document.getElementById('user-photo-actions').addEventListener('click', event => {
         const act = event.target.closest('[data-act]');

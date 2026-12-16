@@ -12,6 +12,7 @@
 
 body.admin-body {
     color: var(--ad-ink);
+    overflow: visible;
 }
 
 .admin-workspace {
@@ -111,7 +112,7 @@ body.admin-body {
 
 .admin-list-pane {
     flex: 1;
-    overflow: hidden;
+    overflow: clip;
 }
 
 .admin-toolbar {
@@ -184,12 +185,10 @@ body.admin-body {
 }
 
 .admin-table-wrap {
-    overflow: auto;
     position: relative;
 }
 
 .admin-list-pane .admin-table-wrap {
-    max-height: 62dvh;
     min-height: 184px;
 }
 
@@ -201,7 +200,7 @@ body.admin-body {
 
 .admin-table th {
     position: sticky;
-    top: 0;
+    top: var(--site-header-height);
     z-index: 1;
     background: var(--ui-surface-muted);
     text-align: right;
@@ -352,20 +351,21 @@ body.admin-body {
 }
 
 .admin-detail {
-    position: sticky;
-    top: calc(var(--site-header-height) + 12px);
     flex: 0 0 31%;
-    max-height: calc(100dvh - var(--site-header-height) - 24px);
-    overflow: auto;
 }
 
 .admin-detail[hidden] { display: none; }
 
 .admin-detail-inner {
-    padding: 16px 18px 20px;
+    padding: 0 18px 20px;
 }
 
 .admin-detail-head {
+    position: sticky;
+    top: var(--site-header-height);
+    z-index: 2;
+    background: var(--account-cream);
+    border-bottom: 1px solid var(--ad-line);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -660,9 +660,19 @@ body.admin-body {
     overflow-wrap: anywhere;
 }
 
+.admin-detail,
 .admin-body #ticket-detail {
     scroll-margin-top: calc(var(--site-header-height) + 12px);
 }
+
+.admin-body .support-admin-list,
+.admin-body .support-messages,
+.admin-body .access-province-list {
+    max-height: none;
+    overflow: visible;
+}
+
+.admin-workspace textarea { field-sizing: content; }
 
 #view-place-reviews[hidden], #view-place-reviews [hidden] { display:none !important; }
 .admin-place-review-toolbar { flex-wrap:wrap; margin-bottom:16px; }
@@ -683,12 +693,7 @@ body.admin-body {
 
 @media (max-width: 960px) {
     .admin-ops { grid-template-columns: minmax(0, 1fr); }
-    .admin-detail {
-        position: fixed;
-        inset: calc(var(--site-header-height) + 12px) 12px 12px;
-        z-index: 2500;
-        box-shadow: 0 0 0 100vmax #30350b55, var(--ad-shadow);
-    }
+    .admin-board { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (min-width: 768px) and (max-width: 960px) {
@@ -707,8 +712,7 @@ body.admin-body {
     border: 1px solid var(--ad-line);
 }
 .admin-workspace summary { cursor: pointer; color: var(--ui-primary); font-weight: 650; }
-#poi-raw { max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-#poi-history, #poi-reviews { max-height: 24rem; overflow: auto; overflow-wrap: anywhere; }
+#poi-raw { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 #view-poi .poi-source-controls { display: grid; gap: .75rem; margin-block: 1rem; }
 #view-poi .poi-source-controls label { display: grid; gap: .4rem; }

@@ -102,7 +102,7 @@
             const [ticket] = await Promise.all([adminFetch('/api/admin/support/tickets/' + encodeURIComponent(reference)),loadCatalog()]);
             if (version === selection) {
                 render(ticket);
-                if(matchMedia('(max-width:767px)').matches) {
+                if($('ticket-detail').getClientRects().length) {
                     $('ticket-subject').tabIndex=-1;$('ticket-subject').focus({preventScroll:true});
                     $('ticket-detail').scrollIntoView({block:'start'});
                 }
