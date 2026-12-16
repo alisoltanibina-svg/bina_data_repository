@@ -498,6 +498,19 @@ def get_map_config(engine: Literal["leaflet", "vector"] = "leaflet"):
     return JSONResponse(content={"key": key, "maptype": "dreamy"}, headers=headers)
 
 
+@app.get("/api/reports")
+def get_reports(response: Response):
+    """Public research publications, newest first."""
+    with db_connection() as conn:
+        reports = fetchall_dicts(
+            conn,
+            "SELECT book_id, title, author, date, cover_url, summary "
+            "FROM introduction.books ORDER BY date DESC NULLS LAST, book_id DESC",
+        )
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return {"reports": reports}
+
+
 @app.get("/api/init-atlas")
 def get_atlas_data(request: Request):
     """Atlas bootstrap: topics, latest map scores, latest population."""

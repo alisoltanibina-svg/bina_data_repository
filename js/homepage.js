@@ -811,31 +811,92 @@
         }
     }
 
-    function stories() {
-        const featured = [comprehensive,'دانش و سرمایه انسانی','رفاه و عدالت اجتماعی'];
-        for (const name of featured) {
-            const best = rowsFor(name)[0];
-            if (!best) continue;
-            const button = document.createElement('button');
-            button.className = 'paper';
-            const title = document.createElement('strong');
-            title.textContent = name;
-            const image = document.createElement('img');
-            image.alt = '';
-            image.loading = 'lazy';
-            image.src = SITE.asset('images/تاپیک ' + name + '.webp');
-            const link = document.createElement('small');
-            link.textContent = 'بررسی روی نقشه ←';
-            button.append(title,'بالاترین امتیاز در ' + fa(best.year) + '، ' + best.province_name + ' با ' + fa(best.index_score),link,image);
-            button.onclick = () => {
-                topic.value = name;
-                selectProvince(best.province_name);
-                jump('home-overview');
-            };
-            get('stories').append(button);
+    function reportCover(report) {
+        const path = report.cover_url?.trim().replaceAll('\\', '/') || 'jostar' + report.book_id + '.webp';
+        if (/^https?:\/\//i.test(path)) return path;
+        const local = path.replace(/^(\.\/|\/)?(assets\/)?/, '');
+        return SITE.asset(local.startsWith('images/') ? local : 'images/covers/' + local);
+    }
+
+    function reportCard(report) {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.className = 'paper report-card';
+        button.type = 'button';
+        button.setAttribute('aria-haspopup', 'dialog');
+        const title = document.createElement('strong');
+        title.textContent = report.title;
+        const byline = document.createElement('span');
+        byline.className = 'report-byline';
+        const author = document.createElement('span');
+        author.textContent = report.author;
+        byline.append(author);
+        if (report.date != null) byline.append(' · ' + fa(report.date));
+        const action = document.createElement('small');
+        action.textContent = 'مشاهده گزارش ←';
+        const image = new Image();
+        image.alt = '';
+        image.loading = 'lazy';
+        image.onerror = () => image.remove();
+        image.src = reportCover(report);
+        button.append(title, byline, action, image);
+        button.onclick = () => {
+            const dialog = get('report');
+            const cover = dialog.querySelector('img');
+            cover.hidden = !image.isConnected;
+            cover.onerror = () => { cover.hidden = true; };
+            if (!cover.hidden) cover.src = image.src;
+            get('report-title').textContent = report.title;
+            get('report-author').textContent = byline.textContent;
+            get('report-summary').textContent = report.summary || '';
+            dialog.showModal();
+            dialog.scrollTop = 0;
+        };
+        item.append(button);
+        return item;
+    }
+
+    function setupReportScroll(list) {
+        const prev = get('reports-prev');
+        const next = get('reports-next');
+        function update() {
+            const max = list.scrollWidth - list.clientWidth;
+            const offset = Math.abs(list.scrollLeft);
+            prev.disabled = offset < 1;
+            next.disabled = offset >= max - 1;
+            prev.hidden = next.hidden = max < 1;
         }
-        get('features').hidden = !get('stories').childElementCount;
-        if (location.hash === '#findings') jump('home-features');
+        function move(direction) {
+            const step = list.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(list).columnGap);
+            list.scrollBy({ left:direction * step });
+        }
+        prev.onclick = () => move(1);
+        next.onclick = () => move(-1);
+        list.addEventListener('scroll', update, { passive:true });
+        new ResizeObserver(update).observe(list);
+        update();
+    }
+
+    async function loadReports() {
+        const status = get('reports-status');
+        try {
+            const response = await dashboardFetch(API_BASE_URL + '/api/reports');
+            if (!response.ok) throw new Error(response.status);
+            const { reports } = await response.json();
+            if (!reports.length) {
+                status.textContent = 'هنوز گزارشی منتشر نشده است.';
+            } else {
+                const list = get('report-list');
+                list.replaceChildren(...reports.map(reportCard));
+                get('reports-row').hidden = false;
+                setupReportScroll(list);
+                status.hidden = true;
+            }
+        } catch (error) {
+            status.textContent = 'دریافت گزارش‌ها ممکن نشد. لطفاً کمی بعد دوباره تلاش کنید.';
+            console.warn('Reports unavailable', error);
+        }
+        if (['#reports', '#findings'].includes(location.hash)) jump('home-reports');
     }
 
     async function start() {
@@ -876,10 +937,10 @@
             });
         }
         refreshSearch();
-        stories();
         render();
         try { buildMap(await loadProvinceGeometry()); }
         catch (error) { get('map').textContent = 'نقشه در دسترس نیست. از فهرست استان‌ها استفاده کنید.'; }
     }
+    loadReports();
     start();
 })();

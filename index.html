@@ -278,10 +278,28 @@
                         <div class="paper" id="home-bars" tabindex="-1"><h3>مقایسه استان‌ها</h3><small id="home-years"></small><div id="home-ranking"></div><small id="home-ranking-note"></small></div>
                         <button class="paper" data-scroll="home-overview"><strong>توزیع مکانی</strong><span id="home-mini"></span>انتخاب استان روی نقشه ←</button>
                     </section>
-                    <section id="home-features" tabindex="-1" hidden>
-                        <h2 class="home-heading">یافته‌های تحلیلی منتخب</h2>
-                        <p>با انتخاب هر موضوع، نقشه و نمودارهای آن را ببینید.</p>
-                        <div id="home-stories"></div>
+                    <section id="home-reports" aria-labelledby="home-reports-title" tabindex="-1">
+                        <h2 id="home-reports-title" class="home-heading">گزارش‌ها و یافته‌های پژوهشی</h2>
+                        <p>گزارش‌ها و پژوهش‌های مرکز رصد بینا در حوزه فرهنگ و جامعه</p>
+                        <p id="home-reports-status" role="status">در حال دریافت گزارش‌ها…</p>
+                        <div id="home-reports-row" hidden>
+                            <button type="button" class="report-arrow paper" id="home-reports-prev" aria-label="گزارش قبلی" aria-controls="home-report-list">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                            </button>
+                            <ul id="home-report-list"></ul>
+                            <button type="button" class="report-arrow paper" id="home-reports-next" aria-label="گزارش بعدی" aria-controls="home-report-list">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                            </button>
+                        </div>
+                        <dialog id="home-report" aria-labelledby="home-report-title">
+                            <form method="dialog"><button class="paper" aria-label="بستن" autofocus>×</button></form>
+                            <div>
+                                <img alt="" hidden>
+                                <h2 id="home-report-title"></h2>
+                                <p id="home-report-author"></p>
+                                <p id="home-report-summary"></p>
+                            </div>
+                        </dialog>
                     </section>
                 </main>
                 <footer>
@@ -605,12 +623,11 @@
                 if (entryCurtain) entryCurtain.classList.add('curtain-up');
             }
 
-            function showLanding(findings) {
+            function showLanding(reports) {
                 if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
                 setAtlasView(false);
-                if (findings) {
-                    const section = document.getElementById('home-features');
-                    if (!section.hidden) section.scrollIntoView({block:'start'});
+                if (reports) {
+                    document.getElementById('home-reports').scrollIntoView({block:'start'});
                 } else {
                     entryCurtain.querySelector('.entry-scroll').scrollTop = 0;
                 }
@@ -630,7 +647,7 @@
                 if (location.hash === '#atlas') {
                     if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
                     setAtlasView(true);
-                } else if (location.hash !== '#auth') showLanding(location.hash === '#findings');
+                } else if (location.hash !== '#auth') showLanding(['#reports', '#findings'].includes(location.hash));
             });
 
             if (curtainEnter) {
