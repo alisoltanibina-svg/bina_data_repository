@@ -1,0 +1,97 @@
+/* Geographic analysis on the landing page. The plot always uses LTR coordinates. */
+#home-geo { background:var(--ui-surface); scroll-margin-block-start:14px }
+#home-geo .analysis-heading { margin-bottom:10px }
+.petal-year { display:flex; gap:10px; align-items:center; order:2; color:var(--ui-muted); font-size:15px }
+#home-geo-year { width:110px; color:var(--ink); font-weight:700 }
+#home-geo-status { display:grid; min-height:420px; place-content:center; justify-items:center; gap:16px }
+#home-geo-body {
+    display:grid; grid-template-columns:minmax(305px,30%) minmax(0,1fr);
+    grid-template-areas:"guide guide" "picker map" "inspector map";
+    grid-template-rows:auto auto 1fr; gap:12px 24px;
+}
+.petal-guide { grid-area:guide; color:var(--ui-muted); padding-bottom:14px; border-bottom:1px solid var(--line); font-size:15px }
+#home-geo-province { grid-area:picker; font-weight:700; margin-top:5px }
+.petal-figure { grid-area:map; margin:0; align-self:center; min-width:0; padding-inline-start:18px; border-inline-start:1px solid var(--line) }
+.petal-stage { position:relative }
+#petal-map {
+    --petal-motion:1;
+    display:block; width:100%; height:clamp(485px,65vh,680px);
+    direction:ltr; stroke:none; fill:none; user-select:none; overflow:hidden;
+}
+#petal-borders { fill:#f2ecdc; stroke:#d4c8ad; stroke-width:.6; pointer-events:none; fill-rule:evenodd }
+.petal-province { cursor:pointer; outline:none }
+.petal-rim { fill:var(--ui-surface); stroke:#c8bb9c; stroke-width:1.1 }
+.petal-center { fill:#ae9e79 }
+.petal-mark { pointer-events:none }
+.petal-mark.muted { opacity:.2 }
+.petal-vein { stroke:var(--ui-surface); stroke-width:.7; opacity:.7 }
+.petal-missing { fill:none; stroke:#9d967e; stroke-width:1.6; stroke-dasharray:2 2 }
+.petal-province[aria-pressed=true] .petal-rim { stroke:var(--ink); stroke-width:2.8 }
+.petal-province[aria-pressed=true] .petal-center { fill:var(--ink) }
+.petal-province.preview .petal-rim { stroke:var(--olive); stroke-width:2.5 }
+#petal-map .petal-province:focus-visible { outline:none }
+#petal-map .petal-province:focus-visible .petal-rim { stroke:var(--ui-focus); stroke-width:3; stroke-dasharray:4 2 }
+#petal-map.zoomed { touch-action:none; cursor:grab }
+#petal-map.zoomed:active { cursor:grabbing }
+.petal-figure figcaption { font-size:13px; color:var(--ui-muted); text-align:center; margin-top:6px }
+.petal-controls { display:flex; position:absolute; bottom:4px; left:0; gap:5px; direction:ltr }
+.home .petal-controls button {
+    min-width:38px; min-height:38px; border:1px solid var(--line); background:var(--ui-surface);
+    color:var(--olive); border-radius:12px; font-size:21px; line-height:1;
+}
+.home #petal-reset { font-size:13px; padding-inline:10px }
+.petal-controls button:disabled { color:var(--ui-muted); cursor:default; opacity:.65 }
+.petal-controls button:hover:not(:disabled) { background:var(--ui-hover) }
+.petal-inspector { grid-area:inspector; min-width:0 }
+.petal-profile { display:flex; align-items:center; gap:16px; margin-block:2px 14px }
+.home .petal-profile svg { width:90px; height:90px; flex:none; stroke:none; direction:ltr }
+.petal-profile .petal-rim { stroke:var(--olive); stroke-width:1.4 }
+.petal-profile .petal-center { fill:var(--ink) }
+#petal-name { font-size:20px; font-weight:800; line-height:1.5 }
+#petal-coverage,.petal-key { font-size:14px; color:var(--ui-muted) }
+.petal-key { display:flex; justify-content:space-between; padding:0 6px 6px; border-bottom:1px solid var(--line) }
+#petal-domains { margin-top:6px }
+#petal-domains button {
+    display:grid; grid-template-columns:14px 1fr auto; align-items:center; gap:10px;
+    width:100%; padding:8px; min-height:43px; border-radius:10px;
+    text-align:start; line-height:1.55; font-size:15px;
+}
+#petal-domains i {
+    width:13px; height:13px; transform:rotate(45deg); border-radius:2px 80%;
+    border:1px solid #39361938;
+}
+#petal-domains b { font-size:16px; font-variant-numeric:tabular-nums }
+#petal-domains .missing { font-size:12px; font-weight:500; color:var(--ui-muted) }
+#petal-domains .emphasized { background:var(--ui-hover) }
+#petal-domains button[aria-pressed=true] { background:var(--ui-selected); font-weight:750; box-shadow:inset -3px 0 var(--olive) }
+@media(max-width:1000px) {
+    #home-geo-body { gap:12px 14px; grid-template-columns:minmax(280px,34%) minmax(0,1fr) }
+    .petal-figure { padding-inline-start:10px }
+    #petal-domains button { font-size:14px; gap:7px; padding-inline:5px }
+}
+@media(max-width:800px) {
+    #home-geo-body { grid-template-columns:minmax(0,1fr); grid-template-areas:"guide" "picker" "map" "inspector"; grid-template-rows:auto }
+    .petal-figure { border:none; padding:0 }
+    #petal-map { height:auto; aspect-ratio:635/574; max-height:510px }
+    .petal-controls { position:static; justify-content:center; margin-top:10px }
+    .home .petal-controls button { min-width:44px; min-height:44px }
+    .petal-inspector { border-top:1px solid var(--line); padding-top:10px }
+    .home .petal-profile svg { width:118px; height:118px }
+    .petal-profile { justify-content:center; margin-bottom:10px }
+    #petal-domains button { min-height:46px; font-size:15px }
+}
+@media(max-width:540px) {
+    #home-geo .analysis-heading { gap:7px }
+    #home-geo .analysis-heading h2 { font-size:18px }
+    #home-geo-year { width:88px; padding-inline:8px }
+    .petal-year { gap:5px; font-size:14px }
+    .petal-guide { font-size:14px }
+    .petal-key { font-size:13px }
+}
+@media(max-width:365px) {
+    .petal-year { order:4; flex-basis:100%; gap:12px }
+    #home-geo-year { flex:1 }
+}
+@media(prefers-reduced-motion:reduce) {
+    #petal-map { --petal-motion:0 }
+}

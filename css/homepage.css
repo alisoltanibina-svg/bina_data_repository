@@ -137,7 +137,14 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .analysis-body { display:grid; grid-template-columns:clamp(245px,21vw,280px) minmax(0,1fr); gap:20px; align-items:center }
 .matrix-plot { position:relative; height:var(--plot-height); grid-area:1 / 2 }
 .matrix-plot canvas { direction:ltr }
-#home-matrix-status { display:grid; place-items:center; min-height:var(--plot-height); text-align:center; margin:0 }
+.matrix-content { display:grid; grid-template-columns:minmax(0,1fr) }
+.matrix-content > * { grid-area:1 / 1; min-width:0 }
+#home-matrix-body[aria-busy=true] { opacity:.25 }
+#home-matrix-status {
+    display:grid; place-content:center; justify-items:center; gap:12px; z-index:1;
+    min-height:var(--plot-height); text-align:center;
+}
+#home-matrix-message { background:var(--ui-surface); padding:8px 16px; border-radius:14px }
 .home .indicator-key { display:grid; align-self:stretch; border-inline-end:1px solid var(--line); padding-inline-end:16px }
 .home .indicator-key button {
     display:flex; align-items:center; gap:10px; padding:5px 8px; border-radius:10px;

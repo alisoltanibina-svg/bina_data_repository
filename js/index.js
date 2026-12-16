@@ -834,7 +834,6 @@ function layoutTopicMarkers() {
 
 function renderTopicScores(province) {
     const host = document.getElementById('left-chart-markers');
-    const caption = document.getElementById('left-chart-caption');
     document.getElementById('left-province-hint').hidden = true;
     document.getElementById('left-chart-container').hidden = false;
     document.getElementById('left-popup-title').textContent = 'شاخص‌های ' + province;
@@ -852,13 +851,10 @@ function renderTopicScores(province) {
             img.src = SITE.asset('images/تاپیک ' + topic.topic_name + '.webp');
             img.onerror = () => { img.hidden = true; };
             btn.append(img, document.createElement('span'));
-            btn.onmouseenter = btn.onfocus = () => { caption.textContent = btn.title; };
-            btn.onmouseleave = btn.onblur = () => { caption.textContent = currentIndex; };
             btn.onclick = () => topics[i].click();
             host.append(btn);
         });
     }
-    caption.textContent = currentIndex;
     topicsData.forEach(({topic_name}, i) => {
         const btn = host.children[i];
         const score = getProvinceScore(province, topic_name);

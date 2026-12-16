@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="css/treat-v1.css">
     <link rel="stylesheet" href="css/landing.css">
     <link rel="stylesheet" href="css/homepage.css">
+    <link rel="stylesheet" href="css/petal-atlas.css">
     <!-- Page Javascript -->
     <script src="js/force-motion.js" defer></script>
     <!-- Local Chart.js 4.5.1 for the Atlas ranking and trend charts (MIT; assets/vendor/chart.js/LICENSE.md). -->
@@ -51,6 +52,7 @@
     <script src="js/auth-page.js?v=auth-mobile-2" defer></script>
     <script src="js/auth.js" defer></script>
     <script src="js/landing.js" defer></script>
+    <script src="js/petal-atlas.js" defer></script>
     <script src="js/homepage.js" defer></script>
 
     <script>
@@ -121,7 +123,7 @@
                     </section>
                     <h2 class="home-heading">از چه مسیری می‌خواهید تحلیل کنید؟</h2>
                     <div class="home-paths">
-                        <button class="paper" data-scroll="home-overview">
+                        <button class="paper" type="button" id="home-geo-toggle" aria-expanded="false" aria-controls="home-geo" disabled>
                             <svg viewBox="0 0 40 40"><path d="M12 22H7L2 35l12 2 12-3 12 2-5-14h-5M14 31v6m12-7v4"/><path fill="currentColor" d="M20 30Q10 18 10 13a10 10 0 0120 0Q30 18 20 30Z"/><circle cx="20" cy="13" r="4" fill="ivory"/></svg>
                             <strong>تحلیل جغرافیایی</strong>پراکندگی امتیازها<br>در سطح استان‌ها
                         </button>
@@ -133,11 +135,53 @@
                             <svg viewBox="0 0 40 40"><path d="M4 20l10-8 8 3L35 4m-8 0h8v8"/><path d="M6 36V25m9 11V19m9 17V21m9 15V14" stroke-width="5"/></svg>
                             <strong>تحلیل روندها</strong>بررسی تغییرات شاخص‌ها<br>در طول زمان
                         </button>
-                        <button class="paper" type="button" id="home-matrix-toggle" aria-expanded="false" aria-controls="home-matrix">
+                        <button class="paper" type="button" id="home-matrix-toggle" aria-expanded="false" aria-controls="home-matrix" disabled>
                             <svg viewBox="0 0 40 40"><path d="M20 5v15L6 12m0 16 14-8v15m14-23-14 8 14 8"/><g fill="currentColor"><circle cx="20" cy="5" r="3"/><circle cx="20" cy="35" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="6" cy="28" r="3"/><circle cx="34" cy="12" r="3"/><circle cx="34" cy="28" r="3"/><circle cx="20" cy="20" r="4"/></g></svg>
                             <strong>کاوش چندبعدی</strong>تغییر امتیاز و فاصله<br>از میانگین کشور
                         </button>
                     </div>
+                    <section class="paper analysis-panel" id="home-geo" hidden aria-labelledby="home-geo-title">
+                        <div class="analysis-heading">
+                            <h2 id="home-geo-title">هشت‌پرِ استان‌ها</h2>
+                            <label class="petal-year">سال <select id="home-geo-year" disabled></select></label>
+                            <button type="button" class="analysis-close" id="home-geo-close" aria-label="بستن تحلیل جغرافیایی">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+                            </button>
+                        </div>
+                        <div id="home-geo-status" role="status">
+                            <p id="home-geo-message"></p>
+                            <button class="pill light" type="button" id="home-geo-retry" hidden>تلاش دوباره</button>
+                        </div>
+                        <div id="home-geo-body" hidden>
+                            <p class="petal-guide">هر گلبرگ یک حوزه است و طول آن امتیاز آن حوزه را نشان می‌دهد.</p>
+                            <select id="home-geo-province" aria-label="انتخاب استان در تحلیل جغرافیایی"></select>
+                            <figure class="petal-figure">
+                                <div class="petal-stage">
+                                    <svg id="petal-map" dir="ltr" role="group" aria-label="نقشه هشت‌پر استان‌ها" viewBox="-35 -31 635 574" preserveAspectRatio="xMidYMid meet">
+                                        <g id="petal-borders" aria-hidden="true"></g>
+                                        <g id="petal-flowers"></g>
+                                    </svg>
+                                    <div class="petal-controls" role="group" aria-label="بزرگ‌نمایی نقشه">
+                                        <button type="button" id="petal-plus" aria-label="بزرگ‌نمایی">+</button>
+                                        <button type="button" id="petal-minus" aria-label="کوچک‌نمایی">−</button>
+                                        <button type="button" id="petal-reset" aria-label="بازنشانی نمای نقشه">بازنشانی</button>
+                                    </div>
+                                </div>
+                                <figcaption>جای استان‌ها برای خوانایی کمی جابه‌جا شده است.</figcaption>
+                            </figure>
+                            <section class="petal-inspector" aria-label="امتیاز حوزه‌ها">
+                                <div class="petal-profile">
+                                    <svg viewBox="-37 -37 74 74" aria-hidden="true"><use id="petal-detail"></use></svg>
+                                    <div>
+                                        <h3 id="petal-name" aria-live="polite"></h3>
+                                        <p id="petal-coverage"></p>
+                                    </div>
+                                </div>
+                                <div class="petal-key"><span>از بالا در جهت ساعت‌گرد</span><span>امتیاز از ۱۰۰</span></div>
+                                <div id="petal-domains" role="group" aria-label="برجسته کردن حوزه در همه استان‌ها"></div>
+                            </section>
+                        </div>
+                    </section>
                     <section class="paper analysis-panel" id="home-compare" hidden aria-labelledby="home-compare-title">
                         <div class="analysis-heading">
                             <h2 id="home-compare-title">
@@ -212,12 +256,17 @@
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
                             </button>
                         </div>
-                        <p id="home-matrix-status" role="status"></p>
-                        <div class="analysis-body" id="home-matrix-body" hidden>
-                            <div class="matrix-plot">
-                                <canvas id="home-matrix-chart" role="img" tabindex="0"></canvas>
+                        <div class="matrix-content">
+                            <div id="home-matrix-status" role="status">
+                                <span id="home-matrix-message"></span>
+                                <button type="button" class="pill light" id="home-matrix-retry" hidden>تلاش دوباره</button>
                             </div>
-                            <div class="indicator-key" id="home-matrix-key" role="group" aria-label="موضوعات ماتریس وضعیت"></div>
+                            <div class="analysis-body" id="home-matrix-body" hidden>
+                                <div class="matrix-plot">
+                                    <canvas id="home-matrix-chart" role="img" tabindex="0"></canvas>
+                                </div>
+                                <div class="indicator-key" id="home-matrix-key" role="group" aria-label="موضوعات ماتریس وضعیت"></div>
+                            </div>
                         </div>
                     </section>
                     <section class="home-analysis">
@@ -474,7 +523,6 @@
                         <svg id="topic-leaders" aria-hidden="true"></svg>
                         <div id="left-chart-markers"></div>
                     </div>
-                    <div id="left-chart-caption"></div>
                 </div>
             </div>
 
