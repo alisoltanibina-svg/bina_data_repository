@@ -7,6 +7,11 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     transition:none; touch-action:pan-y pinch-zoom;
 }
 #entry-view-curtain { --curtain-dock-h:0px }
+#entry-launch-home > main,
+#entry-launch-home > footer > div { width:94% }
+@media(min-width:1101px) {
+    html:not(.atlas-view, .curtain-auth) #top-banner { padding-inline:3% }
+}
 .home-overview { display:grid; align-items:center; grid-template-columns:1fr 1.65fr 1fr; padding:12px 3%; gap:22px; min-height:285px }
 .home-overview select { margin-top:8px; font-size:15px }
 #home-detail { display:flex; text-align:center; line-height:1.55; margin:15px auto 18px; max-width:420px; font-size:14px }
