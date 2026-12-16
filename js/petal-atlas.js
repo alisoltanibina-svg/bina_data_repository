@@ -1,6 +1,6 @@
-// The public Atlas identifies each series by topic_name, province_name and year.
+// The Atlas already filters these rows to the latest published year of each topic.
 // The order here is geometric, independent of the order in either API response.
-function createPetalAtlas(scores, selectProvince, fa) {
+function createPetalAtlas(latestByTopic, selectProvince, fa) {
     'use strict';
     const domains = [
         ['معنویت و ارزش‌های دینی', '#1B5E20'],
@@ -27,40 +27,28 @@ function createPetalAtlas(scores, selectProvince, fa) {
         ['البرز',188.6,127.5]
     ].sort(([a],[b]) => a.localeCompare(b,'fa'));
 
-    const byYear = new Map();
-    for (const [name] of centers) {
-        domains.forEach(([topic], index) => {
-            for (const [year, value] of Object.entries(scores[topic]?.[name] || {})) {
-                if (!/^\d{4}$/.test(year)) continue;
-                if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) continue;
-                const score = Number(value);
-                if (!Number.isFinite(score) || score < 0 || score > 100) continue;
-                if (!byYear.has(year)) byYear.set(year, {profiles:new Map(), count:0});
-                const record = byYear.get(year);
-                if (!record.profiles.has(name)) record.profiles.set(name, Array(domains.length).fill(null));
-                record.profiles.get(name)[index] = score;
-                record.count++;
-            }
-        });
-    }
-    if (!byYear.size) return null;
+    const profiles = new Map(centers.map(([name]) => [name, Array(domains.length).fill(null)]));
+    const years = domains.map(([topic], index) => {
+        const records = latestByTopic[topic] || [];
+        for (const {province_name, index_score} of records) {
+            const values = profiles.get(province_name);
+            if (!values || (typeof index_score !== 'number' &&
+                !(typeof index_score === 'string' && index_score.trim()))) continue;
+            const score = Number(index_score);
+            if (Number.isFinite(score) && score >= 0 && score <= 100) values[index] = score;
+        }
+        return records[0]?.year;
+    });
+    if (![...profiles.values()].some(values => values.some(v => v !== null))) return null;
 
     const get = id => document.getElementById(id);
     const map = get('petal-map');
-    const panel = get('home-geo');
     const picker = get('home-geo-province');
-    const year = get('home-geo-year');
-    const years = [...byYear.keys()].sort((a,b) => b - a);
-    year.replaceChildren(...years.map(y => new Option(fa(y), y)));
-    year.value = years.find(y => byYear.get(y).count === centers.length * domains.length) || years[0];
-    year.disabled = false;
     picker.replaceChildren(...centers.map(([name]) => new Option(name,name)));
     const empty = Array(domains.length).fill(null);
-    const profile = name => byYear.get(year.value).profiles.get(name) || empty;
     const flowers = new Map();
     const rows = [];
-    let pinned, preview, locked = -1, emphasized = -1;
-    let animation;
+    let pinned, preview, locked = -1;
 
     function svg(tag, attrs, parent) {
         const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -77,50 +65,26 @@ function createPetalAtlas(scores, selectProvince, fa) {
         for (const path of paths.values()) svg('path', {d:path.getAttribute('d')}, borders);
     }
 
-    function draw(mark, score) {
-        mark.score = score;
+    function drawPetal(group, score, index) {
         if (score === null) {
-            mark.path.setAttribute('d','M0,-8 L0,-18');
-            mark.path.setAttribute('class','petal-missing');
-            mark.vein.removeAttribute('d');
+            svg('path', {d:'M0,-8 L0,-18', class:'petal-missing'}, group);
             return;
         }
         const r = 5 + .285 * score, w = .37 * r;
-        mark.path.removeAttribute('class');
-        mark.path.setAttribute('d',`M0,-3 Q${-w},${-.55*r} 0,${-r} Q${w},${-.55*r} 0,-3 Z`);
-        if (r < 8) mark.vein.removeAttribute('d');
-        else mark.vein.setAttribute('d',`M0,-5 L0,${-.8*r}`);
-    }
-
-    function paint(animate) {
-        cancelAnimationFrame(animation);
-        const changes = [];
-        for (const [name, flower] of flowers) {
-            const values = profile(name);
-            flower.marks.forEach((mark,i) => {
-                const from = mark.score, to = values[i];
-                if (animate && from != null && to != null && from !== to) changes.push({mark,from,to});
-                else draw(mark,to);
-            });
+        const d = `M0,-3 Q${-w},${-.55*r} 0,${-r} Q${w},${-.55*r} 0,-3 Z`;
+        const path = svg('path', {d}, group);
+        if (index === 7) {
+            path.setAttribute('stroke','#978b3d');
+            path.setAttribute('stroke-width','.55');
         }
-        if (!changes.length) return;
-        const start = performance.now();
-        function frame(time) {
-            const t = Math.min(1, Math.max(0, (time-start)/350));
-            for (const {mark,from,to} of changes) draw(mark, t === 1 ? to : from + (to-from)*t);
-            if (t < 1) animation = requestAnimationFrame(frame);
-        }
-        animation = requestAnimationFrame(frame);
+        if (r >= 8) svg('path', {class:'petal-vein',d:`M0,-5 L0,${-.8*r}`}, group);
     }
 
     function inspect(name) {
         const flower = flowers.get(name);
-        const values = profile(name);
+        const values = profiles.get(name) || empty;
         get('petal-name').textContent = flower ? name : 'یک استان را انتخاب کنید';
         get('petal-detail').setAttribute('href', flower ? '#' + flower.id : '');
-        const count = values.filter(v => v !== null).length;
-        get('petal-coverage').textContent = 'سال ' + fa(year.value) + ' · ' +
-            (count ? fa(count) + ' از ۸ حوزه' : 'داده موجود نیست');
         rows.forEach(({value}, i) => {
             value.textContent = values[i] === null ? 'داده موجود نیست' : fa(values[i]);
             value.classList.toggle('missing', values[i] === null);
@@ -148,8 +112,7 @@ function createPetalAtlas(scores, selectProvince, fa) {
     }
 
     function emphasize(index) {
-        emphasized = index;
-        for (const {marks} of flowers.values()) marks.forEach(({group},i) =>
+        for (const {marks} of flowers.values()) marks.forEach((group,i) =>
             group.classList.toggle('muted',index >= 0 && i !== index));
         rows.forEach(({button},i) => {
             button.classList.toggle('emphasized',i === index);
@@ -162,8 +125,10 @@ function createPetalAtlas(scores, selectProvince, fa) {
         button.type = 'button';
         const swatch = document.createElement('i');
         swatch.style.backgroundColor = color;
+        const year = document.createElement('small');
+        year.textContent = years[i] ? fa(years[i]) : '—';
         const value = document.createElement('b');
-        button.append(swatch,topic,value);
+        button.append(swatch,topic,year,value);
         // Opening the panel scrolls rows under the pointer. Wait for actual movement.
         let hovering = false;
         button.onpointermove = event => {
@@ -191,11 +156,11 @@ function createPetalAtlas(scores, selectProvince, fa) {
         const id = 'petal-flower-' + index;
         const face = svg('g',{id},group);
         svg('circle',{r:34,class:'petal-rim'},face);
+        const values = profiles.get(name);
         const marks = domains.map(([,color],i) => {
             const part = svg('g',{transform:'rotate(' + 45*i + ')',fill:color,class:'petal-mark'},face);
-            const path = svg('path', i === 7 ? {stroke:'#978b3d','stroke-width':.55} : {},part);
-            const vein = svg('path',{class:'petal-vein'},part);
-            return {group:part,path,vein};
+            drawPetal(part,values[i],i);
+            return part;
         });
         svg('circle',{r:3.8,class:'petal-center'},face);
         const flower = {id,group,x,y,marks};
@@ -217,17 +182,6 @@ function createPetalAtlas(scores, selectProvince, fa) {
     });
 
     picker.onchange = () => pin(picker.value);
-    year.onchange = () => {
-        showPreview(null);
-        paint(getComputedStyle(map).getPropertyValue('--petal-motion').trim() === '1');
-    };
-    document.addEventListener('keydown', event => {
-        if (panel.hidden || event.key !== 'Escape' || (!preview && emphasized === locked)) return;
-        event.stopImmediatePropagation();
-        showPreview(null);
-        emphasize(locked);
-    },true);
-
     // Zoom around the selection. Constrain panning to the original viewBox.
     const base = {x:-35,y:-31,width:635,height:574};
     let zoom = 1, drag, moved = false;
@@ -275,7 +229,6 @@ function createPetalAtlas(scores, selectProvince, fa) {
     };
     map.onpointerup = map.onpointercancel = map.onlostpointercapture = () => { drag = null; };
     setZoom(1);
-    paint(false);
     emphasize(-1);
     return {
         select, outline,
@@ -283,7 +236,6 @@ function createPetalAtlas(scores, selectProvince, fa) {
             showPreview(null);
             emphasize(locked);
             setZoom(1);
-            paint(false);
         }
     };
 }

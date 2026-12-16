@@ -142,19 +142,17 @@
                     </div>
                     <section class="paper analysis-panel" id="home-geo" hidden aria-labelledby="home-geo-title">
                         <div class="analysis-heading">
-                            <h2 id="home-geo-title">هشت‌پرِ استان‌ها</h2>
-                            <label class="petal-year">سال <select id="home-geo-year" disabled></select></label>
+                            <h2 id="home-geo-title">
+                                <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 22H7L2 35l12 2 12-3 12 2-5-14h-5M14 31v6m12-7v4"/><path d="M20 30Q10 18 10 13a10 10 0 0120 0Q30 18 20 30Z"/><circle cx="20" cy="13" r="4"/></svg>
+                                هشت‌پرِ استان‌ها
+                            </h2>
+                            <select id="home-geo-province" aria-label="انتخاب استان در تحلیل جغرافیایی"></select>
                             <button type="button" class="analysis-close" id="home-geo-close" aria-label="بستن تحلیل جغرافیایی">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
                             </button>
                         </div>
-                        <div id="home-geo-status" role="status">
-                            <p id="home-geo-message"></p>
-                            <button class="pill light" type="button" id="home-geo-retry" hidden>تلاش دوباره</button>
-                        </div>
+                        <p id="home-geo-status" role="status" hidden>داده‌ای برای نمایش استان‌ها در دسترس نیست.</p>
                         <div id="home-geo-body" hidden>
-                            <p class="petal-guide">هر گلبرگ یک حوزه است و طول آن امتیاز آن حوزه را نشان می‌دهد.</p>
-                            <select id="home-geo-province" aria-label="انتخاب استان در تحلیل جغرافیایی"></select>
                             <figure class="petal-figure">
                                 <div class="petal-stage">
                                     <svg id="petal-map" dir="ltr" role="group" aria-label="نقشه هشت‌پر استان‌ها" viewBox="-35 -31 635 574" preserveAspectRatio="xMidYMid meet">
@@ -167,17 +165,16 @@
                                         <button type="button" id="petal-reset" aria-label="بازنشانی نمای نقشه">بازنشانی</button>
                                     </div>
                                 </div>
-                                <figcaption>جای استان‌ها برای خوانایی کمی جابه‌جا شده است.</figcaption>
                             </figure>
                             <section class="petal-inspector" aria-label="امتیاز حوزه‌ها">
                                 <div class="petal-profile">
                                     <svg viewBox="-37 -37 74 74" aria-hidden="true"><use id="petal-detail"></use></svg>
                                     <div>
                                         <h3 id="petal-name" aria-live="polite"></h3>
-                                        <p id="petal-coverage"></p>
+                                        <p class="petal-guide">هر گلبرگ یک حوزه است و طول آن امتیاز آن حوزه را نشان می‌دهد.</p>
                                     </div>
                                 </div>
-                                <div class="petal-key"><span>از بالا در جهت ساعت‌گرد</span><span>امتیاز از ۱۰۰</span></div>
+                                <div class="petal-key"><span>حوزه</span><span>سال</span><span>امتیاز از ۱۰۰</span></div>
                                 <div id="petal-domains" role="group" aria-label="برجسته کردن حوزه در همه استان‌ها"></div>
                             </section>
                         </div>

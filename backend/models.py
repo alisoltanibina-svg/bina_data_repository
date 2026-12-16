@@ -501,6 +501,22 @@ class ExplorerModule(Base):
     filter: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class Book(Base):
+    __tablename__ = "books"
+    __table_args__ = (
+        CheckConstraint(r"title ~ '\S'", name="ck_books_title_nonblank"),
+        CheckConstraint(r"author ~ '\S'", name="ck_books_author_nonblank"),
+        {"schema": "introduction"},
+    )
+
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    book_id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    cover_url: Mapped[str | None] = mapped_column(Text)
+    date: Mapped[date | None] = mapped_column(Date)
+    author: Mapped[str] = mapped_column(Text, nullable=False)
+    summary: Mapped[str | None] = mapped_column(Text)
+
+
 class StatBook(Base):
     __tablename__ = 'stat_books'
     __table_args__ = (

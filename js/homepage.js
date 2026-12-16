@@ -737,9 +737,12 @@
         drawTrend(trendTopic, scores, [...reported].sort((a,b) => a - b));
     }
 
-    // Both year-based views use the same province-level series.
-    async function loadHistory() {
-        if (historyScores) return historyScores;
+    async function openTrends() {
+        if (!selectedProvinces.size) addProvince(province.value);
+        renderTrends();
+        if (historyScores) return;
+        trendStatus.hidden = false;
+        trendStatus.textContent = 'در حال دریافت روند امتیازها…';
         const request = new AbortController();
         historyRequest = request;
         try {
@@ -750,24 +753,12 @@
             if (request.signal.aborted) return;
             if (!scores || typeof scores !== 'object' || Array.isArray(scores)) throw new Error('Missing trend scores');
             historyScores = scores;
-            return scores;
+            renderTrends();
         } catch (error) {
-            if (!request.signal.aborted) throw error;
+            if (request.signal.aborted) return;
+            trendStatus.textContent = 'نمایش روندها ممکن نشد. دوباره تلاش کنید.';
         } finally {
             if (historyRequest === request) historyRequest = null;
-        }
-    }
-
-    async function openTrends() {
-        if (!selectedProvinces.size) addProvince(province.value);
-        renderTrends();
-        if (historyScores) return;
-        trendStatus.hidden = false;
-        trendStatus.textContent = 'در حال دریافت روند امتیازها…';
-        try {
-            if (await loadHistory()) renderTrends();
-        } catch {
-            trendStatus.textContent = 'نمایش روندها ممکن نشد. دوباره تلاش کنید.';
         }
     }
 
@@ -778,33 +769,16 @@
     });
 
     let petalAtlas;
-    async function openGeography() {
-        if (petalAtlas) return petalAtlas.select(province.value);
-        const message = get('geo-message');
-        get('geo-retry').hidden = true;
-        message.textContent = 'در حال دریافت امتیاز استان‌ها…';
-        try {
-            const scores = await loadHistory();
-            if (!scores || get('geo').hidden) return;
-            petalAtlas = createPetalAtlas(scores, selectProvince, fa);
-            if (!petalAtlas) {
-                message.textContent = 'داده‌ای برای نمایش استان‌ها در دسترس نیست.';
-                return;
-            }
-            petalAtlas.outline(paths);
-            petalAtlas.select(province.value);
-            get('geo-status').hidden = true;
-            get('geo-body').hidden = false;
-        } catch {
-            message.textContent = 'نمایش هشت‌پر استان‌ها ممکن نشد.';
-            get('geo-retry').hidden = false;
+    bindAnalysis('geo', () => {
+        if (!petalAtlas) {
+            petalAtlas = createPetalAtlas(mapScoresByTopic, selectProvince, fa);
+            get('geo-status').hidden = !!petalAtlas;
+            get('geo-body').hidden = !petalAtlas;
+            get('geo-province').disabled = !petalAtlas;
+            petalAtlas?.outline(paths);
         }
-    }
-    get('geo-retry').onclick = openGeography;
-    bindAnalysis('geo', openGeography, () => {
-        historyRequest?.abort();
-        petalAtlas?.close();
-    }, 'start');
+        petalAtlas?.select(province.value);
+    }, () => petalAtlas?.close());
 
     function render() {
         const rows = rowsFor(topic.value);
