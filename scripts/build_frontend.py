@@ -41,7 +41,7 @@ CSS_URL_RE = re.compile(
 VERSION_PLACEHOLDER = "__ASSET_VERSION__"
 # Bump this when the generated public artifact format changes without a source
 # asset changing, so immutable release URLs remain content-accurate.
-BUILD_FORMAT_VERSION = b"asset-minify-v4-public-inputs"
+BUILD_FORMAT_VERSION = b"asset-minify-v5-nested-templates"
 
 
 def minify_css(text: str) -> str:
@@ -119,9 +119,15 @@ def minify_javascript(text: str) -> str:
     unnecessary inline whitespace; original line breaks are retained to protect
     JavaScript's automatic-semicolon-insertion behavior.
     """
+    result, _ = _scan_javascript(text)
+    return result.strip() + "\n"
+
+
+def _scan_javascript(text: str, index: int = 0, *, interpolation: bool = False) -> tuple[str, int]:
+    """Scan code up to EOF or the matching } of a template interpolation."""
     result: list[str] = []
-    index = 0
     length = len(text)
+    brace_depth = 0
     pending_space = False
     pending_newline = False
     previous_token: str | None = None
@@ -173,8 +179,13 @@ def minify_javascript(text: str) -> str:
                 continue
             if char == quote:
                 return text[start : cursor + 1], cursor + 1
+            if quote == "`" and text.startswith("${", cursor):
+                # Reuse the lexer for expressions (including nested templates,
+                # comments and regexes), but preserve the entire original literal.
+                _, cursor = _scan_javascript(text, cursor + 2, interpolation=True)
+                continue
             cursor += 1
-        raise ValueError("Unterminated JavaScript string")
+        raise ValueError(f"Unterminated JavaScript string at line {text.count(chr(10), 0, start) + 1}")
 
     def copy_regex() -> tuple[str, int]:
         start = index
@@ -259,6 +270,14 @@ def minify_javascript(text: str) -> str:
             append_token(text[start:index], "number")
             continue
 
+        if interpolation:
+            if char == "{":
+                brace_depth += 1
+            elif char == "}":
+                if brace_depth == 0:
+                    return "", index + 1
+                brace_depth -= 1
+
         operator = text[index : index + 3]
         if operator not in {"===", "!==", ">>>", "**=", "&&=", "||=", "??=", "..."}:
             operator = text[index : index + 2]
@@ -267,7 +286,9 @@ def minify_javascript(text: str) -> str:
         append_token(operator, operator)
         index += len(operator)
 
-    return "".join(result).strip() + "\n"
+    if interpolation:
+        raise ValueError("Unterminated JavaScript template interpolation")
+    return "".join(result), index
 
 def _is_mutable_upload(relative: Path) -> bool:
     return relative.as_posix().startswith(("assets/images/avatars/","assets/images/places/"))
@@ -401,7 +422,11 @@ def build(source_root: Path, output: Path, requested_version: str | None = None)
         config_path.write_text(config_text.replace(VERSION_PLACEHOLDER, version), encoding="utf-8")
 
         for path in (staging / "js").rglob("*.js"):
-            path.write_text(minify_javascript(path.read_text(encoding="utf-8")), encoding="utf-8")
+            try:
+                minified = minify_javascript(path.read_text(encoding="utf-8"))
+            except ValueError as exc:
+                raise ValueError(f"{path.relative_to(staging)}: {exc}") from exc
+            path.write_text(minified, encoding="utf-8")
 
         manifest_path = staging / "webmanifest.json"
         if manifest_path.exists():
