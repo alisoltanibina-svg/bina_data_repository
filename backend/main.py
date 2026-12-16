@@ -1296,6 +1296,9 @@ app.include_router(build_poi_router(_require_admin, _require_user))
 from backend.statistics_routes import build_router as build_statistics_router
 app.include_router(build_statistics_router(_require_user))
 
+from backend.survey_routes import build_router as build_surveys_router
+app.include_router(build_surveys_router(_require_user))
+
 from backend.poi_explore import build_router as build_poi_explore_router
 app.include_router(build_poi_explore_router(_require_admin, _require_user))
 from backend.poi_manual import build_router as build_poi_manual_router

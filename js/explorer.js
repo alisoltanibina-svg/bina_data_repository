@@ -191,6 +191,7 @@ async function loadExplorerData() {
 
         if (!response.ok) throw new Error(data.detail || "Explorer unavailable");
         explorerModules = data.modules || [];
+        if (!explorerModules.some(m => m.page_key === 'surveys')) explorerModules.push({module_name:'?????????', page_key:'surveys', kind:'surveys', active:true, description:'???? ????????? ? ????? ???????'});
         topicsColorData = data.colors;
         topicsHierarchy = data.hierarchy;
         provincesList = data.provinces;
@@ -207,6 +208,10 @@ async function loadExplorerData() {
         const queryTopic = urlParams.get('topic');
         const querySource = urlParams.get('source');
         const queryOpenTopic = urlParams.get('openTopic');
+        if (urlParams.get('module') === 'surveys') {
+            await enterExplorerModule(explorerModules.find(module => module.page_key === 'surveys'));
+            return;
+        }
         if (urlParams.get('module') === 'statistics') {
             const statistics = explorerModules.find(module => module.kind === 'statistics');
             if (statistics) await enterExplorerModule(statistics);
@@ -559,6 +564,7 @@ function selectDefaultExplorerIndicator(topics) {
 function normalizeExplorerModule(module) {
     const name = String(module.module_name || '').replace(/[\s\u200c-]+/g, '').replace(/آ/g, 'ا').toLowerCase();
     const reference = String(module.ref_table || '').trim().toLowerCase();
+    if (module.page_key === 'surveys') return {...module, kind:'surveys', active:true};
     // The yearbooks page ships with this frontend. Legacy catalogs may still
     // describe its module as inactive or omit its kind until the backend refreshes.
     if (module.kind === 'statistics' || name.startsWith('امارنامه') ||
@@ -574,7 +580,8 @@ async function enterExplorerModule(module, {autoSelect = true} = {}) {
     const key=module.page_key || (module.kind==='monitor'?'dashboards':module.kind);
     if(!key){showNotice('این بخش در حال آماده‌سازی است.');return;}
     if(!(await window.BinaAccess.canAccess(key))){window.BinaAccess.showDenied(key);return;}
-    if (!module.active) {showNotice('این بخش در حال آماده‌سازی است.');return;}
+    if (!module.active && key !== 'surveys') {showNotice('این بخش در حال آماده‌سازی است.');return;}
+    if (key === 'surveys') { window.location.assign(SITE.page('surveys.html')); return; }
     if (module.kind === 'statistics') { window.location.assign(SITE.page('statistics.html')); return; }
     if (module.kind === 'locations') { window.location.assign(SITE.page('locations.html')); return; }
     activeExplorerModule = module;
