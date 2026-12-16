@@ -506,13 +506,14 @@ class Book(Base):
     __table_args__ = (
         CheckConstraint(r"title ~ '\S'", name="ck_books_title_nonblank"),
         CheckConstraint(r"author ~ '\S'", name="ck_books_author_nonblank"),
+        CheckConstraint("date BETWEEN 1 AND 9999", name="ck_books_year"),
         {"schema": "introduction"},
     )
 
     title: Mapped[str] = mapped_column(Text, nullable=False)
     book_id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     cover_url: Mapped[str | None] = mapped_column(Text)
-    date: Mapped[date | None] = mapped_column(Date)
+    date: Mapped[int | None] = mapped_column(Integer)
     author: Mapped[str] = mapped_column(Text, nullable=False)
     summary: Mapped[str | None] = mapped_column(Text)
 
