@@ -454,7 +454,7 @@
         highlightMatrixPoint(index);
     };
 
-    function setupProvincePicker(id, onChange) {
+    function setupProvincePicker(id, onChange, onOnly) {
         const picker = get(id + '-picker');
         const options = get(id + '-options');
         for (const name of names) {
@@ -463,7 +463,21 @@
             input.type = 'checkbox';
             input.value = name;
             label.append(input, name);
-            options.append(label);
+            if (onOnly) {
+                const row = document.createElement('div');
+                row.className = 'province-option';
+                const only = document.createElement('button');
+                only.type = 'button';
+                only.textContent = 'فقط';
+                only.setAttribute('aria-label', 'فقط ' + name);
+                only.onclick = () => {
+                    picker.open = false;
+                    onOnly(name);
+                    picker.querySelector('summary').focus({preventScroll:true});
+                };
+                row.append(label, only);
+                options.append(row);
+            } else options.append(label);
         }
         options.onchange = event => onChange(event.target.value, event.target.checked);
         picker.ontoggle = () => {
@@ -521,6 +535,10 @@
             if (checked) compareProvinces.add(name);
             else compareProvinces.delete(name);
             renderComparison();
+        }, name => {
+            compareProvinces = new Set([name]);
+            selectProvince(name);
+            renderComparison();
         });
         get('compare-all').onclick = () => {
             compareProvinces = new Set(names);
@@ -530,6 +548,12 @@
             compareProvinces.clear();
             renderComparison();
         };
+    }
+
+    function markComparedProvince() {
+        for (const button of compareChart.querySelectorAll('button')) {
+            button.setAttribute('aria-pressed', String(button.value === province.value));
+        }
     }
 
     function renderComparison(name = compareTopic) {
@@ -548,19 +572,34 @@
                 ? 'برای ' + fa(missing) + ' استان داده‌ای ثبت نشده است.'
                 : 'برای مقایسه، یک یا چند استان را انتخاب کنید.';
         }
+        // Scores follow the province even when changing indicators reorders the rows.
+        const previousScores = new Map(Array.from(compareChart.querySelectorAll('button'), button =>
+            [button.value, button.querySelector('i').style.getPropertyValue('--score')]));
         compareChart.replaceChildren(...rows.map(row => {
             const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.value = row.province_name;
+            button.onclick = () => selectProvince(row.province_name);
             const rank = document.createElement('small');
             rank.textContent = valid(row.province_rank) ? fa(row.province_rank) : '—';
             const bar = document.createElement('i');
-            bar.style.setProperty('--score', Math.max(0, Math.min(100, row.index_score)) + '%');
+            const score = Math.max(0, Math.min(100, row.index_score)) + '%';
+            const previous = previousScores.get(row.province_name) || '0%';
+            bar.style.setProperty('--score', score);
+            if (previous !== score) {
+                bar.style.setProperty('--previous-score', previous);
+                bar.className = 'score-changing';
+            }
             const value = document.createElement('b');
             value.textContent = fa(row.index_score);
-            item.setAttribute('aria-label', row.province_name + '، رتبه کشوری ' + rank.textContent +
+            button.setAttribute('aria-label', row.province_name + '، رتبه کشوری ' + rank.textContent +
                 '، امتیاز ' + value.textContent);
-            item.append(rank, row.province_name, bar, value);
+            button.append(rank, row.province_name, bar, value);
+            item.append(button);
             return item;
         }));
+        markComparedProvince();
     }
 
     bindAnalysis('compare', renderComparison, () => { get('compare-picker').open = false; }, 'start');
@@ -721,6 +760,7 @@
         } else detail.textContent = 'برای این استان امتیازی ثبت نشده است.';
         paintMap(rows);
         ranking(rows);
+        if (!get('compare').hidden) markComparedProvince();
         trend();
         updateMatrix();
     }

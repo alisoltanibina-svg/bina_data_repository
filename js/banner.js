@@ -50,7 +50,7 @@
     const menu = root.querySelector('#home-menu');
     const nav = root.querySelector('#home-nav');
     const accountLinks = [root.querySelector('#btn-profile')];
-    if (['profile','tickets','contributions'].includes(page)) {
+    if (['profile','tickets','contributions','admin'].includes(page)) {
         const accountNav = document.createElement('nav');
         accountNav.className = 'account-sections';
         accountNav.setAttribute('aria-label','بخش‌های حساب کاربری');

@@ -747,7 +747,7 @@ body.profile-body #profile-main .profile-photo-clear { line-height: 22px; color:
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 26px 18px; text-align: start;
 }
-#profile-main .profile-field-half, #profile-main #profile-submit { grid-column: span 2; }
+#profile-main .profile-field-half { grid-column: span 2; }
 body.profile-body #profile-main .register-field { min-width: 0; }
 body.profile-body #profile-main .register-field input {
     height: 44px; padding: 0 16px; border: 1px solid transparent;

@@ -41,7 +41,9 @@ body.profile-body .register-card .register-field input {
     outline:2px solid var(--ui-focus); outline-offset:2px;
 }
 #entry-auth-stage form { gap:16px }
-#entry-auth-stage .register-submit,body.profile-body .register-submit,.account-page-body .support-button:not(.secondary) {
+#entry-auth-stage .register-submit,body.profile-body .register-submit,.account-page-body .support-button:not(.secondary),
+.admin-body .admin-btn:not(.admin-btn-danger,.admin-btn-ghost),.admin-body .place-primary,
+.admin-body .access-editor button:first-child {
     background:linear-gradient(115deg,#696931,var(--ui-primary-hover)); color:var(--ui-on-primary);
     border-radius:var(--ui-radius-pill); min-height:46px; font-weight:700;
 }
@@ -64,21 +66,23 @@ body.profile-body .register-workspace {
     min-height:0; align-items:flex-start;
     padding:0 20px calc(48px + var(--profile-keyboard-inset,0px));
 }
-body.profile-body #profile-main { width:min(940px,100%); padding:28px 36px 36px }
-body.profile-body #profile-main h1 { font-size:26px; margin:4px auto 22px }
+body.profile-body #profile-main { width:min(880px,100%); padding:24px 30px 30px }
+body.profile-body #profile-main h1 { font-size:26px; margin:4px auto 18px }
 body.profile-body #profile-form {
-    display:grid; grid-template-columns:175px minmax(0,1fr); align-items:start; gap:30px;
-    border-top:1px solid var(--ui-border); padding-top:24px;
+    display:grid; grid-template-columns:clamp(168px,21vw,200px) minmax(0,1fr);
+    grid-template-areas:"photo fields" "save fields"; grid-template-rows:1fr auto; gap:16px 24px;
+    border-top:1px solid var(--ui-border); padding-top:20px;
 }
 #profile-main .profile-photo {
-    background:var(--site-paper); padding:22px 10px; border-radius:18px; border:1px solid var(--ui-border)
+    grid-area:photo; justify-content:center; margin:0; padding:14px 10px;
+    background:var(--site-paper); border-radius:18px; border:1px solid var(--ui-border)
 }
 body.profile-body #profile-main .profile-photo-btn {
     width:100px; height:100px; color:var(--ui-primary); border-color:var(--ui-border-strong)
 }
 .photo-prompt { color:var(--ui-primary); cursor:pointer; font-weight:700; font-size:15px }
 .profile-photo:not(:has(.is-image)) .profile-photo-clear { display:none }
-#profile-main .profile-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+#profile-main .profile-fields { grid-area:fields; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
 #profile-main .profile-field-half { grid-column:auto }
 body.profile-body #profile-main .register-field input {
     height:56px; padding-inline:15px; background:var(--ui-surface); color:var(--ui-text-strong);
@@ -87,7 +91,7 @@ body.profile-body #profile-main .register-field input {
 body.profile-body #profile-main .register-field > span { top:28px; font-size:15px }
 body.profile-body #profile-main .register-field input:is(:focus,:not(:placeholder-shown),.is-filled) + span { font-size:12px; top:5px }
 body.profile-body #profile-main #phone { background:var(--ui-surface-muted) }
-body.profile-body #profile-main #profile-submit { grid-column:1 / -1; width:min(100%,260px); justify-self:end }
+body.profile-body #profile-main #profile-submit { grid-area:save; width:100% }
 body.account-page-body .account-page-shell { width:min(1150px,100%); margin:0 auto 42px }
 body.guest-support-body .account-page-shell { margin-top:calc(var(--site-header-height) + 48px) }
 body.account-page-body .account-page-desk { padding:28px; --account-cream:var(--ui-surface); --account-shadow:0 0 0 1px var(--ui-border) }
@@ -102,16 +106,19 @@ body.account-page-body .account-page-desk { padding:28px; --account-cream:var(--
     body.profile-body .register-workspace { padding-inline:12px }
     body.profile-body #profile-main,body.account-page-body .account-page-desk { padding:20px 16px }
     body.profile-body #profile-main h1 { font-size:23px; margin-bottom:12px }
-    body.profile-body #profile-form { grid-template-columns:1fr; gap:10px; padding-top:14px }
-    #profile-main .profile-photo { flex-direction:row; justify-content:center; padding:10px; gap:15px; margin-bottom:6px }
-    body.profile-body #profile-main .profile-photo-btn { width:68px; height:68px }
+    body.profile-body #profile-form {
+        grid-template-columns:minmax(0,1fr); grid-template-areas:"photo" "save" "fields";
+        grid-template-rows:auto; gap:12px; padding-top:14px;
+    }
+    #profile-main .profile-photo { flex-direction:row; padding:8px; gap:12px }
+    body.profile-body #profile-main .profile-photo-btn { width:60px; height:60px }
     #profile-main .profile-fields { gap:12px }
-    body.profile-body #profile-main #profile-submit { width:100% }
     html.curtain-auth #entry-auth-shell { padding:24px 20px }
     html.curtain-auth #entry-view-curtain::before { background-image:linear-gradient(to top,#f5eddb12,#f5eddb 100%),var(--site-landscape); background-size:100% 36%,auto 36%; background-position:center bottom,80% bottom }
     body.guest-support-body .account-page-shell { margin-top:calc(var(--site-header-height) + 20px) }
 }
 @media(max-width:540px) {
     .account-sections { display:grid; grid-template-columns:1fr 1fr; width:100% }
+    .account-sections #btn-admin-panel { grid-column:1/-1 }
     #profile-main .profile-fields { grid-template-columns:minmax(0,1fr) }
 }

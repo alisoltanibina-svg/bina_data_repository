@@ -197,7 +197,7 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
 /* One header for the landing screens, analytical workspaces and account pages. */
 #top-banner {
     position:fixed; inset:0 0 auto; width:100%; height:var(--site-header-height);
-    display:flex; align-items:center; justify-content:space-between; gap:20px;
+    display:flex; align-items:center; gap:clamp(20px,2.4vw,36px);
     box-sizing:border-box; padding:env(safe-area-inset-top,0px) max(3%, (100% - 1280px) / 2) 0;
     background:var(--site-header-bg); color:var(--ui-text-strong);
     border-bottom:1px solid var(--ui-border); z-index:2000;
@@ -220,19 +220,13 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
 #top-banner .user-role { max-width:142px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 #top-banner .banner-auth-btn { gap:8px; padding-inline:18px; font-size:15px; background:linear-gradient(115deg,#696931,var(--ui-primary-hover)) }
 #top-banner .user-circle { width:40px; height:40px }
-#top-banner .banner-left { flex:none }
-@media(min-width:1101px) {
-    #top-banner { display:grid; grid-template-columns:1fr auto 1fr }
-    #top-banner .institution { justify-self:start }
-    #top-banner .banner-left { justify-self:end }
-}
+#top-banner .banner-left { flex:none; margin-inline-start:auto }
 @media(max-width:1100px) {
     #top-banner { padding-inline:2%; font-size:14px }
     #top-banner .user-texts { display:none }
 }
 @media(max-width:900px) {
     #top-banner { gap:8px; padding-inline:12px }
-    #top-banner .institution { margin-inline-end:auto }
     #home-menu {
         width:42px; height:44px; display:grid; place-items:center;
         border:0; color:inherit; background:none; cursor:pointer;

@@ -69,8 +69,14 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .province-options input { width:17px; height:17px; margin:0; cursor:pointer }
 .province-options label:has(:checked) { background:var(--ui-selected); color:var(--olive); font-weight:700 }
 .province-options label:is(:hover,:focus-within) { background:var(--ui-hover) }
-#home-compare { scroll-margin-block-start:clamp(10px,100dvh - var(--site-header-height) - 660px,210px) }
-#home-compare-options label + label { margin-top:2px }
+#home-compare { scroll-margin-block-start:min(25vh,210px) }
+#home-compare-options { scroll-padding-block-start:56px }
+.province-option { display:flex; align-items:center; gap:4px; margin-top:2px }
+.province-option label { flex:1; padding-inline:6px; gap:6px }
+.home .province-option button {
+    flex:none; padding:6px 9px; color:var(--olive); border-radius:9px; font-size:14px; font-weight:700;
+}
+.home .province-option button:is(:hover,:focus-visible) { background:var(--ui-selected) }
 .province-actions {
     position:sticky; top:-6px; display:flex; gap:6px; padding:6px 0;
     border-bottom:1px solid var(--line); margin-bottom:5px; background:var(--ui-surface);
@@ -88,27 +94,33 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 #home-compare-year { font-size:14px; color:var(--ui-muted) }
 #home-compare-status { text-align:center; font-size:15px }
 #home-compare-chart { list-style:none; margin:8px 0 0; padding:0 }
-#home-compare-chart li {
-    display:grid; grid-template-columns:23px 124px minmax(0,1fr) 3.4em; align-items:center;
-    gap:7px; padding:4px; border-radius:8px; break-inside:avoid;
+#home-compare-chart button {
+    display:grid; width:100%; text-align:start; grid-template-columns:23px 124px minmax(0,1fr) 3.4em; align-items:center;
+    gap:7px; padding:6px 4px; border-radius:8px;
     font-size:14px; line-height:1.55;
 }
-#home-compare-chart li:hover { background:var(--ui-surface) }
+#home-compare-chart button:hover { background:var(--ui-surface) }
+#home-compare-chart button[aria-pressed=true] { background:var(--ui-selected); color:var(--olive); font-weight:800 }
 #home-compare-chart small { text-align:center; color:var(--ui-muted); font-size:13px }
 #home-compare-chart b { text-align:left; color:var(--olive) }
-#home-compare-chart i { background:var(--ui-border); height:10px; border-radius:8px }
+#home-compare-chart i { background:var(--ui-border); height:8px; border-radius:999px }
 #home-compare-chart i::before {
     content:""; display:block; height:100%; width:var(--score); border-radius:inherit;
-    background:linear-gradient(to left,var(--olive),#a6a964);
+    background:linear-gradient(to left,var(--olive),#808341 55%,#a6a964);
 }
-@media(min-width:1050px) {
-    #home-compare-chart:has(li:nth-child(15)) { columns:2; column-gap:32px; column-rule:1px solid var(--line) }
+@media(prefers-reduced-motion:no-preference) {
+    #home-compare-chart .score-changing::before {
+        animation:compare-score 360ms cubic-bezier(.22,1,.36,1);
+    }
 }
-@media(max-width:1049px) {
-    #home-compare { scroll-margin-block-start:min(25vh,210px) }
+@keyframes compare-score {
+    from { width:var(--previous-score) }
+}
+@media(min-width:801px) {
+    #home-compare-key.indicator-key { position:sticky; top:12px; align-self:start; grid-auto-rows:minmax(44px,auto) }
 }
 @media(max-width:540px) {
-    #home-compare-chart li { grid-template-columns:18px 105px minmax(0,1fr) 3.4em; gap:5px; font-size:13px }
+    #home-compare-chart button { grid-template-columns:18px 105px minmax(0,1fr) 3.4em; gap:5px; font-size:13px; min-height:40px }
     .analysis-body h3 { font-size:17px }
 }
 #home-trends-provinces { display:flex; flex-wrap:wrap; gap:6px }
