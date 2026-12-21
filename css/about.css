@@ -1,0 +1,65 @@
+body { margin:0 }
+#about { padding-top:var(--site-header-height); background:var(--ui-page-bg) }
+#about main,#about footer>div { width:94% }
+#about main { padding-top:0 }
+.about-hero {
+    background:linear-gradient(180deg,var(--site-header-bg),transparent 90%),
+        var(--site-landscape) center bottom/cover no-repeat;
+    background-color:var(--site-header-bg); text-align:center;
+    padding:clamp(34px,4vw,70px) 4% clamp(62px,7vw,128px);
+}
+#about h1 { font-size:clamp(26px,3vw,44px) }
+.about-hero p { font-size:clamp(16px,1.4vw,21px); font-weight:650 }
+.crumbs { padding:14px 0; border-bottom:1px solid var(--line); font-size:14px }
+.crumbs a { color:var(--olive); margin-inline-end:8px }
+#about h2 { font-size:clamp(21px,1.65vw,27px); text-wrap:balance }
+#about h2::before { content:""; display:inline-block; width:28px; height:3px; vertical-align:middle; background:var(--olive); margin-inline-end:12px }
+#about main p { text-wrap:pretty; text-align:justify; line-height:2.1; color:var(--ui-text) }
+.about-opening {
+    display:grid; grid-template-columns:1.15fr 1fr; align-items:center;
+    gap:5%; padding:38px 0; border-bottom:1px solid var(--line);
+}
+.about-opening img { width:100%; height:auto; max-height:430px; object-fit:contain }
+.guide {
+    display:grid; grid-template-columns:minmax(230px,270px) minmax(0,860px);
+    justify-content:center; align-items:start; gap:5%; padding:42px 0;
+}
+.guide nav { padding:20px; position:sticky; top:calc(var(--site-header-height) + 22px) }
+.guide nav strong { display:block; padding:0 10px 12px }
+.guide nav a { display:flex; align-items:center; gap:12px; padding:10px; border-top:1px solid var(--line) }
+.guide nav span { color:var(--olive); font-size:14px; font-weight:750 }
+.guide nav a:hover,.guide nav a:focus-visible { background:var(--ui-hover) }
+.guide section { scroll-margin-top:calc(var(--site-header-height) + 20px) }
+.guide section+section { margin-top:32px; border-top:1px solid var(--line); padding-top:30px }
+.guide h3 { margin-top:22px; color:var(--olive) }
+.guide ul,.guide ol,.dimensions { margin:18px 0; padding:0; list-style:none }
+.guide ul,.dimensions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.guide ul li,.dimensions>div {
+    border:1px solid var(--line); background:var(--site-paper); border-radius:16px; padding:18px;
+}
+.guide li strong,.dimensions h3 { font-size:17px; color:var(--olive); display:block; margin:0 0 6px }
+.guide .dimensions p { margin:0 }
+.guide ol { counter-reset:step }
+.guide ol li { position:relative; padding:10px 52px 14px 0; counter-increment:step }
+.guide ol li::before {
+    content:counter(step,persian); position:absolute; right:0; top:10px;
+    background:var(--ui-selected); color:var(--olive); width:36px; line-height:36px;
+    text-align:center; font-weight:800; border-radius:50%;
+}
+.guide-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px }
+@media(min-width:1101px) { #top-banner { padding-inline:3% } }
+@media(max-width:960px) {
+    .guide,.about-opening { display:block; padding:24px 0 }
+    .about-opening img { display:block; width:min(100%,560px); margin:auto }
+    .guide nav { position:static; margin-bottom:28px }
+}
+@media(max-width:600px) {
+    #about main { width:90%; font-size:15px }
+    .about-hero {
+        background-image:linear-gradient(var(--site-header-bg) 34%,transparent 86%),var(--site-landscape);
+        background-size:100% 100%,100% auto; padding:30px 6% 20vw;
+    }
+    .guide ul,.dimensions { grid-template-columns:1fr }
+    #about h2::before { width:14px; margin-inline-end:6px }
+    .guide-actions { justify-content:center }
+}

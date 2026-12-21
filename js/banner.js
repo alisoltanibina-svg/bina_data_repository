@@ -14,6 +14,7 @@
         </a>
         <nav id="home-nav" aria-label="ناوبری اصلی">
             <a href="${home}" data-nav="home">صفحه اصلی</a>
+            <a href="${SITE.page('about.html')}" data-nav="about">درباره سامانه</a>
             <a href="${SITE.page('support.html')}" data-nav="support">پشتیبانی</a>
             <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
         </nav>` +

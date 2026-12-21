@@ -632,11 +632,7 @@ async function loadAllData() {
 }
 
 function updateTopicColors(tObj, options = {}) {
-    if (tObj?.topic_name === 'شاخص جامع فرهنگی اجتماعی') {
-        // Use the homepage palette while keeping the Atlas scale fixed at 0–100.
-        currentLowerRgb = {r:239, g:233, b:204};
-        currentUpperRgb = {r:87, g:91, b:35};
-    } else if(tObj && tObj.lower_color && tObj.upper_color) {
+    if (tObj && tObj.lower_color && tObj.upper_color) {
         currentLowerRgb = hexToRgb(tObj.lower_color);
         currentUpperRgb = hexToRgb(tObj.upper_color);
     } else {

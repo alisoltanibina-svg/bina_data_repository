@@ -856,25 +856,61 @@
         return item;
     }
 
-    function setupReportScroll(list) {
+    function setupReportScroll(list, reports) {
         const prev = get('reports-prev');
         const next = get('reports-next');
-        function update() {
-            const max = list.scrollWidth - list.clientWidth;
-            const offset = Math.abs(list.scrollLeft);
-            prev.disabled = offset < 1;
-            next.disabled = offset >= max - 1;
-            prev.hidden = next.hidden = max < 1;
+        const count = reports.length;
+        if (count < 2) {
+            prev.hidden = next.hidden = true;
+            return;
         }
-        function move(direction) {
-            const step = list.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(list).columnGap);
-            list.scrollBy({ left:direction * step });
+        list.classList.toggle('report-pair', count === 2);
+        // Buffer either end for native RTL swipes without tripling a large catalogue.
+        const buffer = Math.min(count, 6);
+        function copy(report) {
+            const item = reportCard(report);
+            item.setAttribute('aria-hidden','true');
+            item.firstElementChild.tabIndex = -1;
+            return item;
         }
-        prev.onclick = () => move(1);
-        next.onclick = () => move(-1);
-        list.addEventListener('scroll', update, { passive:true });
-        new ResizeObserver(update).observe(list);
-        update();
+        list.prepend(...reports.slice(-buffer).map(copy));
+        list.append(...reports.slice(0, buffer).map(copy));
+        let step = 0;
+        function center() {
+            if (!step) return;
+            const index = Math.round(-list.scrollLeft / step);
+            if (index < buffer || index >= buffer + count) {
+                const target = index < buffer ? index + count : index - count;
+                list.scrollTo({ left:-target * step, behavior:'instant' });
+            }
+        }
+        function layout() {
+            if (!list.clientWidth) return;
+            const gap = parseFloat(getComputedStyle(list).columnGap);
+            const width = list.firstElementChild.getBoundingClientRect().width + gap;
+            if (step === width) return;
+            if (!step) list.scrollTo({ left:-buffer * width, behavior:'instant' });
+            step = width;
+            center();
+        }
+        function move(delta) {
+            center();
+            const index = Math.round(-list.scrollLeft / step);
+            list.scrollTo({ left:-(index + delta) * step });
+        }
+        prev.onclick = () => move(-1);
+        next.onclick = () => move(1);
+        if ('onscrollend' in list) {
+            list.addEventListener('scrollend', center);
+        } else {
+            let timer;
+            list.addEventListener('scroll', () => {
+                clearTimeout(timer);
+                timer = setTimeout(center, 200);
+            }, { passive:true });
+        }
+        new ResizeObserver(layout).observe(list);
+        layout();
     }
 
     async function loadReports() {
@@ -889,7 +925,7 @@
                 const list = get('report-list');
                 list.replaceChildren(...reports.map(reportCard));
                 get('reports-row').hidden = false;
-                setupReportScroll(list);
+                setupReportScroll(list, reports);
                 status.hidden = true;
             }
         } catch (error) {
@@ -906,8 +942,7 @@
             get('summary').textContent = 'داده‌های اطلس در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.';
             get('detail').textContent = '';
             matrixMessage.textContent = 'داده‌های اطلس در دسترس نیست.';
-            home.querySelector('.home-analysis').hidden = true;
-            home.querySelectorAll('#home-compare-toggle,#home-trends-toggle').forEach(el => el.hidden = true);
+            home.querySelector('.home-paths').hidden = true;
             return;
         }
         const topics = topicsData.map(item => item.topic_name);
