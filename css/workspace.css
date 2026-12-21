@@ -38,16 +38,15 @@ html.treat-v1.atlas-view .index-description-text {
     font-size:14px; line-height:1.75; padding:0; margin:0; border:none; background:none;
     color:var(--ui-text); text-align:justify; overflow-wrap:anywhere;
 }
-html.atlas-view #map-frame { border:var(--workspace-outline); background:#e9e9d8; box-shadow:var(--workspace-shadow) }
+html.atlas-view #map-frame { container:atlas-map / size; border:var(--workspace-outline); background:#e9e9d8; box-shadow:var(--workspace-shadow) }
 html.atlas-view #map { background:#ebe8d8 }
 html.atlas-view .map-dock-btn.is-active { color:var(--ui-on-primary); background:var(--ui-primary) }
 
-/* The scale stays outside the map, preserving its full width and the seven interactive bands. */
-html.atlas-view #center-column { gap:12px }
+/* Anchor the scale to the map frame, outside Leaflet's draggable layers. */
 html.treat-v1.atlas-view #map-legend {
-    position:static; transform:none; width:100%; flex:none; box-sizing:border-box;
-    background:var(--site-paper); border:var(--workspace-outline); border-radius:16px;
-    box-shadow:var(--workspace-shadow); padding:12px 24px; gap:11px; align-items:center;
+    bottom:12px; width:min(520px,calc(100% - 24px)); box-sizing:border-box;
+    background:color-mix(in srgb,var(--ui-surface) 94%,transparent); border:var(--workspace-outline);
+    border-radius:14px; box-shadow:var(--workspace-shadow); padding:8px 20px; gap:9px; align-items:center;
 }
 html.atlas-view #map-legend .legend-title { width:auto; font-size:15px; margin:0; line-height:1.4; color:var(--ui-text-strong) }
 html.atlas-view .legend-scale-wrapper { width:100%; max-width:none }
@@ -60,6 +59,14 @@ html.atlas-view #legend-bar #score-pointer {
     background:var(--ui-primary-hover); box-shadow:0 2px 6px #39361930; pointer-events:none;
 }
 html.atlas-view #score-pointer #pointer-label { color:var(--ui-on-primary); font-size:13px; font-weight:750 }
+@container atlas-map (max-height:310px) {
+    /* The toolbar already identifies the topic and province. */
+    html.atlas-view #map-legend .legend-title { display:none }
+    html.treat-v1.atlas-view #map-frame #map-legend { padding-block:10px 4px }
+}
+@container atlas-map (max-height:310px) and (min-width:480px) {
+    html.treat-v1.atlas-view #map-legend { left:10px; transform:none; width:min(36%,250px) }
+}
 
 /* Selected province, on a single vertical scale. */
 #left-popup-panel [hidden] { display:none !important }
@@ -144,8 +151,7 @@ html.atlas-view #score-pointer #pointer-label { color:var(--ui-on-primary); font
     html.treat-v1.atlas-view #map-legend { padding:6px 18px; gap:8px }
 }
 @media(max-width:1023px) {
-    html.treat-v1.atlas-view body:not(.map-sheet-map) #map-legend { display:none }
-    html.treat-v1.atlas-view #map-legend { padding:8px 18px; gap:9px }
+    html.treat-v1.atlas-view #map-legend { bottom:8px; padding:6px 18px }
     html.atlas-view #map-legend .legend-title,html.atlas-view #map-legend .legend-labels { font-size:13px }
     html.atlas-view #legend-bar { height:8px }
     html.atlas-view body.map-sheet-details #right-panel,
@@ -153,6 +159,14 @@ html.atlas-view #score-pointer #pointer-label { color:var(--ui-on-primary); font
     html.atlas-view body.map-sheet-details #province-details { max-width:570px }
     html.atlas-view body.map-sheet-details .index-description-text { font-size:15px; line-height:1.9 }
     html.atlas-view body.map-sheet-topics #left-chart-container { max-width:420px; margin-inline:auto }
+}
+/* Allow short screens to scroll once the map reaches its minimum zoom. */
+@media(max-width:1023px) and (max-height:600px) {
+    html.atlas-view body.map-sheet-map #main-content { overflow-y:auto }
+    html.atlas-view body.map-sheet-map #atlas-stage { min-height:224px }
+}
+@media(max-width:501px) and (max-height:600px) {
+    html.atlas-view body.map-sheet-map #atlas-stage { min-height:270px }
 }
 @media(max-width:1023px) and (max-height:730px) {
     html.atlas-view body.map-sheet-details .index-description-text { font-size:14px; line-height:1.6 }

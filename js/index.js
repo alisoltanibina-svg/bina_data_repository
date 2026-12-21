@@ -168,12 +168,16 @@ function mapOverlayPadding() {
         top = 0;
         bottom = 0;
     } else {
-        bottom = Math.max(bottom, inset(document.getElementById('map-legend'), 'bottom'));
         left = inset(document.getElementById('left-popup-panel'), 'left');
         const rp = document.getElementById('right-panel');
         if (rp && rp.classList.contains('show-panel')) right = Math.max(right, inset(rp, 'right'));
     }
 
+    // On short, wide maps the scale sits entirely to the left of the center.
+    const legend = document.getElementById('map-legend');
+    const legendRight = inset(legend, 'left');
+    if (legendRight < mapRect.width / 2) left = Math.max(left, legendRight);
+    else bottom = Math.max(bottom, inset(legend, 'bottom'));
     const maxX = Math.max(24, mapRect.width * 0.4);
     const maxY = Math.max(24, mapRect.height * 0.4);
     top = Math.min(Math.round(top + 8), maxY);
@@ -911,7 +915,7 @@ async function initMap() {
         maxBoundsViscosity: 1.0
     }).setView(MAP_HOME_CENTER, MAP_HOME_ZOOM);
     // Hide Leaflet's default branding/flag; retain Neshan's layer attribution.
-    map.attributionControl.setPrefix(false);
+    map.attributionControl.setPrefix(false).setPosition('topright');
     map.on('click', clearSelection);
     requestAnimationFrame(() => {
         if (map && mapContainerHasSize()) {

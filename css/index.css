@@ -736,7 +736,7 @@ path.leaflet-interactive:focus-visible {
     -webkit-tap-highlight-color: transparent;
 }
 
-#left-popup-panel, #map-legend, #right-panel { transition: all 0.5s ease; }
+#left-popup-panel, #right-panel { transition: all 0.5s ease; }
 
 .leaflet-control-zoom { display: none !important; }
 
@@ -1323,22 +1323,6 @@ html.atlas-view body.map-sheet-charts .atlas-chart-switch:not([hidden]) {
         order: 1;
         border-radius: 22px;
         box-shadow: 0 10px 28px color-mix(in srgb, var(--ui-primary) 8%, transparent);
-    }
-    html.atlas-view #map-legend {
-        position: static;
-        transform: none;
-        left: auto;
-        bottom: auto;
-        width: 100%;
-        margin: 0;
-        padding: 3px 12px 4px;
-        background: var(--ui-surface);
-        border-radius: 999px;
-        box-shadow: none;
-        flex: 0 0 auto;
-        flex-shrink: 0;
-        order: 2;
-        box-sizing: border-box;
     }
     html.atlas-view .legend-scale-wrapper { width: 100%; max-width: none; }
     html.atlas-view .legend-scale-bar { height: 6px; border: 0; border-radius: 999px; overflow: hidden; }
