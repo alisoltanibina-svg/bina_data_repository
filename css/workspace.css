@@ -108,7 +108,7 @@ html.atlas-view #score-pointer #pointer-label { color:var(--ui-on-primary); font
 }
 @media(min-width:1024px) {
     html.atlas-view #left-popup-panel { flex-basis:clamp(246px,19vw,300px) }
-    html.atlas-view #right-panel,html.atlas-view #right-panel.show-panel { flex-basis:clamp(320px,26vw,392px) }
+    html.atlas-view #right-panel,html.atlas-view #right-panel.show-panel { flex-basis:clamp(296px,24vw,360px) }
     html.atlas-view #right-panel .right-card-top { flex:none; max-height:none; overflow:visible; padding:15px 18px }
     html.atlas-view #right-panel .right-card-bottom { padding:12px 16px }
 }
@@ -147,7 +147,7 @@ html.atlas-view #score-pointer #pointer-label { color:var(--ui-on-primary); font
     html.atlas-view #index-list .index-item-img { height:26px }
     html.atlas-view #right-panel .index-description-text { font-size:13px; line-height:1.5 }
     html.atlas-view #right-panel .right-card-top { padding:9px 14px }
-    html.atlas-view #right-panel,html.atlas-view #right-panel.show-panel { flex-basis:350px; gap:8px }
+    html.atlas-view #right-panel,html.atlas-view #right-panel.show-panel { flex-basis:324px; gap:8px }
     html.treat-v1.atlas-view #map-legend { padding:6px 18px; gap:8px }
 }
 @media(max-width:1023px) {
