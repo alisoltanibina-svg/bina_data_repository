@@ -238,7 +238,6 @@
     }
 
     const matrix = get('matrix');
-    const matrixToggle = get('matrix-toggle');
     const matrixProvince = get('matrix-province');
     const matrixStatus = get('matrix-status');
     const matrixMessage = get('matrix-message');
@@ -437,12 +436,24 @@
         }
     }
 
+    function enableAnalysis(id) {
+        get(id + '-toggle').disabled = false;
+        get(id + '-preview').disabled = false;
+    }
+
     let closeActivePanel;
     function bindAnalysis(id, open, dispose, block = 'nearest') {
         const panel = get(id);
         const toggle = get(id + '-toggle');
+        const preview = get(id + '-preview');
+        const extra = get(id + '-extra');
+        preview.onclick = () => {
+            if (panel.hidden) toggle.click();
+            else panel.scrollIntoView({block});
+        };
         function close(restoreFocus = true) {
             dispose();
+            if (extra) extra.open = false;
             panel.hidden = true;
             toggle.setAttribute('aria-expanded','false');
             closeActivePanel = null;
@@ -520,7 +531,7 @@
         };
         document.addEventListener('click', dismiss);
         document.addEventListener('focusin', dismiss);
-        get(id + '-toggle').disabled = false;
+        enableAnalysis(id);
     }
 
     function syncProvincePicker(id, selection) {
@@ -775,9 +786,9 @@
         }
         petalAtlas?.select(province.value);
     }, () => petalAtlas?.close());
-    get('geo-preview').onclick = () => {
-        if (get('geo').hidden) get('geo-toggle').click();
-        else get('geo').scrollIntoView({block:'nearest'});
+    const trendExtra = get('trends-extra');
+    trendExtra.ontoggle = () => {
+        if (trendExtra.open) trend();
     };
 
     function render() {
@@ -801,7 +812,7 @@
         paintMap(rows);
         ranking(rows);
         if (!get('compare').hidden) markComparedProvince();
-        trend();
+        if (trendExtra.open) trend();
         // The overview can seed the matrix, but the matrix has its own local selection.
         if (province.value !== overviewProvince) {
             overviewProvince = province.value;
@@ -957,9 +968,8 @@
         }
         matrixProvince.replaceChildren(...names.map(name => new Option(name,name)));
         matrixProvince.disabled = false;
-        matrixToggle.disabled = false;
-        get('geo-preview').hidden = false;
-        get('geo-toggle').disabled = false;
+        enableAnalysis('matrix');
+        enableAnalysis('geo');
         const indicators = topicsData.filter(item => item.topic_name !== comprehensive)
             .sort((a,b) => a.topic_name.localeCompare(b.topic_name, 'fa'));
         if (indicators.length) {

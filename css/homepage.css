@@ -72,11 +72,14 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .path-copy .pill::after { content:"↓" }
 .path-copy .pill[aria-expanded=true]::after { content:"↑" }
 .path-strip .analysis-panel { margin:0 0 20px }
-.home .path-map,#home-trend button { color:var(--olive); font-size:14px; font-weight:700 }
-.home .path-map { width:100% }
-.path-map img { display:block; width:100%; height:auto; margin:8px auto }
+#home-trend button { color:var(--olive); font-size:14px; font-weight:700 }
+.path-preview > button { display:block; width:100% }
+.path-preview img { display:block; width:100%; height:auto; margin:8px auto }
+.analysis-extra { margin-top:18px; border-top:1px solid var(--line); padding-top:12px }
+.analysis-extra summary { cursor:pointer; color:var(--olive); font-size:15px; font-weight:700 }
+.analysis-extra > div { max-width:620px; margin:16px auto 0; text-align:center }
 #home-trend button { margin-inline-start:16px }
-.path-preview small { color:var(--ui-muted); font-size:14px }
+.analysis-extra small { color:var(--ui-muted); font-size:14px }
 .matrix-guide {
     background:linear-gradient(to left,var(--ui-selected),#eee3d7) top/100% 50%,
                linear-gradient(to left,#eee3d7,#ead7c9) bottom/100% 50%;

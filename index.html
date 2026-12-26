@@ -140,9 +140,8 @@
                                     <button class="pill" type="button" id="home-geo-toggle" aria-expanded="false" aria-controls="home-geo" disabled>مشاهده نقشه هشت‌پر</button>
                                 </div>
                                 <div class="path-preview">
-                                    <button type="button" class="path-map" id="home-geo-preview" aria-controls="home-geo" hidden>
-                                        <img src="assets/images/geo-mosaic.webp" width="1983" height="793" alt="" loading="lazy">
-                                        مشاهده نقشه هشت‌پر ←
+                                    <button type="button" id="home-geo-preview" disabled aria-controls="home-geo" aria-label="باز کردن تحلیل جغرافیایی">
+                                        <img src="assets/images/geo-mosaic.svg" width="640" height="256" alt="" loading="lazy">
                                     </button>
                                 </div>
                             </div>
@@ -194,7 +193,11 @@
                                     <p>یک شاخص و استان‌های مورد نظر را انتخاب کنید تا امتیازها و فاصله میان آن‌ها را در نمودار میله‌ای ببینید.</p>
                                     <button class="pill" type="button" id="home-compare-toggle" aria-expanded="false" aria-controls="home-compare" disabled>مقایسه استان‌ها</button>
                                 </div>
-                                <div class="path-preview"><div id="home-bars" tabindex="-1"><strong id="home-years"></strong><div id="home-ranking"></div><small id="home-ranking-note"></small></div></div>
+                                <div class="path-preview">
+                                    <button type="button" id="home-compare-preview" disabled aria-controls="home-compare" aria-label="باز کردن تحلیل مقایسه‌ای">
+                                        <img src="assets/images/analysis-compare.svg" width="640" height="256" alt="" loading="lazy">
+                                    </button>
+                                </div>
                             </div>
                             <section class="paper analysis-panel" id="home-compare" hidden aria-labelledby="home-compare-title">
                                 <div class="analysis-heading">
@@ -228,6 +231,10 @@
                                         <ol id="home-compare-chart" aria-labelledby="home-compare-topic"></ol>
                                     </figure>
                                 </div>
+                                <details class="analysis-extra" id="home-compare-extra">
+                                    <summary>رتبه‌بندی شاخص منتخب در نمای کلی کشور</summary>
+                                    <div id="home-bars" tabindex="-1"><strong id="home-years"></strong><div id="home-ranking"></div><small id="home-ranking-note"></small></div>
+                                </details>
                             </section>
                         </section>
                         <section class="path-strip" aria-labelledby="path-trends">
@@ -238,7 +245,11 @@
                                     <p>روند یک شاخص را در سال‌های دارای داده دنبال کنید. برای مقایسه مسیر تغییرات، چند استان را هم‌زمان به نمودار اضافه کنید.</p>
                                     <button class="pill" type="button" id="home-trends-toggle" aria-expanded="false" aria-controls="home-trends" disabled>بررسی روندها</button>
                                 </div>
-                                <div class="path-preview"><div id="home-trend" tabindex="-1"><strong id="home-caption"></strong><div id="home-line"></div><small id="home-change" aria-live="polite"></small><button data-atlas="detail">مشاهده تحلیل کامل ←</button></div></div>
+                                <div class="path-preview">
+                                    <button type="button" id="home-trends-preview" disabled aria-controls="home-trends" aria-label="باز کردن تحلیل روندها">
+                                        <img src="assets/images/analysis-trends.svg" width="640" height="256" alt="" loading="lazy">
+                                    </button>
+                                </div>
                             </div>
                             <section class="paper analysis-panel" id="home-trends" hidden aria-labelledby="home-trends-title">
                                 <div class="analysis-heading">
@@ -269,6 +280,10 @@
                                         </div>
                                     </figure>
                                 </div>
+                                <details class="analysis-extra" id="home-trends-extra">
+                                    <summary>روند شاخص و استان منتخب در نمای کلی کشور</summary>
+                                    <div id="home-trend" tabindex="-1"><strong id="home-caption"></strong><div id="home-line"></div><small id="home-change" aria-live="polite"></small><button data-atlas="detail">مشاهده تحلیل کامل ←</button></div>
+                                </details>
                             </section>
                         </section>
                         <section class="path-strip" aria-labelledby="path-matrix">
@@ -279,7 +294,11 @@
                                     <p>در ماتریس وضعیت، تغییر امتیاز هر شاخص نسبت به دوره قبل و فاصله آن از میانگین کشور را هم‌زمان ببینید.</p>
                                     <button class="pill" type="button" id="home-matrix-toggle" aria-expanded="false" aria-controls="home-matrix" disabled>مشاهده ماتریس وضعیت</button>
                                 </div>
-                                <div class="path-preview"><div class="matrix-guide" aria-label="راهنمای خواندن ماتریس وضعیت"><span>بالاتر از میانگین کشور</span><span>بهبود</span><span>افت</span><span>پایین‌تر از میانگین کشور</span></div></div>
+                                <div class="path-preview">
+                                    <button type="button" id="home-matrix-preview" disabled aria-controls="home-matrix" aria-label="باز کردن کاوش چندبعدی">
+                                        <img src="assets/images/analysis-matrix.svg" width="640" height="256" alt="" loading="lazy">
+                                    </button>
+                                </div>
                             </div>
                             <section class="paper analysis-panel" id="home-matrix" hidden aria-labelledby="home-matrix-title">
                                 <div class="analysis-heading">
@@ -304,6 +323,10 @@
                                         <div class="indicator-key" id="home-matrix-key" role="group" aria-label="موضوعات ماتریس وضعیت"></div>
                                     </div>
                                 </div>
+                                <details class="analysis-extra" id="home-matrix-extra">
+                                    <summary>راهنمای خواندن ماتریس وضعیت</summary>
+                                    <div class="matrix-guide" aria-label="راهنمای خواندن ماتریس وضعیت"><span>بالاتر از میانگین کشور</span><span>بهبود</span><span>افت</span><span>پایین‌تر از میانگین کشور</span></div>
+                                </details>
                             </section>
                         </section>
                     </div>

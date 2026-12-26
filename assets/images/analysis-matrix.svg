@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="256" viewBox="0 0 640 256">
+  <defs>
+    <linearGradient id="pine" x2="1" y2=".55">
+      <stop stop-color="#173d2b"/><stop offset="1" stop-color="#56764d"/>
+    </linearGradient>
+    <linearGradient id="sage" x2=".8" y2="1">
+      <stop stop-color="#e0e5c4"/><stop offset="1" stop-color="#819965"/>
+    </linearGradient>
+    <linearGradient id="copper">
+      <stop stop-color="#a95730"/><stop offset="1" stop-color="#ebbd8d"/>
+    </linearGradient>
+    <g id="sheet">
+      <path d="M-154 0 0-58 154 0 0 58Z"/>
+      <path d="M-154 0 0-58 0 58Z" fill="#ffffec" opacity=".17"/>
+      <path d="M-154 0 0 58 154 0V5L0 63-154 5Z" fill="#1e301c" opacity=".42"/>
+      <path d="M-77-29 77 29M77-29-77 29" fill="none" stroke="#fffbe5" stroke-opacity=".63"/>
+    </g>
+  </defs>
+  <g transform="translate(320 128)">
+    <use href="#sheet" y="58" fill="url(#pine)"/>
+    <use href="#sheet" x="-99" y="19" fill="url(#sage)"/>
+    <use href="#sheet" x="99" y="19" fill="url(#copper)"/>
+    <use href="#sheet" y="-19" fill="url(#pine)"/>
+    <use href="#sheet" y="-57" fill="url(#sage)"/>
+    <g transform="scale(.25)">
+      <use href="#sheet" x="-1020" y="-71" fill="url(#pine)"/>
+      <use href="#sheet" x="1018" y="-70" fill="url(#sage)"/>
+      <use href="#sheet" x="-650" y="-330" fill="url(#copper)"/>
+      <use href="#sheet" x="650" y="338" fill="url(#pine)"/>
+    </g>
+  </g>
+</svg>

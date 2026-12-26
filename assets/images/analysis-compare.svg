@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="256" viewBox="0 0 640 256">
+  <defs>
+    <linearGradient id="forest">
+      <stop stop-color="#153f2c"/><stop offset="1" stop-color="#a1b58b"/>
+    </linearGradient>
+    <linearGradient id="copper">
+      <stop stop-color="#a35634"/><stop offset="1" stop-color="#f0cd9e"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#18281a" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="#18281a" stop-opacity=".12"/>
+      <stop offset=".5" stop-color="#fffbe9" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#fffbe9" stop-opacity="0"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0Q105 -15 199 -20L233 0 200 20Q112 17 0 0Z"/>
+    <g id="pleat">
+      <use href="#leaf"/>
+      <use href="#leaf" fill="url(#shade)"/>
+      <path d="M0 0H233" stroke="#fffbea" stroke-opacity=".38"/>
+    </g>
+  </defs>
+  <g transform="translate(299 128) scale(-1 1)" fill="url(#forest)">
+    <use href="#pleat" transform="rotate(-36) scale(.74 .87)"/>
+    <use href="#pleat" transform="rotate(-24) scale(.94 1.05)"/>
+    <use href="#pleat" transform="rotate(-12) scale(1.09 1.2)"/>
+    <use href="#pleat" transform="scale(1.2 1.35)"/>
+    <use href="#pleat" transform="rotate(12) scale(1 1.12)"/>
+    <use href="#pleat" transform="rotate(24) scale(.86 .98)"/>
+    <use href="#pleat" transform="rotate(36) scale(.65 .75)" fill="url(#copper)"/>
+  </g>
+  <g transform="translate(341 128)" fill="url(#copper)">
+    <use href="#pleat" transform="rotate(-36) scale(.65 .75)" fill="url(#forest)"/>
+    <use href="#pleat" transform="rotate(-24) scale(.82 .9)"/>
+    <use href="#pleat" transform="rotate(-12) scale(.94 1.05)"/>
+    <use href="#pleat" transform="scale(1.06 1.2)"/>
+    <use href="#pleat" transform="rotate(12) scale(1.17 1.32)"/>
+    <use href="#pleat" transform="rotate(24) scale(.98 1.1)"/>
+    <use href="#pleat" transform="rotate(36) scale(.72 .8)"/>
+  </g>
+  <path fill="#425c39" d="m320 115 13 13-13 13-13-13Z"/>
+  <path fill="#93a881" d="m320 115 13 13-13 13Z"/>
+</svg>

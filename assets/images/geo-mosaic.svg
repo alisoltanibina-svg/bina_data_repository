@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 256" width="640" height="256">
+  <defs>
+    <linearGradient id="crease" x1="0" y1="0" x2="1" y2="1">
+      <stop offset=".44" stop-color="#16180f" stop-opacity=".63"/>
+      <stop offset=".65" stop-color="#16180f" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#16180f" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="1" y2=".85">
+      <stop stop-color="#fffdec" stop-opacity=".05"/>
+      <stop offset=".46" stop-color="#fffdec" stop-opacity=".21"/>
+      <stop offset=".72" stop-color="#fffdec" stop-opacity=".56"/>
+    </linearGradient>
+    <path id="flap" d="M0 37.5V1Q0 0 1 0H37.5C33 18 21 32 0 37.5Z"/>
+    <g id="fold">
+      <rect width="38.5" height="38.5" rx="1" fill="currentColor"/>
+      <rect width="38.5" height="38.5" rx="1" fill="url(#crease)"/>
+      <use href="#flap" fill="currentColor"/>
+      <use href="#flap" fill="url(#light)"/>
+    </g>
+    <g id="a"><use href="#fold"/></g>
+    <g id="b"><use href="#fold" transform="rotate(90 19.25 19.25)"/></g>
+    <g id="c"><use href="#fold" transform="rotate(180 19.25 19.25)"/></g>
+    <g id="d"><use href="#fold" transform="rotate(270 19.25 19.25)"/></g>
+    <style>
+      .pine {color:#143d2b} .fern {color:#41683c} .sage {color:#91a476}
+      .olive {color:#b4bd91} .paper {color:#f5ebd3} .clay {color:#c57b46}
+    </style>
+  </defs>
+  <g transform="translate(102 42)">
+    <use href="#a" class="pine" x="0"/>
+    <use href="#b" class="fern" x="40"/>
+    <use href="#b" class="fern" x="80"/>
+    <use href="#a" class="sage" x="120"/>
+    <use href="#c" class="olive" x="160"/>
+    <use href="#b" class="paper" x="200"/>
+    <use href="#b" class="olive" x="320"/>
+    <use href="#a" class="sage" x="360"/>
+    <use href="#a" class="clay" x="400"/>
+  </g>
+  <g transform="translate(62 82)">
+    <use href="#b" class="pine" x="0"/>
+    <use href="#c" class="pine" x="40"/>
+    <use href="#c" class="fern" x="80"/>
+    <use href="#d" class="sage" x="120"/>
+    <use href="#a" class="olive" x="160"/>
+    <use href="#b" class="paper" x="200"/>
+    <use href="#a" class="paper" x="240"/>
+    <use href="#b" class="paper" x="280"/>
+    <use href="#a" class="olive" x="320"/>
+    <use href="#c" class="olive" x="360"/>
+    <use href="#d" class="clay" x="400"/>
+    <use href="#a" class="olive" x="440"/>
+    <use href="#c" class="olive" x="480"/>
+  </g>
+  <g transform="translate(22 122)">
+    <use href="#b" class="pine" x="0"/>
+    <use href="#a" class="pine" x="40"/>
+    <use href="#b" class="pine" x="80"/>
+    <use href="#c" class="fern" x="120"/>
+    <use href="#b" class="sage" x="160"/>
+    <use href="#c" class="olive" x="200"/>
+    <use href="#c" class="paper" x="240"/>
+    <use href="#a" class="paper" x="280"/>
+    <use href="#a" class="clay" x="320"/>
+    <use href="#a" class="olive" x="360"/>
+    <use href="#c" class="olive" x="400"/>
+    <use href="#d" class="sage" x="440"/>
+    <use href="#b" class="paper" x="480"/>
+  </g>
+  <g transform="translate(62 162)">
+    <use href="#a" class="pine" x="0"/>
+    <use href="#d" class="pine" x="40"/>
+    <use href="#c" class="fern" x="80"/>
+    <use href="#d" class="fern" x="120"/>
+    <use href="#c" class="paper" x="160"/>
+    <use href="#d" class="sage" x="200"/>
+    <use href="#b" class="fern" x="240"/>
+    <use href="#a" class="olive" x="280"/>
+    <use href="#c" class="paper" x="320"/>
+    <use href="#a" class="paper" x="360"/>
+    <use href="#a" class="clay" x="400"/>
+    <use href="#a" class="olive" x="440"/>
+    <use href="#c" class="sage" x="480"/>
+  </g>
+  <g transform="translate(102 202)">
+    <use href="#c" class="pine" x="0"/>
+    <use href="#b" class="pine" x="40"/>
+    <use href="#d" class="olive" x="80"/>
+    <use href="#a" class="olive" x="120"/>
+    <use href="#b" class="clay" x="160"/>
+    <use href="#a" class="paper" x="200"/>
+    <use href="#a" class="paper" x="240"/>
+    <use href="#a" class="olive" x="280"/>
+    <use href="#b" class="sage" x="320"/>
+  </g>
+  <use href="#b" class="fern" transform="translate(34 26) scale(0.82)"/>
+  <use href="#a" class="fern" transform="translate(7 70) scale(0.9)"/>
+  <use href="#a" class="clay" transform="translate(596 117) scale(0.84)"/>
+  <use href="#d" class="paper" transform="translate(583 175) scale(0.87)"/>
+</svg>
