@@ -262,9 +262,6 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         for (const {flower,x,y} of points) {
             const transform = `translate(${x} ${y}) scale(${radius / 34})`;
             flower.group.setAttribute('transform',transform);
-            if (!flower.thumbnail) {
-                flower.thumbnail = svg('use',{href:'#' + flower.id,transform},get('home-mini'));
-            }
         }
     }
     function setZoom(level) {
