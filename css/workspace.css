@@ -248,20 +248,6 @@ body.surveys-page { margin:0; font:500 16px/1.8 var(--font-sans); overflow:auto;
     border-radius:18px; padding:20px; background:var(--site-paper);
 }
 .surveys-page .survey-main { background:none; min-width:0 }
-.surveys-page .survey-shell { padding:0; max-width:none }
-.surveys-page .survey-heading h1 { font-size:26px; color:var(--ui-text-strong); margin:0 }
-.surveys-page .card,.surveys-page .survey-nav button { border-radius:14px }
-.surveys-page .card { background:var(--ui-surface); border:var(--workspace-outline); box-shadow:var(--workspace-shadow) }
-.surveys-page .hero {
-    background:linear-gradient(to left,var(--ui-surface) 12%,var(--brand-paper) 52%,#fffefa10),var(--site-landscape) left bottom/cover;
-    padding:0; flex-direction:row;
-}
-.surveys-page .hero > div:first-child { flex:0 1 66%; padding:28px }
-.surveys-page .hero .button.secondary { background:var(--ui-primary); border-color:var(--ui-primary); color:var(--ui-on-primary) }
-.surveys-page .hero-mark { display:none }
-.surveys-page .survey-nav button.active,.surveys-page .button { background:var(--ui-primary); color:var(--ui-on-primary) }
-.surveys-page .button { border-radius:24px; border:1px solid var(--ui-primary) }
-.surveys-page .demo-notice { background:var(--ui-hover); color:#74533e }
 @media(min-width:768px) {
     .explorer-workspace:has(> #view-dashboard:not(.hidden)) { margin-top:calc(var(--site-header-height) + 6px) }
     .stat-workspace { top:calc(var(--site-header-height) + 14px) }
@@ -288,11 +274,5 @@ body.surveys-page { margin:0; font:500 16px/1.8 var(--font-sans); overflow:auto;
     #view-dashboard .ex-selector-value { font-size:14px }
     .surveys-page .survey-workspace { display:block; padding:calc(var(--site-header-height) + 10px) 10px 22px }
     .surveys-page .survey-sidebar { position:static; width:100%; padding:10px; margin-bottom:18px }
-    .surveys-page .survey-sidebar .workspace-title { display:none }
-    .surveys-page .survey-nav { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:10px }
-    .surveys-page .survey-nav button { white-space:nowrap; min-height:44px; flex:none; width:auto }
-    .surveys-page .survey-main { padding:0 }
-    .surveys-page .hero { background:var(--site-paper); min-height:0 }
-    .surveys-page .hero > div:first-child { flex:1; padding:20px }
-    .surveys-page .survey-nav button { justify-content:center; padding:6px; font-size:14px }
+
 }

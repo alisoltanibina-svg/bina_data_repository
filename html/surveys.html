@@ -31,21 +31,14 @@
         <aside class="survey-sidebar">
             <a class="workspace-return" href="explorer.html">→ بازگشت به کاوشگر</a>
             <h2 class="workspace-title">پیمایش‌ها</h2>
-            <nav class="survey-nav" aria-label="بخش‌های پیمایش">
-                <button data-view="catalog" class="active">فهرست پیمایش‌ها</button>
-                <button data-view="detail">پرسش‌ها</button>
-                <button data-view="analysis">توزیع پاسخ‌ها</button>
-                <button data-view="cross">تحلیل متقاطع</button>
-            </nav>
+            <nav id="survey-menu" aria-label="فهرست پیمایش‌ها و پرسش‌ها"></nav>
         </aside>
         <main class="survey-main">
-            <div class="survey-shell">
-                <div class="survey-heading">
-                    <div><h1>فهرست پیمایش‌ها</h1><p>پیمایش‌ها را بر اساس سال و موضوع پیدا کنید.</p></div>
-                </div>
-                <div class="demo-notice">داده‌های این بخش ساختگی و صرفاً برای نمایش امکانات سامانه هستند.</div>
-                <div id="survey-app" aria-live="polite"><div class="loading">در حال دریافت پیمایش‌ها…</div></div>
-            </div>
+            <header class="survey-heading">
+                <h1 tabindex="-1">فهرست پیمایش‌ها</h1>
+                <span class="demo-notice">داده‌های این بخش ساختگی و صرفاً نمایشی هستند.</span>
+            </header>
+            <div id="survey-app"><div role="status">در حال دریافت پیمایش‌ها…</div></div>
         </main>
     </div>
 </body>
