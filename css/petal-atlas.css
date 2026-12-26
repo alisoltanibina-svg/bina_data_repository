@@ -12,14 +12,14 @@
     display:block; width:100%; height:clamp(420px,52vh,600px);
     direction:ltr; stroke:none; fill:none; user-select:none; overflow:hidden;
 }
-#petal-borders { fill:#f2ecdc; stroke:#d4c8ad; stroke-width:.6; pointer-events:none; fill-rule:evenodd }
+#petal-borders { fill:var(--brand-paper); stroke:var(--brand-stone); stroke-width:.6; pointer-events:none; fill-rule:evenodd }
 .petal-province { cursor:pointer; outline:none }
-.petal-rim { fill:var(--ui-surface); stroke:#c8bb9c; stroke-width:1.1 }
-.petal-center { fill:#ae9e79 }
+.petal-rim { fill:var(--ui-surface); stroke:var(--brand-sand); stroke-width:1.1 }
+.petal-center { fill:var(--brand-sage) }
 .petal-mark { pointer-events:none }
 .petal-mark.muted { opacity:.2 }
 .petal-vein { stroke:var(--ui-surface); stroke-width:.7; opacity:.7 }
-.petal-missing { fill:none; stroke:#9d967e; stroke-width:1.6; stroke-dasharray:2 2 }
+.petal-missing { fill:none; stroke:var(--brand-sage); stroke-width:1.6; stroke-dasharray:2 2 }
 .petal-province[aria-pressed=true] .petal-rim { stroke:var(--ink); stroke-width:2.8 }
 .petal-province[aria-pressed=true] .petal-center { fill:var(--ink) }
 .petal-province.preview .petal-rim { stroke:var(--olive); stroke-width:2.5 }
@@ -57,7 +57,7 @@
 }
 #petal-domains i {
     width:13px; height:13px; transform:rotate(45deg); border-radius:2px 80%;
-    border:1px solid #39361938;
+    border:1px solid #32392B38;
 }
 #petal-domains b { font-size:16px; font-variant-numeric:tabular-nums }
 #petal-domains .missing { font-size:12px; font-weight:500; color:var(--ui-muted) }

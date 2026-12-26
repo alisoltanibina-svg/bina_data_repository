@@ -66,8 +66,8 @@ const StatisticsPointLayer=L.Layer.extend({
             if(record.style.hasValue || record.style.weight>1){foreground.push({record,x,y});continue;}
             context.moveTo(x+record.style.radius,y);context.arc(x,y,record.style.radius,0,Math.PI*2);
         }
-        context.globalAlpha=.8;context.fillStyle='#596315';context.fill();
-        context.globalAlpha=1;context.strokeStyle='#4c641c';context.lineWidth=1;context.stroke();
+        context.globalAlpha=.8;context.fillStyle='#495040';context.fill();
+        context.globalAlpha=1;context.strokeStyle='#495040';context.lineWidth=1;context.stroke();
         foreground.sort((a,b)=>b.record.style.radius-a.record.style.radius);
         for(const {record,x,y} of foreground) {
             const style=record.style;

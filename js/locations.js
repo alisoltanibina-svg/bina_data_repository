@@ -51,7 +51,7 @@ function locationVectorStyle(style, countryContext) {
     sources['locations-province-borders'] = {type: 'geojson', data: {type: 'FeatureCollection', features: []}, tolerance: 0, maxzoom: 14};
     const layers = style.layers.filter(layer => !layer.source || sources[layer.source]).flatMap(layer => {
         if (layer.id !== 'state border') return [layer];
-        const paint = {...layer.paint, 'line-color': '#737847', 'line-opacity': .85,
+        const paint = {...layer.paint, 'line-color': '#7C8472', 'line-opacity': .85,
             'line-width': ['interpolate', ['linear'], ['zoom'], 3, .8, 8, 1.4, 14, 1.8], 'line-dasharray': [4, 2]};
         const border = {id: 'state border', type: 'line', source: 'locations-province-borders', minzoom: 6, paint};
         // Keep native admin data loaded, but draw only its country-clipped lines.
@@ -302,9 +302,9 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
             if (!region) return;
             state.map.addSource('locations-search-area', {type: 'geojson', data: locationCircleGeometry(null)});
             state.map.addLayer({id: 'locations-search-fill', type: 'fill', source: 'locations-search-area',
-                paint: {'fill-color': '#596315', 'fill-opacity': .02}});
+                paint: {'fill-color': '#495040', 'fill-opacity': .02}});
             state.map.addLayer({id: 'locations-search-outline', type: 'line', source: 'locations-search-area',
-                paint: {'line-color': '#596315', 'line-width': 1.5, 'line-dasharray': [3, 3]}});
+                paint: {'line-color': '#495040', 'line-width': 1.5, 'line-dasharray': [3, 3]}});
         } else if (state.circleKey === key) return;
         state.circleKey = key;
         state.map.getSource('locations-search-area').setData(locationCircleGeometry(region)).catch(() => {});

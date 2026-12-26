@@ -24,7 +24,7 @@
 .guest-support-footer .support-captcha { grid-column:2; grid-row:1; width:100%; max-width:none; margin:0; }
 .guest-support-body .support-captcha .captcha-field { height:46px; padding-block:2px; border:1px solid transparent; border-radius:999px; background:var(--account-cream); box-shadow:var(--account-shadow); }
 .guest-support-body .captcha-field>.captcha-answer { height:100%; padding:0 6px; border:0; border-radius:0; background:transparent; box-shadow:none; }
-.guest-support-body .captcha-refresh { background:#eee6ce; }
+.guest-support-body .captcha-refresh { background:var(--ui-hover); }
 .guest-support-actions { grid-column:1; grid-row:1; display:flex; flex-wrap:wrap; gap:12px; }
 .guest-support-body .support-button.secondary { background:var(--ui-surface); }
 .guest-support-body #support-track-form { display:flex; align-items:end; gap:16px; flex-wrap:wrap; }

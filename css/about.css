@@ -3,10 +3,14 @@ body { margin:0 }
 #about main,#about footer>div { width:94% }
 #about main { padding-top:0 }
 .about-hero {
+    position:relative; isolation:isolate; text-align:center;
+    padding:clamp(34px,4vw,70px) 4% clamp(62px,7vw,128px);
+}
+.about-hero::before {
+    content:""; position:absolute; inset:0; z-index:-1; filter:saturate(.32);
     background:linear-gradient(180deg,var(--site-header-bg),transparent 90%),
         var(--site-landscape) center bottom/cover no-repeat;
-    background-color:var(--site-header-bg); text-align:center;
-    padding:clamp(34px,4vw,70px) 4% clamp(62px,7vw,128px);
+    background-color:var(--site-header-bg);
 }
 #about h1 { font-size:clamp(26px,3vw,44px) }
 .about-hero p { font-size:clamp(16px,1.4vw,21px); font-weight:650 }
@@ -55,9 +59,10 @@ body { margin:0 }
 }
 @media(max-width:600px) {
     #about main { width:90%; font-size:15px }
-    .about-hero {
+    .about-hero { padding:30px 6% 20vw }
+    .about-hero::before {
         background-image:linear-gradient(var(--site-header-bg) 34%,transparent 86%),var(--site-landscape);
-        background-size:100% 100%,100% auto; padding:30px 6% 20vw;
+        background-size:100% 100%,100% auto;
     }
     .guide ul,.dimensions { grid-template-columns:1fr }
     #about h2::before { width:14px; margin-inline-end:6px }

@@ -324,7 +324,7 @@ body.profile-body .password-steps li {
     padding: 10px 14px 10px 14px;
     padding-inline-start: 2.6rem;
     border-radius: 14px;
-    background: rgba(244, 237, 223, 0.72);
+    background: rgba(245, 243, 237, 0.72);
     color: var(--ui-primary);
     font-size: 0.9rem;
     font-weight: 500;
@@ -455,7 +455,7 @@ body.profile-body .profile-photo-btn {
 }
 
 body.profile-body .profile-photo-btn:hover {
-    background: rgba(244, 237, 223, 0.28);
+    background: rgba(245, 243, 237, 0.28);
 }
 
 body.profile-body .profile-photo-btn:has(.is-image) {

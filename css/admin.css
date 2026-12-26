@@ -727,6 +727,6 @@ body.admin-body {
     border-radius: 12px;
     direction: ltr;
 }
-#poi-map-counties path { fill: #f7f5ec; stroke: #a9ae9b; stroke-width: .65; }
+#poi-map-counties path { fill: var(--brand-paper); stroke: #a9ae9b; stroke-width: .65; }
 #poi-map-places circle { fill: #1769aa; fill-opacity: .8; }
 #poi-map-places circle:hover { fill: #c74c24; r: 4; }

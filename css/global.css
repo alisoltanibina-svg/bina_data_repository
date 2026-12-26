@@ -205,20 +205,20 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
 }
 #top-banner [hidden] { display:none !important }
 #top-banner .institution { display:block; flex:none }
-#logo-img { display:block; width:clamp(128px,12vw,166px); height:auto; filter:sepia(1) saturate(.8) hue-rotate(10deg) brightness(.68) }
+#logo-img { display:block; width:clamp(152px,14vw,194px); height:auto }
 #home-nav { display:flex; gap:clamp(16px,2.4vw,36px); align-items:center }
 #home-nav a {
     display:flex; align-items:center; min-height:44px; padding:0 2px; color:inherit;
     font:inherit; white-space:nowrap; text-decoration:none; border-bottom:2px solid transparent;
 }
-#home-nav a[aria-current], #home-nav a:hover { color:var(--ui-primary-hover); border-color:var(--ui-primary) }
+#home-nav a[aria-current], #home-nav a:hover { color:var(--ui-primary-hover); border-color:var(--brand-copper) }
 #home-nav a[aria-current] { font-weight:800 }
 #home-menu { display:none }
 #top-banner *:focus-visible { outline:3px solid var(--ui-focus); outline-offset:3px }
 #top-banner .user-box:not(.is-signed-in) .user-menu { display:none }
 #top-banner .user-name { display:block; max-width:142px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-decoration:none }
 #top-banner .user-role { max-width:142px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
-#top-banner .banner-auth-btn { gap:8px; padding-inline:18px; font-size:15px; background:linear-gradient(115deg,#696931,var(--ui-primary-hover)) }
+#top-banner .banner-auth-btn { gap:8px; padding-inline:18px; font-size:15px; background:linear-gradient(115deg,var(--brand-forest),var(--ui-primary-hover)) }
 #top-banner .user-circle { width:40px; height:40px }
 #top-banner .banner-left { flex:none; margin-inline-start:auto }
 @media(max-width:1100px) {
@@ -240,7 +240,7 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
     #home-nav.open { display:block }
     #home-nav a { padding-inline:16px; border:0; border-radius:10px }
     #home-nav a[aria-current], #home-nav a:hover { background:var(--ui-hover) }
-    #logo-img { width:116px }
+    #logo-img { width:132px }
     #top-banner .banner-auth-btn { padding-inline:14px }
 }
 .user-box { display: flex; align-items: center; gap: 10px; padding-right: 6px; flex-direction: row-reverse; }

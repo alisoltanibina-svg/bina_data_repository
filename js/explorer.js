@@ -1442,7 +1442,7 @@ function bindExplorerMapLegend() {
 function mapColorForScore(score, min, max) {
     if (!Number.isFinite(score)) return '#e5e7eb';
     const ratio = max > min ? Math.min(1, Math.max(0, (score - min) / (max - min))) : 0.62;
-    const low = [238, 240, 210], high = [81, 88, 17];
+    const low = [230, 230, 219], high = [73, 80, 64];
     return `rgb(${low.map((value, index) => Math.round(value + ((high[index] - value) * ratio))).join(', ')})`;
 }
 

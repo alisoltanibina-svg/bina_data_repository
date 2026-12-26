@@ -56,7 +56,7 @@ button.locations-map-marker { display:grid; place-items:center; min-width:32px; 
 .locations-sidebar-actions>.place-primary { width:100%; margin:0; }
 .place-primary { display:inline-flex; align-items:center; justify-content:center; padding:10px 18px; border:1px solid var(--ui-primary); border-radius:999px; background:var(--ui-primary); color:var(--ui-surface); font:inherit; font-size:.85rem; text-decoration:none; cursor:pointer; }
 .place-primary:disabled { opacity:.45; cursor:default; }
-.place-dialog { width:min(640px,calc(100% - 32px)); max-height:calc(100dvh - 150px); border:1px solid var(--ui-border); border-radius:26px; padding:30px; background:var(--ui-surface); color:var(--ui-primary); font:inherit; box-shadow:0 20px 70px #33381730; overflow:auto; }
+.place-dialog { width:min(640px,calc(100% - 32px)); max-height:calc(100dvh - 150px); border:1px solid var(--ui-border); border-radius:26px; padding:30px; background:var(--ui-surface); color:var(--ui-primary); font:inherit; box-shadow:0 20px 70px #32392B30; overflow:auto; }
 .place-dialog::backdrop { background:color-mix(in srgb, var(--ui-primary) 33.33%, transparent); }
 .place-dialog-close { position:absolute; inset-inline-end:16px; top:14px; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:var(--ui-page-bg); color:var(--ui-primary); font:24px/1 Tahoma,sans-serif; cursor:pointer; }
 .place-dialog h2 { font-size:1.2rem; margin:10px 0 20px; }

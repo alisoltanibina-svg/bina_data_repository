@@ -2,7 +2,7 @@
 html.curtain-auth #entry-view-curtain::before,
 body.profile-body,body.account-page-body {
     background-color:var(--site-header-bg);
-    background-image:linear-gradient(to top,#f5eddb12,#f5eddb40 18vw,#f5eddb 33vw),
+    background-image:linear-gradient(to top,#F5F3ED12,#F5F3ED40 18vw,var(--brand-paper) 33vw),
         var(--site-landscape);
     background-size:100% 100%,100% auto;
     background-repeat:no-repeat;
@@ -10,15 +10,15 @@ body.profile-body,body.account-page-body {
 }
 body.profile-body,body.account-page-body { background-attachment:fixed }
 body.profile-body { display:flow-root }
-html.curtain-auth #entry-view-curtain::before { filter:saturate(.6) }
+html.curtain-auth #entry-view-curtain::before { filter:saturate(.32) }
 html.curtain-auth #entry-auth-shell,
 body.profile-body .register-card,
 body.profile-body #profile-main,
 body.account-page-body .account-page-desk {
-    border:1px solid #dcd0b6;
+    border:1px solid var(--brand-stone);
     border-radius:var(--ui-radius-card);
-    background:linear-gradient(150deg,#fffef9fa,#fbf6eafa);
-    box-shadow:0 12px 40px #4c39161a;
+    background:linear-gradient(150deg,#fffefafa,#F5F3EDfa);
+    box-shadow:0 12px 40px #32392B1a;
     color:var(--ui-text-strong);
 }
 html.curtain-auth #entry-view-curtain .entry-scroll { top:var(--site-header-height); bottom:0; overflow-y:auto }
@@ -44,7 +44,7 @@ body.profile-body .register-card .register-field input {
 #entry-auth-stage .register-submit,body.profile-body .register-submit,.account-page-body .support-button:not(.secondary),
 .admin-body .admin-btn:not(.admin-btn-danger,.admin-btn-ghost),.admin-body .place-primary,
 .admin-body .access-editor button:first-child {
-    background:linear-gradient(115deg,#696931,var(--ui-primary-hover)); color:var(--ui-on-primary);
+    background:linear-gradient(115deg,var(--brand-forest),var(--ui-primary-hover)); color:var(--ui-on-primary);
     border-radius:var(--ui-radius-pill); min-height:46px; font-weight:700;
 }
 #entry-auth-stage .auth-support-help { border-color:var(--ui-border); color:var(--ui-text); line-height:2 }
@@ -114,7 +114,7 @@ body.account-page-body .account-page-desk { padding:28px; --account-cream:var(--
     body.profile-body #profile-main .profile-photo-btn { width:60px; height:60px }
     #profile-main .profile-fields { gap:12px }
     html.curtain-auth #entry-auth-shell { padding:24px 20px }
-    html.curtain-auth #entry-view-curtain::before { background-image:linear-gradient(to top,#f5eddb12,#f5eddb 100%),var(--site-landscape); background-size:100% 36%,auto 36%; background-position:center bottom,80% bottom }
+    html.curtain-auth #entry-view-curtain::before { background-image:linear-gradient(to top,#F5F3ED12,var(--brand-paper) 100%),var(--site-landscape); background-size:100% 36%,auto 36%; background-position:center bottom,80% bottom }
     body.guest-support-body .account-page-shell { margin-top:calc(var(--site-header-height) + 20px) }
 }
 @media(max-width:540px) {

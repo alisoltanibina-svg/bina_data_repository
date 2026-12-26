@@ -845,7 +845,7 @@ function renderTopicScores(province) {
             btn.type = 'button';
             btn.className = 'topic-marker';
             btn.dataset.side = i < Math.floor(topicsData.length / 2) ? -1 : 1;
-            btn.dataset.color = topic.upper_color || '#585a25';
+            btn.dataset.color = topic.upper_color || '#495040';
             const img = document.createElement('img');
             img.alt = '';
             img.src = SITE.asset('images/تاپیک ' + topic.topic_name + '.webp');
@@ -953,7 +953,7 @@ function atlasProvinceStyle(provName) {
         }
     }
     if (provName === selectedProvince) {
-        color = '#393619'; weight = 3;
+        color = '#32392B'; weight = 3;
         if (hoveredStageIndex === null) fillOpacity = 0.9;
     }
     return {color, weight, fillColor, fillOpacity};
