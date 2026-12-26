@@ -1,11 +1,24 @@
 html { direction:ltr; scroll-padding-top:calc(var(--site-header-height) + 18px) }
 body { direction:rtl; margin:0; color:var(--brand-ink) }
 #demography {
-    width:min(1060px,92%); margin:auto; padding:calc(var(--site-header-height) + 36px) 0 64px;
+    width:min(1300px,94%); margin:auto; padding:calc(var(--site-header-height) + 24px) 0 64px;
+    display:grid; grid-template-columns:216px minmax(0,1fr); align-items:start; gap:24px;
     line-height:1.85; --line:1px solid var(--ui-border);
 }
 #demography * { box-sizing:border-box }
 #demography [hidden] { display:none }
+#status { grid-column:1/-1 }
+#demography:has(article[hidden]) #profile-sections { display:none }
+#profile-sections {
+    position:sticky; top:calc(var(--site-header-height) + 18px); z-index:2;
+    display:grid; gap:6px; background:var(--site-paper); border:var(--line);
+    padding:14px; border-radius:18px; box-shadow:0 3px 12px #2c402b0b;
+}
+#profile-sections strong { padding:4px 12px 12px; margin-bottom:6px; border-bottom:var(--line); font-size:19px }
+#profile-sections a { display:flex; gap:10px; align-items:center; padding:10px 12px; border-radius:12px }
+#profile-sections svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round }
+#profile-sections a:hover { background:var(--ui-hover) }
+#profile-sections a[aria-current] { color:var(--ui-on-primary); background:var(--brand-forest) }
 #demography section { margin-bottom:32px; padding:clamp(20px,4vw,48px); border:var(--line); background:var(--ui-surface); border-radius:24px 64px }
 #demography .intro {
     display:grid; grid-template-columns:1.12fr 1fr; gap:5%; align-items:center;
@@ -19,14 +32,14 @@ body { direction:rtl; margin:0; color:var(--brand-ink) }
 #demography h2 span { color:var(--ui-accent-strong) }
 #demography label { display:grid; gap:4px; font-size:14px; color:var(--ui-muted) }
 #demography select { min-width:106px; font-size:16px; height:44px }
-.controls, .section-head, #demography nav { display:flex; flex-wrap:wrap; gap:12px; align-items:center }
+.controls, .section-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center }
 .controls label:first-child { flex:1; min-width:164px }
 .headline { margin-block:28px; font-size:18px }
 .headline strong { font-size:clamp(36px,4vw,56px); font-weight:850; line-height:1.5 }
 #delta { color:var(--ui-accent-strong); font-size:16px }
 #demography a, #demography button, #demography summary { color:var(--brand-forest); font:inherit; font-weight:650; cursor:pointer; text-decoration:none }
 #demography button { border:none; background:none; padding:0 }
-#demography nav a, #demography article > a { border-bottom:1px solid var(--brand-sand) }
+#demography article > a { border-bottom:1px solid var(--brand-sand) }
 #demography a:hover, #demography td button:hover { color:var(--ui-accent-strong) }
 #demography figure { text-align:center; margin:0 }
 #country { display:block; width:100%; max-height:370px; margin:auto; overflow:visible }
@@ -61,12 +74,21 @@ body { direction:rtl; margin:0; color:var(--brand-ink) }
 #demography tr.current, #demography tbody tr:hover { background:var(--brand-paper) }
 #composition tr:is(:nth-child(3),:nth-child(5)) { border-top:2px solid var(--brand-sand) }
 #provinces td:nth-child(2) { background:linear-gradient(to left,var(--brand-sage) var(--share),transparent 0) right bottom / 100% 3px no-repeat }
+@media(max-width:1100px) {
+    html { scroll-padding-top:calc(var(--site-header-height) + 84px) }
+    #demography { grid-template-columns:minmax(0,1fr); gap:16px }
+    #profile-sections { top:calc(var(--site-header-height) + 6px); display:flex; gap:2px; padding:5px }
+    #profile-sections strong { display:none }
+    #profile-sections a { justify-content:center; flex:1; padding:0 2px; min-height:44px; font-size:clamp(12px,3.3vw,16px); line-height:1.4; text-align:center }
+}
+@media(max-width:640px) {
+    #profile-sections svg { display:none }
+}
 @media(max-width:800px) {
     #demography { padding-top:calc(var(--site-header-height) + 18px) }
     #demography .intro, .split { grid-template-columns:100%; gap:28px }
     #country { max-height:310px }
     #demography section, #demography .intro { border-radius:40px 16px; padding:20px 16px; margin-bottom:20px }
-    #demography nav { font-size:14px }
     #demography :is(th,td) { font-size:14px; padding:10px 5px }
     #pyramid > div { grid-template-columns:1fr 64px 1fr; font-size:13px }
     #pyramid b { width:34px; font-size:12px }

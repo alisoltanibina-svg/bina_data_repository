@@ -1,6 +1,6 @@
 html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-header-height) + 12px) }
 .surveys-page { direction:rtl; min-height:100vh }
-.survey-workspace { display:flex; align-items:start }
+.survey-workspace { display:flex; align-items:start; overflow-x:clip }
 .survey-sidebar { position:sticky; flex:0 0 clamp(235px,21vw,310px); max-height:calc(100dvh - var(--site-header-height) - 32px); overflow:auto }
 .survey-main { flex:1; overflow-wrap:anywhere }
 .survey-workspace :is(h1,h2,h3,p) { margin:0 }
@@ -53,12 +53,12 @@ html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-head
 .pager button { border:var(--workspace-outline); border-radius:22px; padding:5px 16px; min-height:40px; background:var(--ui-surface) }
 #position { min-width:105px; text-align:center }
 #book:not(:empty) {
-    position:relative; perspective:1650px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
     margin:0 6px 26px; border-radius:12px; background:var(--brand-forest);
     box-shadow:0 2px var(--brand-stone),0 5px var(--ui-surface),0 6px var(--brand-stone),0 9px var(--ui-surface),
         0 11px var(--brand-forest),0 12px 22px #2c402b22,0 5px 0 5px var(--brand-forest);
 }
-#book[aria-busy] { opacity:.55 }
+#book[aria-busy] { cursor:progress }
 .leaf {
     display:flex; flex-direction:column; padding:clamp(22px,3vw,48px); min-width:0; min-height:455px;
     background:linear-gradient(var(--side),#422e1933, #76502b0c 4%,transparent 10%),var(--ui-surface);
@@ -75,14 +75,24 @@ html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-head
 .track { height:10px; border-radius:12px; background:var(--ui-surface-muted); margin-top:5px }
 .track div { height:100%; background:linear-gradient(to left,var(--brand-forest),var(--brand-sage)); border-radius:inherit }
 .bar-label b { color:var(--ui-accent-strong) }
-.flap { position:absolute; top:0; bottom:0; width:50%; transform-style:preserve-3d; pointer-events:none; z-index:1 }
-.flap.forward { left:0; transform-origin:right }
-.flap.backward { right:0; transform-origin:left }
-.flap .leaf { position:absolute; inset:0; backface-visibility:hidden; overflow:hidden; box-shadow:0 6px 26px #35251238 }
-.flap .leaf:last-child { transform:rotateY(180deg) }
-.leaf.under { position:absolute; inset-block:0; width:50%; overflow:hidden; pointer-events:none }
-.under.right { right:0 }
-.under.left { left:0 }
+.flap { position:absolute; inset:0; pointer-events:none; z-index:1 }
+.under,.paper-panel,.face,.print,.paper-shadow { position:absolute; top:0; height:100% }
+.under,.print { display:grid; grid-template-columns:100%; overflow:hidden; background:var(--ui-surface) }
+.under:empty { display:none }
+.paper-panel { transform-origin:left center; transform-style:preserve-3d; will-change:transform }
+.face { inset-inline:0; backface-visibility:hidden; overflow:hidden }
+.face.verso { transform:rotateY(180deg); --across:var(--return) }
+.face::after {
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(var(--across),rgb(67 45 21 / var(--near)),rgb(67 45 21 / var(--far)));
+}
+.paper-shadow { left:0; background:linear-gradient(90deg,transparent,#392a17 26% 74%,transparent); border-radius:12px }
+#book.turning > .leaf { min-height:0; overflow:hidden }
+@media(max-width:900px) {
+    .flap { overflow:clip }
+    .print,.under { grid-template-rows:auto 1fr }
+    #book.turning { overflow:clip }
+}
 .survey-main table { width:100%; border-collapse:collapse; font-size:15px; text-align:start }
 .survey-main :is(td,th) { text-align:start; padding:9px 7px; border-bottom:var(--workspace-outline) }
 .survey-main :is(thead,tfoot) { background:var(--ui-surface-muted); font-weight:700 }

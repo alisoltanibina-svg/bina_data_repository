@@ -182,6 +182,27 @@
         pyramid();
     }
 
+    function setupSectionMenu() {
+        const links = [...byId('profile-sections').querySelectorAll('a')];
+        const sections = links.map(link => byId(link.hash.slice(1)));
+        function highlight() {
+            const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 32;
+            let active = 0;
+            sections.forEach((section,i) => {
+                if (!section.hidden && section.getBoundingClientRect().top <= top) active = i;
+            });
+            links.forEach((link,i) => {
+                if (i === active) link.setAttribute('aria-current','location');
+                else link.removeAttribute('aria-current');
+            });
+        }
+        const initial = links.findIndex(link => !link.hidden && link.hash === location.hash);
+        if (initial >= 0) sections[initial].scrollIntoView();
+        window.addEventListener('scroll', highlight, {passive:true});
+        new ResizeObserver(highlight).observe(byId('demography'));
+        highlight();
+    }
+
     async function init() {
         const status = byId('status');
         try {
@@ -220,6 +241,7 @@
             document.querySelector('article').hidden = false;
             choose(region.value);
             status.hidden = true;
+            setupSectionMenu();
         } catch (error) {
             console.error(error);
             document.querySelector('article').hidden = true;

@@ -23,6 +23,7 @@ function title(text) {
 }
 
 function catalog() {
+    finishTurn?.();
     ++requestId;
     state.view='catalog';
     title('فهرست پیمایش‌ها');
@@ -55,6 +56,7 @@ function catalog() {
 }
 
 function openStudy(id) {
+    finishTurn?.();
     Object.assign(state,{study:id,view:'book',province:'',gender:'',residence:'',column:0});
     const list=questions(), s=study();
     title(s.title);
@@ -158,33 +160,122 @@ function spread(d,valid) {
     </section>`;
 }
 
-// Persian books advance by turning the left leaf over the spine toward the right.
+// A sheet is a chain of narrow, fixed-width panels. Integrating their tangent
+// angles keeps the spine pinned and the paper length constant throughout the turn.
+let finishTurn;
 function turn(html,direction) {
     const book=get('book');
-    const old=book.querySelector(direction>0?'.left':'.right');
-    const under=book.querySelector(direction>0?'.right':'.left');
+    finishTurn?.();
+    const previous=[...book.children];
+    const startHeight=book.offsetHeight;
     book.innerHTML=html;
-    if(!direction || !old || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if(matchMedia('(max-width: 900px)').matches) {
-        book.animate([{transform:'perspective(900px) rotateY('+direction*24+'deg)',opacity:.35},{transform:'none',opacity:1}],
-            {duration:310,easing:'ease-out'});
-        return;
-    }
-    const flap=document.createElement('div');
-    flap.className='flap '+(direction>0?'forward':'backward');
-    flap.setAttribute('aria-hidden','true');
-    const back=book.querySelector(direction>0?'.right':'.left').cloneNode(true);
-    flap.append(old,back);
-    under.classList.add('under');
-    under.setAttribute('aria-hidden','true');
-    book.append(under,flap);
-    flap.animate([{transform:'rotateY(0)'},{transform:'rotateY(' + (-180*direction) + 'deg)'}],
-        {duration:550,easing:'ease-in-out'}).finished.then(()=>{
-            under.remove();
-            flap.remove();
-        });
-}
+    if(!direction || previous.length!==2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    const single=matchMedia('(max-width: 900px)').matches;
+    const width=book.getBoundingClientRect().width;
+    const endHeight=book.offsetHeight;
+    const pageWidth=single?width:width/2;
+    const side=single?1:direction;
+    const spine=single?width:pageWidth;
+    const current=[...book.children];
+    const layer=document.createElement('div');
+    layer.className='flap';
+    layer.setAttribute('aria-hidden','true');
+    layer.style.perspective=Math.max(1500,pageWidth*4.8)+'px';
+    layer.style.perspectiveOrigin=spine+'px 42%';
+    layer.style.setProperty('--across',side>0?'to left':'to right');
+    layer.style.setProperty('--return',side>0?'to right':'to left');
+
+    // On small screens the whole result is one page, turning at its right edge.
+    const source=single?(direction>0?previous:current):[previous[direction>0?1:0]];
+    const target=single?[]:[current[direction>0?0:1]];
+    const beneath=single?(direction<0?previous:[]):[previous[direction>0?0:1]];
+    const base=document.createElement('div');
+    base.className='under';
+    base.style.width=pageWidth+'px';
+    base.style.left=(side>0?width-pageWidth:0)+'px';
+    base.append(...beneath);
+    const shadow=document.createElement('div');
+    shadow.className='paper-shadow';
+    layer.append(base,shadow);
+
+    const count=single?12:20;
+    const length=pageWidth/count;
+    function face(pages,offset,reverse) {
+        const surface=document.createElement('div');
+        surface.className=reverse?'face verso':'face';
+        const content=document.createElement('div');
+        content.className='print';
+        content.style.width=pageWidth+'px';
+        content.style.left=-offset+'px';
+        content.append(...pages.map(page=>page.cloneNode(true)));
+        surface.append(content);
+        return surface;
+    }
+    const panels=[];
+    for(let i=0;i<count;i++) {
+        const panel=document.createElement('div');
+        panel.className='paper-panel';
+        // Slight overlap prevents hairlines from fractional pixel rounding.
+        const size=length+(i===count-1?0:1.2);
+        panel.style.width=size+'px';
+        panel.style.left=spine+'px';
+        const offset=side>0?pageWidth-i*length-size:i*length;
+        panel.append(face(source,offset,false));
+        if(!single) panel.append(face(target,pageWidth-offset-size,true));
+        panels.push({panel,anchor:side>0?size:0});
+        layer.append(panel);
+    }
+    book.append(layer);
+    let frame;
+    function finish() {
+        cancelAnimationFrame(frame);
+        layer.remove();
+        book.style.height='';
+        book.classList.remove('turning');
+        window.removeEventListener('resize',finish);
+        finishTurn=null;
+    }
+    finishTurn=finish;
+    book.classList.add('turning');
+    window.addEventListener('resize',finish);
+    const duration=single?550:830;
+    let start;
+    function draw(now) {
+        if(!layer.isConnected) return finish();
+        start??=now;
+        const t=Math.max(0,Math.min(1,(now-start)/duration));
+        if(t===1) return finish();
+        const ease=t*t*(3-2*t);
+        const progress=single && direction<0?1-ease:ease;
+        const lift=Math.sin(Math.PI*progress);
+        const angle=progress*Math.PI*(single ? .68 : 1);
+        const tangent=u=>angle+lift*(1.55*u*u-.52);
+        const shade=a=>Math.max(0,.24*Math.sin(a)-.055*lift*Math.cos(a));
+        book.style.height=(startHeight+(endHeight-startHeight)*ease)+'px';
+        let x=0,z=0,near=shade(tangent(0));
+        for(let i=0;i<count;i++) {
+            // The free edge leads the bound edge. The bend relaxes as the
+            // paper touches the stack, with a shallower curve near the binding.
+            const a=tangent((i+.5)/count);
+            const cos=Math.cos(a),sin=Math.sin(a);
+            const {panel,anchor}=panels[i];
+            const tx=-side*x-anchor*cos, tz=z+anchor*sin;
+            panel.style.transform='translate3d('+tx+'px,0,'+tz+'px) rotateY('+(side*a)+'rad)';
+            panel.style.setProperty('--near',near);
+            near=shade(tangent((i+1)/count));
+            panel.style.setProperty('--far',near);
+            x+=length*cos;
+            z+=length*sin;
+        }
+        const spread=Math.max(0,z*.28);
+        shadow.style.width=(Math.abs(x)+spread*2)+'px';
+        shadow.style.transform='translateX('+(spine+Math.min(0,-side*x)-spread)+'px)';
+        shadow.style.opacity=.32*lift;
+        frame=requestAnimationFrame(draw);
+    }
+    draw(performance.now());
+}
 async function results(direction=0) {
     const id=++requestId, cross=get('cross').open, feedback=get('feedback');
     const params=new URLSearchParams({study_id:state.study,question_id:state.question,column_id:cross?state.column:0,
@@ -205,6 +296,7 @@ async function results(direction=0) {
         feedback.textContent='';
     } catch(error) {
         if(id!==requestId) return;
+        finishTurn?.();
         get('book').replaceChildren();
         feedback.innerHTML=esc(error.message)+' <button class="pill">تلاش دوباره</button>';
         feedback.querySelector('button').onclick=()=>results();

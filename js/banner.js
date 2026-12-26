@@ -6,14 +6,15 @@
     const page = root.getAttribute('data-page') || '';
     const home = SITE.page('index.html');
     const products = [
+        { key:'explorer', title:'مجموعه داده ها', icon:'stats.webp', description:'کاوش در نماگرها و آمارنامه‌های کشور و استان‌ها', path:'explorer.html?source=start' },
         { key:'surveys', title:'پیمایش‌های ملی', icon:'surveys.webp', description:'بررسی پرسش‌ها و توزیع پاسخ‌ها در پیمایش‌های ملی' },
         { key:'locations', title:'ظرفیت‌ها و امکانات', icon:'poi.webp', description:'مشاهده پراکندگی مراکز فرهنگی و اجتماعی روی نقشه' },
         { key:'actors', title:'کنشگران و ذی‌نفعان', icon:'actors.webp', description:'آشنایی با افراد و نهادهای فعال در حوزه فرهنگ و جامعه', soon:true }
     ];
     function productLinks(cards) {
-        return products.map(({key, title, icon, description, soon}) => {
+        return products.map(({key, title, icon, description, soon, path}) => {
             const tag = soon ? 'div' : 'a';
-            const attrs = soon ? 'aria-disabled="true"' : `href="${SITE.page('explorer.html?module=' + key)}"`;
+            const attrs = soon ? 'aria-disabled="true"' : `href="${SITE.page(path || 'explorer.html?module=' + key)}"`;
             const current = !cards && location.pathname.endsWith('/' + key + '.html');
             return `<${tag} data-product="${key}" ${attrs} ${current ? 'aria-current="page"' : ''}>
                 <img src="${SITE.asset('images/' + icon)}" alt="">
@@ -28,16 +29,16 @@
         <button id="home-menu" type="button" aria-expanded="false" aria-controls="home-nav" aria-label="فهرست">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
         </button>
-        ${page === 'profiles' ? '' : `<a class="institution" href="${home}" aria-label="دیده‌بان فرهنگ، صفحه اصلی">
+        <a class="institution" href="${home}" aria-label="دیده‌بان فرهنگ، صفحه اصلی">
             <img id="logo-img" width="840" height="227" src="${SITE.asset('images/culture-watch.png')}" alt="دیده‌بان فرهنگ">
-        </a>`}
+        </a>
         <nav id="home-nav" aria-label="ناوبری اصلی">
             <a href="${home}" data-nav="home">صفحه اصلی</a>
-            <a href="${SITE.page('profiles.html')}" data-nav="profiles">نمایه</a>
             <details id="special-products">
                 <summary>محصولات تخصصی</summary>
                 <div class="product-list">${productLinks(false)}</div>
             </details>
+            <a href="${SITE.page('profiles.html')}" data-nav="profiles">نمایه</a>
             <a href="${SITE.page('about.html')}" data-nav="about">درباره سامانه</a>
             <a href="${SITE.page('support.html')}" data-nav="support">پشتیبانی</a>
             <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
