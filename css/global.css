@@ -210,11 +210,35 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
 #top-banner .institution { display:block; flex:none }
 #logo-img { display:block; width:clamp(152px,14vw,194px); height:auto }
 #home-nav { display:flex; gap:clamp(16px,2.4vw,36px); align-items:center }
-#home-nav a {
+#home-nav a, #special-products summary {
     display:flex; align-items:center; min-height:44px; padding:0 2px; color:inherit;
     font:inherit; white-space:nowrap; text-decoration:none; border-bottom:2px solid transparent;
 }
-#home-nav a[aria-current], #home-nav a:hover { color:var(--ui-primary-hover); border-color:var(--brand-copper) }
+#home-nav a[aria-current], #home-nav a:hover, #special-products:is([open],:hover,:has([aria-current])) summary {
+    color:var(--ui-primary-hover); border-color:var(--brand-copper)
+}
+#special-products { position:relative }
+#special-products summary { cursor:pointer; list-style:none; gap:10px }
+#special-products summary::-webkit-details-marker { display:none }
+#special-products summary::after {
+    content:""; width:6px; height:6px; border:solid currentColor; border-width:0 2px 2px 0;
+    transform:translateY(-2px) rotate(45deg);
+}
+#special-products[open] summary::after { transform:translateY(2px) rotate(225deg) }
+#special-products .product-list {
+    position:absolute; inset-inline-start:0; top:calc(100% + 8px); width:260px; padding:8px;
+    border:1px solid var(--ui-border); background:var(--ui-surface); border-radius:16px; box-shadow:var(--ui-shadow);
+}
+#special-products .product-list > * {
+    display:flex; align-items:center; gap:9px; padding:8px; min-height:46px; border:0; border-radius:10px; font-size:14px;
+}
+#special-products img { width:27px; height:27px; object-fit:contain; mix-blend-mode:multiply }
+#special-products a:is(:hover,:focus-visible,[aria-current]) { background:var(--ui-hover) }
+[data-product][aria-disabled] { color:var(--ui-muted) }
+[data-product] .product-soon {
+    margin-inline-start:auto; white-space:nowrap; padding:3px 8px; border-radius:20px;
+    background:var(--brand-paper); color:var(--ui-accent-strong); font:600 12px/1.6 var(--font-sans);
+}
 #home-menu { display:none }
 #top-banner *:focus-visible { outline:3px solid var(--ui-focus); outline-offset:3px }
 #top-banner .user-box:not(.is-signed-in) .user-menu { display:none }
@@ -235,12 +259,14 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
     }
     #home-nav {
         display:none; position:absolute; inset:calc(100% + 6px) 12px auto auto;
-        padding:10px; min-width:min(235px,90vw); max-height:calc(100dvh - var(--site-header-height) - 24px);
+        padding:10px; width:min(288px,100vw - 24px); max-height:calc(100dvh - var(--site-header-height) - 24px);
         overflow:auto; background:var(--ui-surface); border:1px solid var(--ui-border);
         border-radius:16px; box-shadow:var(--ui-shadow); font-size:16px;
     }
     #home-nav.open { display:block }
-    #home-nav a { padding-inline:16px; border:0; border-radius:10px }
+    #home-nav a, #special-products summary { padding-inline:16px; border:0; border-radius:10px }
+    #special-products summary { justify-content:space-between }
+    #special-products .product-list { position:static; width:100%; padding:4px; box-shadow:none }
     #home-nav a[aria-current], #home-nav a:hover { background:var(--ui-hover) }
     #logo-img { width:132px }
     #top-banner .banner-auth-btn { padding-inline:14px }

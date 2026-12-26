@@ -151,9 +151,16 @@ html.atlas-view #score-pointer #pointer-label { color:var(--ui-on-primary); font
     html.treat-v1.atlas-view #map-legend { padding:6px 18px; gap:8px }
 }
 @media(max-width:1023px) {
-    html.treat-v1.atlas-view #map-legend { bottom:8px; padding:6px 18px }
+    html.treat-v1.atlas-view #map-legend { bottom:8px; padding:6px 18px; gap:4px }
+    /* Keep the provider badge in its own strip below the legend. */
+    html.atlas-view #map .leaflet-bottom.leaflet-right { margin:0 4px 0 0 !important }
+    html.treat-v1.atlas-view #map-frame:has(.leaflet-bottom > *) #map-legend { bottom:52px }
     html.atlas-view #map-legend .legend-title,html.atlas-view #map-legend .legend-labels { font-size:13px }
+    html.atlas-view .legend-scale-wrapper { display:flex; flex-direction:column-reverse; gap:5px }
+    html.atlas-view #map-legend .legend-labels { margin-top:0 }
     html.atlas-view #legend-bar { height:8px }
+    html.atlas-view #legend-bar.has-score { margin-bottom:31px }
+    html.atlas-view #legend-bar #score-pointer { top:calc(100% + 5px); transform:translateX(-50%) }
     html.atlas-view body.map-sheet-details #right-panel,
     html.atlas-view body.map-sheet-details #right-panel.show-panel { overflow:visible }
     html.atlas-view body.map-sheet-details #province-details { max-width:570px }

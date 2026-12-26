@@ -228,7 +228,9 @@ async function loadExplorerData() {
         }
         if (urlParams.get('module') === 'locations') {
             const locations = explorerModules.find(module => module.kind === 'locations' && module.active);
-            if (locations) { enterExplorerModule(locations); return; }
+            if (locations) await enterExplorerModule(locations);
+            else showNotice('این بخش در حال آماده‌سازی است.');
+            return;
         }
 
         if (queryIndicator && queryTopic) {
@@ -398,10 +400,18 @@ function positionExplorerSelectionPanel() {
     panel.style.top = `${box.bottom - desk.top + dashboard.scrollTop + 8}px`;
 }
 
+function datasetModules() {
+    return explorerModules.filter(module =>
+        !['surveys', 'actors', 'locations'].includes(module.page_key) &&
+        !['surveys', 'actors', 'locations'].includes(module.kind) &&
+        !/کنشگر|actor/i.test(module.module_name)
+    );
+}
+
 function renderExplorerModuleOptions() {
     const root = document.getElementById('explorer-module-options');
     root.replaceChildren();
-    explorerModules.map(normalizeExplorerModule).forEach(module => {
+    datasetModules().forEach(module => {
         const button = document.createElement('button');
         button.type = 'button';
         button.disabled = false;
@@ -597,9 +607,9 @@ async function enterExplorerModule(module, {autoSelect = true} = {}) {
     if(!key){showNotice('این بخش در حال آماده‌سازی است.');return;}
     if(!(await window.BinaAccess.canAccess(key))){window.BinaAccess.showDenied(key);return;}
     if (!module.active && key !== 'surveys') {showNotice('این بخش در حال آماده‌سازی است.');return;}
-    if (key === 'surveys') { window.location.assign(SITE.page('surveys.html')); return; }
+    if (key === 'surveys') { window.location.replace(SITE.page('surveys.html')); return; }
     if (module.kind === 'statistics') { window.location.assign(SITE.page('statistics.html')); return; }
-    if (module.kind === 'locations') { window.location.assign(SITE.page('locations.html')); return; }
+    if (module.kind === 'locations') { window.location.replace(SITE.page('locations.html')); return; }
     activeExplorerModule = module;
     topicsHierarchy = module.hierarchy;
     activeTopicGlob = null;
@@ -646,11 +656,6 @@ function explorerModulePresentation(module) {
         return { title: 'نماگرها', icon: 'dideban.webp', order: 0 };
     }
     if (module.kind === 'statistics' || /آمار|امار|stat/.test(name)) return { title: 'آمارنامه‌ها', icon: 'stats.webp', order: 1 };
-    if (module.kind === 'locations' || /مکان|location|poi/.test(name)) {
-        return { title: 'مکان‌ها', icon: 'poi.webp', order: 2 };
-    }
-    if (module.kind === 'surveys' || /پیمایش|survey/.test(name)) return { title: 'پیمایش‌ها', icon: 'surveys.webp', order: 3 };
-    if (/کنشگر|actor/.test(name)) return { title: 'کنشگران', icon: 'actors.webp', order: 4 };
     return { title: module.module_name, icon: null, order: 5 };
 }
 
@@ -665,7 +670,7 @@ function renderExplorerModules() {
     container.className = 'ex-module-grid';
     container.replaceChildren();
     const items = [];
-    const modules = explorerModules.map(normalizeExplorerModule).map(module => ({ module, presentation: explorerModulePresentation(module) }))
+    const modules = datasetModules().map(module => ({ module, presentation: explorerModulePresentation(module) }))
         .sort((a,b) => a.presentation.order - b.presentation.order);
     for (const { module, presentation } of modules) {
         const card = document.createElement('button');

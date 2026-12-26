@@ -5,6 +5,25 @@
 
     const page = root.getAttribute('data-page') || '';
     const home = SITE.page('index.html');
+    const products = [
+        { key:'surveys', title:'پیمایش‌های ملی', icon:'surveys.webp', description:'بررسی پرسش‌ها و توزیع پاسخ‌ها در پیمایش‌های ملی' },
+        { key:'locations', title:'ظرفیت‌ها و امکانات', icon:'poi.webp', description:'مشاهده پراکندگی مراکز فرهنگی و اجتماعی روی نقشه' },
+        { key:'actors', title:'کنشگران و ذی‌نفعان', icon:'actors.webp', description:'آشنایی با افراد و نهادهای فعال در حوزه فرهنگ و جامعه', soon:true }
+    ];
+    function productLinks(cards) {
+        return products.map(({key, title, icon, description, soon}) => {
+            const tag = soon ? 'div' : 'a';
+            const attrs = soon ? 'aria-disabled="true"' : `href="${SITE.page('explorer.html?module=' + key)}"`;
+            const current = !cards && location.pathname.endsWith('/' + key + '.html');
+            return `<${tag} data-product="${key}" ${attrs} ${current ? 'aria-current="page"' : ''}>
+                <img src="${SITE.asset('images/' + icon)}" alt="">
+                <span>${title}${cards ? '<small>' + description + '</small>' : ''}</span>
+                ${soon ? '<span class="product-soon">به‌زودی</span>' : cards ? '<span aria-hidden="true">←</span>' : ''}
+            </${tag}>`;
+        }).join('');
+    }
+    const strip = document.getElementById('home-products');
+    if (strip) strip.innerHTML = productLinks(true);
     root.innerHTML = `
         <button id="home-menu" type="button" aria-expanded="false" aria-controls="home-nav" aria-label="فهرست">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
@@ -14,6 +33,10 @@
         </a>
         <nav id="home-nav" aria-label="ناوبری اصلی">
             <a href="${home}" data-nav="home">صفحه اصلی</a>
+            <details id="special-products">
+                <summary>محصولات تخصصی</summary>
+                <div class="product-list">${productLinks(false)}</div>
+            </details>
             <a href="${SITE.page('about.html')}" data-nav="about">درباره سامانه</a>
             <a href="${SITE.page('support.html')}" data-nav="support">پشتیبانی</a>
             <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
@@ -50,6 +73,8 @@
 
     const menu = root.querySelector('#home-menu');
     const nav = root.querySelector('#home-nav');
+    const disclosure = nav.querySelector('#special-products');
+    const summary = disclosure.querySelector('summary');
     const accountLinks = [root.querySelector('#btn-profile')];
     if (['profile','tickets','contributions','admin'].includes(page)) {
         const accountNav = document.createElement('nav');
@@ -65,6 +90,7 @@
         root.after(accountNav);
     }
     function setMenu(open) {
+        if (!open) disclosure.open = false;
         menu.setAttribute('aria-expanded', String(open));
         nav.classList.toggle('open', open);
     }
@@ -87,13 +113,18 @@
     }
     menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
     document.addEventListener('click', event => {
-        if (!menu.contains(event.target)) setMenu(false);
+        if (!menu.contains(event.target) && !summary.contains(event.target)) setMenu(false);
     }, true);
     document.addEventListener('focusin', event => {
+        if (!disclosure.contains(event.target)) disclosure.open = false;
         if (!menu.contains(event.target) && !nav.contains(event.target)) setMenu(false);
     });
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && nav.classList.contains('open')) {
+        if (event.key !== 'Escape') return;
+        if (disclosure.open) {
+            disclosure.open = false;
+            summary.focus();
+        } else if (nav.classList.contains('open')) {
             setMenu(false);
             menu.focus();
         }

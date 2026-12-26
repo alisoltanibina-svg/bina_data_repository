@@ -9,6 +9,26 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 #entry-view-curtain { --curtain-dock-h:0px }
 #entry-launch-home > main,
 #entry-launch-home > footer > div { width:94% }
+.specialized-products { margin-bottom:clamp(20px,2.4vw,36px) }
+#home-products { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
+#home-products > * {
+    display:flex; align-items:center; gap:14px; padding:20px clamp(14px,1.6vw,28px);
+    border:1px solid var(--ui-border); border-radius:44px 16px;
+    background:linear-gradient(115deg,var(--ui-surface),var(--brand-paper));
+    font-size:18px; font-weight:700; line-height:1.75; text-align:start;
+}
+#home-products > :nth-child(2) { border-radius:16px 44px }
+#home-products a { color:var(--brand-ink); text-decoration:none }
+#home-products a:is(:hover,:focus-visible) { border-color:var(--brand-sage); box-shadow:var(--ui-shadow) }
+#home-products img { width:52px; height:52px; object-fit:contain; mix-blend-mode:multiply }
+#home-products small { display:block; font-size:14px; font-weight:400; color:var(--ui-muted) }
+#home-products [aria-hidden] { margin-inline-start:auto; font-size:24px; color:var(--brand-copper) }
+@media(max-width:960px) {
+    #home-products { grid-template-columns:1fr; gap:10px }
+    #home-products > * { padding:14px 16px; gap:10px; font-size:16px }
+    #home-products img { width:40px; height:40px }
+    #home-products small { font-size:13px }
+}
 .home .home-overview { border-radius:clamp(36px,7vw,118px) 24px clamp(36px,7vw,118px) 24px }
 .home-overview { display:grid; align-items:center; grid-template-columns:1fr 1.65fr 1fr; padding:16px 4%; gap:22px; min-height:285px }
 .home-overview select { margin-top:8px; font-size:15px }

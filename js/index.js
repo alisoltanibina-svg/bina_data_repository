@@ -759,6 +759,7 @@ function updatePointer() {
     const pointer = document.getElementById('score-pointer');
     const pointerLabel = document.getElementById('pointer-label');
     const score = getProvinceScore(selectedProvince, currentIndex);
+    pointer.parentElement.classList.toggle('has-score', score != null);
     if (score != null) {
         pointer.style.display = 'flex'; // Changed to 'flex' for the new circle UI
         pointer.style.left = Math.max(0, Math.min(100, score)) + '%';
