@@ -17,6 +17,7 @@
     stroke:var(--brand-sage); stroke-opacity:.7; stroke-width:.6;
     cursor:pointer; fill-rule:evenodd;
 }
+#petal-borders .highlighted { fill:var(--brand-sand); stroke:var(--brand-forest) }
 .petal-province { cursor:pointer; outline:none }
 .petal-rim { fill:var(--ui-surface); stroke:var(--brand-sand); stroke-width:1.1 }
 .petal-center { fill:var(--brand-sage) }

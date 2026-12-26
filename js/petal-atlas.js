@@ -12,41 +12,41 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         ['رفاه و عدالت اجتماعی', '#FF7D29'],
         ['مسائل اجتماعی', '#D3CA79']
     ];
-    // [province, x, y, radius] in the projected coordinates used by outline().
-    // Polylabel on each mainland polygon of data/iran.geojson, inset for the
-    // border and focus ring. The cap keeps large provinces from dominating.
+    // Mainland anchors projected from data/iran.geojson. Every flower uses
+    // Khorasan Razavi's original radius, independent of land area.
+    const markerRadius = 28;
     const centers = [
-        ['آذربایجان شرقی',76.62,68.08,22.87],
-        ['آذربایجان غربی',21.41,29.35,13.05],
-        ['اردبیل',123.06,55.55,10.32],
-        ['اصفهان',238.28,223.53,28],
-        ['البرز',202.19,130.5,7.05],
-        ['ایلام',91.44,238.16,10.74],
-        ['بوشهر',219.72,386.68,12.14],
-        ['تهران',217.74,147.94,11.68],
-        ['چهارمحال و بختیاری',198.51,270.97,12.99],
-        ['خراسان جنوبی',440.17,244.26,28],
-        ['خراسان رضوی',445.14,145.8,28],
-        ['خراسان شمالی',376.22,79.26,19.94],
-        ['خوزستان',144.62,279.7,28],
-        ['زنجان',127.72,108.96,15.46],
-        ['سمنان',324.34,150.34,28],
-        ['سیستان و بلوچستان',486.29,431.57,28],
-        ['فارس',281.18,389.41,28],
-        ['قزوین',173.13,125.96,13.23],
-        ['قم',209.13,172.16,11.15],
-        ['کردستان',88.99,143.87,19.79],
-        ['کرمان',394.6,340.45,28],
-        ['کرمانشاه',66.12,183.5,14.92],
-        ['کهگیلویه و بویراحمد',198.89,308.46,11.06],
-        ['گلستان',325.11,88.97,13.08],
-        ['گیلان',167.14,95.49,13.27],
-        ['لرستان',117.44,216.87,17.35],
-        ['مازندران',259.69,119.83,13.2],
-        ['مرکزی',166.45,193.32,14.25],
-        ['هرمزگان',405.17,466.81,17.54],
-        ['همدان',137.32,161.74,13.73],
-        ['یزد',318.06,266.88,28]
+        ['آذربایجان شرقی',76.62,68.08],
+        ['آذربایجان غربی',21.41,29.35],
+        ['اردبیل',123.06,55.55],
+        ['اصفهان',238.28,223.53],
+        ['البرز',202.19,130.5],
+        ['ایلام',91.44,238.16],
+        ['بوشهر',219.72,386.68],
+        ['تهران',217.74,147.94],
+        ['چهارمحال و بختیاری',198.51,270.97],
+        ['خراسان جنوبی',440.17,244.26],
+        ['خراسان رضوی',445.14,145.8],
+        ['خراسان شمالی',376.22,79.26],
+        ['خوزستان',144.62,279.7],
+        ['زنجان',127.72,108.96],
+        ['سمنان',324.34,150.34],
+        ['سیستان و بلوچستان',486.29,431.57],
+        ['فارس',281.18,389.41],
+        ['قزوین',173.13,125.96],
+        ['قم',209.13,172.16],
+        ['کردستان',88.99,143.87],
+        ['کرمان',394.6,340.45],
+        ['کرمانشاه',66.12,183.5],
+        ['کهگیلویه و بویراحمد',198.89,308.46],
+        ['گلستان',325.11,88.97],
+        ['گیلان',167.14,95.49],
+        ['لرستان',117.44,216.87],
+        ['مازندران',259.69,119.83],
+        ['مرکزی',166.45,193.32],
+        ['هرمزگان',405.17,466.81],
+        ['همدان',137.32,161.74],
+        ['یزد',318.06,266.88]
     ].sort(([a],[b]) => a.localeCompare(b,'fa'));
 
     const profiles = new Map(centers.map(([name]) => [name, Array(domains.length).fill(null)]));
@@ -87,7 +87,10 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         for (const [name,path] of paths) {
             const region = svg('path', {d:path.getAttribute('d')}, borders);
             if (!flowers.has(name)) continue;
-            const marker = flowers.get(name).group;
+            const flower = flowers.get(name);
+            flower.region = region;
+            region.classList.toggle('highlighted',name === (preview || pinned));
+            const marker = flower.group;
             region.onclick = marker.onclick;
             region.onpointermove = marker.onpointermove;
             region.onpointerleave = marker.onpointerleave;
@@ -124,6 +127,9 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         flowers.get(preview)?.group.classList.remove('preview');
         preview = name;
         flowers.get(name)?.group.classList.add('preview');
+        for (const [key,flower] of flowers) {
+            flower.region?.classList.toggle('highlighted',key === (name || pinned));
+        }
         inspect(name || pinned);
     }
 
@@ -177,9 +183,9 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         rows.push({button,value});
     });
 
-    centers.forEach(([name,x,y,radius],index) => {
+    centers.forEach(([name,x,y],index) => {
         const group = svg('g', {
-            class:'petal-province', transform:`translate(${x} ${y}) scale(${radius / 34})`, tabindex:0,
+            class:'petal-province', tabindex:0,
             role:'button', 'aria-label':name
         },get('petal-flowers'));
         const id = 'petal-flower-' + index;
@@ -226,8 +232,44 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
     function centerOn(point) {
         setView(point.x - base.width/(2*zoom), point.y - base.height/(2*zoom));
     }
+    // Separate crowded markers in screen space, starting from the true
+    // anchors each time so zooming back out always restores the same layout.
+    function layoutMarkers() {
+        const radius = markerRadius / zoom;
+        const gap = (2 * markerRadius + 4) / zoom;
+        const points = Array.from(flowers.values(), flower => ({flower,x:flower.x,y:flower.y}));
+        for (let pass = 0; pass < 160; pass++) {
+            let overlap = 0;
+            for (let i = 0; i < points.length; i++) {
+                const a = points[i];
+                for (let j = i + 1; j < points.length; j++) {
+                    const b = points[j];
+                    const dx = a.x - b.x, dy = a.y - b.y;
+                    const distance = Math.hypot(dx,dy);
+                    if (distance >= gap) continue;
+                    overlap = Math.max(overlap, gap - distance);
+                    const shift = (gap - distance) / (2 * distance);
+                    a.x += dx * shift;
+                    a.y += dy * shift;
+                    b.x -= dx * shift;
+                    b.y -= dy * shift;
+                }
+                a.x = Math.max(base.x + radius + 2, Math.min(a.x,base.x + base.width - radius - 2));
+                a.y = Math.max(base.y + radius + 2, Math.min(a.y,base.y + base.height - radius - 2));
+            }
+            if (overlap < .01) break;
+        }
+        for (const {flower,x,y} of points) {
+            const transform = `translate(${x} ${y}) scale(${radius / 34})`;
+            flower.group.setAttribute('transform',transform);
+            if (!flower.thumbnail) {
+                flower.thumbnail = svg('use',{href:'#' + flower.id,transform},get('home-mini'));
+            }
+        }
+    }
     function setZoom(level) {
         zoom = level;
+        layoutMarkers();
         centerOn(flowers.get(pinned) || {x:282.5,y:256});
     }
     get('petal-plus').onclick = () => setZoom(Math.min(4,zoom + 1));
