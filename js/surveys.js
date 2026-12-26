@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const app=document.getElementById('survey-app'), state={view:'catalog',studies:[],questions:[],study:0,question:0,column:0,province:'',gender:'',residence:'',search:'',topic:'',year:''};
+const app=document.getElementById('survey-app'), state={view:'catalog',studies:[],questions:[],study:0,question:0,column:'',search:'',topic:'',year:''};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=x=>Number(x||0).toLocaleString('fa-IR');
 const study=()=>state.studies.find(x=>x.id===state.study);
@@ -8,14 +8,32 @@ const questions=()=>state.questions.filter(x=>x.study_id===state.study);
 const question=id=>questions().find(x=>x.id===id);
 const options=(list,value,empty)=>`<option value="">${empty}</option>`+list.map(x=>`<option value="${esc(x)}" ${x===value?'selected':''}>${esc(x)}</option>`).join('');
 async function api(path){const r=await fetch((window.API_BASE_URL||'')+'/api/surveys/'+path,{credentials:'include'});if(!r.ok)throw Error(r.status===403?'دسترسی به این بخش مجاز نیست.':r.status===401?'برای مشاهده پیمایش‌ها وارد حساب خود شوید.':'دریافت اطلاعات ممکن نشد.');return r.json()}
-function matrix(d,pct){return `<section class="card"><h3>${esc(question(state.question)?.text)} × ${esc(question(state.column)?.text)}</h3><p class="muted">درصد هر سلول از پاسخ‌های معتبر همان سطر</p><div class="table-wrap"><table><thead><tr><th>پاسخ</th>${d.columns.map(c=>`<th>${esc(c.label)}</th>`).join('')}<th>تعداد</th></tr></thead><tbody>${d.distribution.map(r=>{const cells=d.columns.map(c=>d.matrix.find(x=>x.row_id===r.id&&x.column_id===c.id)?.n||0),total=cells.reduce((a,b)=>a+b,0);return `<tr><th>${esc(r.label)}</th>${cells.map(n=>`<td>${pct(n,total)}</td>`).join('')}<td>${num(total)}</td></tr>`}).join('')}</tbody></table></div></section>`}
-function exportCsv(d,cross){const rows=cross?[[question(state.question).text,...d.columns.map(c=>c.label)],...d.distribution.map(r=>[r.label,...d.columns.map(c=>d.matrix.find(x=>x.row_id===r.id&&x.column_id===c.id)?.n||0)])]:[['پاسخ','تعداد'],...d.distribution.map(r=>[r.label,r.n])];const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='survey-demo.csv';a.click();URL.revokeObjectURL(url)}
+const backgrounds={province:'استان',gender:'جنسیت',residence:'محل سکونت'};
+function matrix(d) {
+    // Put background groups down the side so all provinces fit on one page.
+    const group=backgrounds[state.column];
+    const rows=group?d.columns:d.distribution;
+    const columns=group?d.distribution:d.columns;
+    const counts=new Map(d.matrix.map(cell=>[cell.row_id+':'+cell.column_id,cell.n]));
+    if(!rows.length || !columns.length) return '<p>داده‌ای برای این مقایسه موجود نیست.</p>';
+    return `<h3>${esc(question(state.question).text)}</h3>
+        <p>درصدها بر اساس پاسخ‌های معتبر هر سطر محاسبه شده‌اند.</p>
+        <div class="table-wrap"><table>
+            <thead><tr><th>${group||'پاسخ'}</th>${columns.map(c=>`<th scope="col">${esc(c.label)}</th>`).join('')}<th>تعداد</th></tr></thead>
+            <tbody>${rows.map(row=>{
+                const cells=columns.map(c=>counts.get(group?c.id+':'+row.id:row.id+':'+c.id)||0);
+                const total=cells.reduce((a,b)=>a+b,0);
+                return `<tr><th scope="row">${esc(row.label)}</th>${cells.map(n=>`<td>${pct(n,total)}</td>`).join('')}<td>${num(total)}</td></tr>`;
+            }).join('')}</tbody>
+        </table></div>`;
+}
 const menu=document.getElementById('survey-menu');
 const heading=document.querySelector('.survey-heading h1');
 const get=id=>document.getElementById(id);
 const years=y=>Number(y).toLocaleString('fa-IR',{useGrouping:false});
 const pct=(n,total)=>total?num(Number((100*n/total).toFixed(1)))+'٪':'—';
 let requestId=0;
+let chartView='bars';
 function title(text) {
     heading.textContent=text;
     heading.focus({preventScroll:true});
@@ -27,13 +45,16 @@ function catalog() {
     ++requestId;
     state.view='catalog';
     title('فهرست پیمایش‌ها');
-    menu.innerHTML='<h3>انتخاب پیمایش</h3>'+state.studies.map(s=>
-        `<button data-open="${s.id}">${esc(s.title)}</button>`).join('');
-    app.innerHTML=`<div class="filters">
-        <input aria-label="جستجوی پیمایش" id="search" type="search" placeholder="جستجوی پیمایش یا موضوع…" value="${esc(state.search)}">
-        <select aria-label="موضوع" id="topic">${options([...new Set(state.studies.map(s=>s.topic))],state.topic,'همه موضوع‌ها')}</select>
-        <select aria-label="سال" id="year">${options([...new Set(state.studies.map(s=>String(s.year)))],state.year,'همه سال‌ها')}</select>
-    </div><div class="shelf"></div>`;
+    menu.innerHTML=`<a class="workspace-return" href="explorer.html">بازگشت به کاوشگر</a>
+        <details id="catalog-search" ${window.innerWidth>767?'open':''}>
+            <summary>جستجوی پیمایش</summary>
+            <div class="catalog-fields">
+                <input aria-label="جستجوی پیمایش" id="search" type="search" placeholder="نام پیمایش یا موضوع…" value="${esc(state.search)}">
+                <select aria-label="موضوع" id="topic">${options([...new Set(state.studies.map(s=>s.topic))],state.topic,'همه موضوع‌ها')}</select>
+                <select aria-label="سال" id="year">${options([...new Set(state.studies.map(s=>String(s.year)))],state.year,'همه سال‌ها')}</select>
+            </div>
+        </details>`;
+    app.innerHTML='<div class="shelf"></div>';
     function filter() {
         const filtered=state.studies.filter(s=>[s.title,s.description,s.topic].join(' ').includes(state.search.trim()) &&
             (!state.topic||s.topic===state.topic) && (!state.year||String(s.year)===state.year));
@@ -57,10 +78,10 @@ function catalog() {
 
 function openStudy(id) {
     finishTurn?.();
-    Object.assign(state,{study:id,view:'book',province:'',gender:'',residence:'',column:0});
+    Object.assign(state,{study:id,view:'book',column:''});
     const list=questions(), s=study();
     title(s.title);
-    menu.innerHTML=`<button id="catalog">→ فهرست پیمایش‌ها</button>
+    menu.innerHTML=`<button class="workspace-return" id="catalog">فهرست پیمایش‌ها</button>
         <details id="contents" ${window.innerWidth>767?'open':''}>
             <summary>پرسش‌ها <small>${num(list.length)}</small></summary>
             ${list.map((q,i)=>`<button data-question="${q.id}"><span>${num(i+1)}</span>${esc(q.text)}</button>`).join('')}
@@ -71,22 +92,16 @@ function openStudy(id) {
         app.innerHTML='<p>پرسشی برای این پیمایش ثبت نشده است.</p>';
         return;
     }
-    app.innerHTML=`<div class="tools">
-        <label>استان<select id="province"><option value="">همه</option></select></label>
-        <label>جنسیت<select id="gender">${options(['زن','مرد'],'','همه')}</select></label>
-        <label>محل سکونت<select id="residence">${options(['شهری','روستایی'],'','همه')}</select></label>
-        <button id="export" class="pill" disabled>دریافت CSV ↓</button>
-    </div>
-    <div class="pager">
+    app.innerHTML=`<div class="pager">
         <button id="prev" aria-keyshortcuts="ArrowRight">→ قبلی</button>
         <span id="position" aria-live="polite"></span>
         <button id="next" aria-keyshortcuts="ArrowLeft">بعدی ←</button>
     </div>
-    <div id="book" aria-label="گزارش پیمایش"></div>
+    <div id="book" data-chart="${chartView}" aria-label="گزارش پیمایش"></div>
     <div id="feedback" role="status"></div>
-    <details class="supplement" id="cross" ${list.length<2?'hidden':''}>
+    <details class="supplement" id="cross">
         <summary>تحلیل متقاطع</summary>
-        <label>مقایسه با پرسش<select id="column"></select></label>
+        <label>مقایسه با<select id="column"></select></label>
         <div id="matrix"></div>
     </details>
     <details class="supplement"><summary>درباره پیمایش</summary>
@@ -95,11 +110,22 @@ function openStudy(id) {
     </details>`;
     get('prev').onclick=()=>step(-1);
     get('next').onclick=()=>step(1);
-    for(const key of ['province','gender','residence','column']) get(key).onchange=event=>{
-        state[key]=key==='column'?Number(event.target.value):event.target.value;
+    get('book').onclick=event=>{
+        const button=event.target.closest('[data-view]');
+        if(!button) return;
+        chartView=button.dataset.view;
+        get('book').dataset.chart=chartView;
+        get('book').querySelectorAll('[data-view]').forEach(item=>{
+            item.setAttribute('aria-pressed',String(item.dataset.view===chartView));
+        });
+    };
+    get('column').onchange=event=>{
+        state.column=event.target.value;
         results();
     };
-    get('cross').ontoggle=()=>{if(state.view==='book') results();};
+    get('cross').ontoggle=event=>{
+        if(event.target===get('cross') && event.target.open) results();
+    };
     let start;
     get('book').ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null;};
     get('book').ontouchend=e=>{
@@ -122,8 +148,12 @@ function go(id,first=false) {
     const direction=first?0:Math.sign(index-list.findIndex(q=>q.id===state.question));
     state.question=id;
     const others=list.filter(q=>q.id!==id);
-    if(!state.column || state.column===id) state.column=others[0]?.id||0;
-    get('column').innerHTML=others.map(q=>`<option value="${q.id}" ${q.id===state.column?'selected':''}>${esc(q.text)}</option>`).join('');
+    if(!state.column || state.column===String(id)) state.column=others.length?String(others[0].id):'province';
+    get('column').innerHTML=(others.length?`<optgroup label="پرسش‌های پیمایش">
+        ${others.map(q=>`<option value="${q.id}">${esc(q.text)}</option>`).join('')}</optgroup>`:'')+
+        `<optgroup label="پرسش‌های زمینه‌ای">
+        ${Object.entries(backgrounds).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</optgroup>`;
+    get('column').value=state.column;
     get('prev').disabled=index===0;
     get('next').disabled=index===list.length-1;
     get('position').textContent='پرسش '+num(index+1)+' از '+num(list.length);
@@ -138,16 +168,43 @@ function go(id,first=false) {
     results(direction);
 }
 
+function pieChart(rows,total) {
+    if(!total) return '<div class="pie-view">پاسخ معتبری برای نمایش وجود ندارد.</div>';
+    const palette=['var(--brand-forest)','var(--brand-copper)','#839dba','#d8b15d','#829e78','#93647e','#517b81'];
+    const color=i=>palette[i%palette.length];
+    let count=0;
+    const slices=rows.map(({n},i)=>{
+        const from=count;
+        count+=n;
+        return `${color(i)} ${100*from/total}% ${100*count/total}%`;
+    });
+    return `<div class="pie-view">
+        <div class="pie-disc" aria-hidden="true" style="background:conic-gradient(${slices.join(',')})"></div>
+        <ul>${rows.map((row,i)=>`<li><i style="background:${color(i)}"></i>
+            <span>${esc(row.label)}</span><b>${pct(row.n,total)}</b></li>`).join('')}</ul>
+    </div>`;
+}
+
 function spread(d,valid) {
     const q=question(state.question), list=questions(), number=list.indexOf(q)+1;
     return `<section class="leaf right">
-        <div class="running">پرسش ${num(number)} · ${esc(q.group_name)} <bdi>${esc(q.code)}</bdi></div>
+        <div class="running">پرسش ${num(number)} · ${esc(q.group_name)}
+            <div class="chart-choice" role="group" aria-label="نوع نمودار">
+                <button data-view="bars" aria-pressed="${chartView==='bars'}" title="نمودار میله‌ای" aria-label="نمودار میله‌ای">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v18M17 6H5m12 6H9m8 6H3"/></svg>
+                </button>
+                <button data-view="pie" aria-pressed="${chartView==='pie'}" title="نمودار دایره‌ای" aria-label="نمودار دایره‌ای">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z"/></svg>
+                </button>
+            </div>
+        </div>
         <h2>${esc(q.text)}</h2>
         <div class="bars">${d.distribution.map(x=>`<div>
             <div class="bar-label"><span>${esc(x.label)}</span><b>${pct(x.n,valid)}</b></div>
             <div class="track"><div style="width:${valid?100*x.n/valid:0}%"></div></div>
         </div>`).join('')}</div>
-        <footer>توزیع پاسخ‌ها <span>${num(number*2-1)}</span></footer>
+        ${pieChart(d.distribution,valid)}
+        <footer>توزیع پاسخ‌ها · <bdi>${esc(q.code)}</bdi> <span>${num(number*2-1)}</span></footer>
     </section>
     <section class="leaf left">
         <div class="running">خلاصه پاسخ‌ها <span>${years(study().year)}</span></div>
@@ -180,6 +237,7 @@ function turn(html,direction) {
     const current=[...book.children];
     const layer=document.createElement('div');
     layer.className='flap';
+    layer.inert=true;
     layer.setAttribute('aria-hidden','true');
     layer.style.perspective=Math.max(1500,pageWidth*4.8)+'px';
     layer.style.perspectiveOrigin=spine+'px 42%';
@@ -278,21 +336,16 @@ function turn(html,direction) {
 }
 async function results(direction=0) {
     const id=++requestId, cross=get('cross').open, feedback=get('feedback');
-    const params=new URLSearchParams({study_id:state.study,question_id:state.question,column_id:cross?state.column:0,
-        province:state.province,gender:state.gender,residence:state.residence});
-    get('export').disabled=true;
+    const params=new URLSearchParams({study_id:state.study,question_id:state.question});
+    if(cross) params.set(backgrounds[state.column]?'background':'column_id',state.column);
     get('book').setAttribute('aria-busy','true');
     get('matrix').replaceChildren();
     feedback.textContent='در حال دریافت نتایج…';
     try {
         const d=await api('analysis?'+params);
         if(id!==requestId) return;
-        get('province').innerHTML=options(d.provinces,state.province,'همه');
         turn(spread(d,d.distribution.reduce((a,x)=>a+x.n,0)),direction);
-        get('matrix').innerHTML=cross?matrix(d,pct):'';
-        get('export').textContent=cross?'CSV متقاطع ↓':'دریافت CSV ↓';
-        get('export').onclick=()=>exportCsv(d,cross);
-        get('export').disabled=false;
+        get('matrix').innerHTML=cross?matrix(d):'';
         feedback.textContent='';
     } catch(error) {
         if(id!==requestId) return;

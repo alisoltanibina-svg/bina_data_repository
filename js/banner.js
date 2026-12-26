@@ -40,7 +40,6 @@
             </details>
             <a href="${SITE.page('profiles.html')}" data-nav="profiles">نمایه</a>
             <a href="${SITE.page('about.html')}" data-nav="about">درباره سامانه</a>
-            <a href="${SITE.page('support.html')}" data-nav="support">پشتیبانی</a>
             <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
         </nav>` +
         '<div class="banner-left">' +
@@ -100,7 +99,7 @@
         let active = page;
         if (page === 'index') {
             active = ['#auth','#atlas'].includes(location.hash) ? '' : 'home';
-        } else if (page === 'tickets') active = 'support';
+        }
         for (const link of nav.querySelectorAll('[data-nav]')) {
             if (link.dataset.nav === active) link.setAttribute('aria-current','page');
             else link.removeAttribute('aria-current');
@@ -130,9 +129,6 @@
             setMenu(false);
             menu.focus();
         }
-    });
-    window.addEventListener('bina-session-ready', event => {
-        nav.querySelector('[data-nav="support"]').href = SITE.page(event.detail ? 'tickets.html' : 'support.html');
     });
     window.addEventListener('pageshow', syncNavigation);
     window.addEventListener('hashchange', syncNavigation);
