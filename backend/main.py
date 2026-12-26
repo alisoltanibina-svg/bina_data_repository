@@ -1417,6 +1417,9 @@ app.include_router(build_poi_router(_require_admin, _require_user))
 from backend.statistics_routes import build_router as build_statistics_router
 app.include_router(build_statistics_router(_require_user))
 
+from backend.profile_counties import router as profile_counties_router
+app.include_router(profile_counties_router)
+
 from backend.survey_routes import build_router as build_surveys_router
 app.include_router(build_surveys_router(_require_user))
 

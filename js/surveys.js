@@ -136,15 +136,16 @@ function openStudy(id) {
         if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(end.clientY-start.clientY)) step(Math.sign(dx));
         start=null;
     };
-    go(list[0].id,true);
+    go(list[0].id,'initial');
 }
 
 function step(delta) {
     const list=questions(), target=list[list.findIndex(q=>q.id===state.question)+delta];
-    if(target) go(target.id);
+    if(target) go(target.id,'pager');
 }
 
-function go(id,first=false) {
+function go(id,source) {
+    const first=source==='initial';
     const list=questions(), index=list.findIndex(q=>q.id===id);
     if(index<0 || (!first && id===state.question)) return;
     const direction=first?0:Math.sign(index-list.findIndex(q=>q.id===state.question));
@@ -164,7 +165,7 @@ function go(id,first=false) {
         else button.removeAttribute('aria-current');
     });
     if(window.innerWidth<=767) get('contents').open=false;
-    if(!first && get('book').getBoundingClientRect().top<140) {
+    if(source==='contents' && get('book').getBoundingClientRect().top<140) {
         window.scrollBy(0,get('book').getBoundingClientRect().top-150);
     }
     results(direction);
@@ -341,7 +342,6 @@ async function results(direction=0) {
     const params=new URLSearchParams({study_id:state.study,question_id:state.question});
     if(cross) params.set(backgrounds[state.column]?'background':'column_id',state.column);
     get('book').setAttribute('aria-busy','true');
-    get('matrix').replaceChildren();
     feedback.textContent='در حال دریافت نتایج…';
     try {
         const d=await api('analysis?'+params);
@@ -353,6 +353,7 @@ async function results(direction=0) {
         if(id!==requestId) return;
         finishTurn?.();
         get('book').replaceChildren();
+        get('matrix').replaceChildren();
         feedback.innerHTML=esc(error.message)+' <button class="pill">تلاش دوباره</button>';
         feedback.querySelector('button').onclick=()=>results();
     } finally {
@@ -363,7 +364,7 @@ async function results(direction=0) {
 document.querySelector('.survey-workspace').addEventListener('click',event=>{
     const button=event.target.closest('button');
     if(button?.dataset.open) openStudy(Number(button.dataset.open));
-    if(button?.dataset.question) go(Number(button.dataset.question));
+    if(button?.dataset.question) go(Number(button.dataset.question),'contents');
 });
 document.addEventListener('keydown',event=>{
     if(state.view!=='book'||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey||

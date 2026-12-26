@@ -71,6 +71,14 @@ html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-head
         0 11px var(--brand-forest),0 12px 22px #2c402b22,0 5px 0 5px var(--brand-forest);
 }
 #book[aria-busy] { cursor:progress }
+/* Announce loading without inserting another row beneath a visible spread. */
+#book[aria-busy]:not(:empty) + #feedback {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+#book[aria-busy]:not(:empty)::after {
+    content:""; position:absolute; inset:0 0 auto; height:3px; background:var(--brand-copper); pointer-events:none;
+}
+#book[aria-busy] ~ #cross #matrix { visibility:hidden }
 .leaf {
     display:flex; flex-direction:column; padding:30px clamp(22px,3vw,48px); min-width:0; min-height:560px;
     background:linear-gradient(var(--side),#422e1933, #76502b0c 4%,transparent 10%),var(--ui-surface);
@@ -113,10 +121,10 @@ html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-head
     background:linear-gradient(var(--across),rgb(67 45 21 / var(--near)),rgb(67 45 21 / var(--far)));
 }
 .paper-shadow { left:0; background:linear-gradient(90deg,transparent,#392a17 26% 74%,transparent); border-radius:12px }
-#book.turning > .leaf { min-height:0; overflow:hidden }
+#book.turning > .leaf { overflow:hidden }
 @media(max-width:900px) {
     .flap { overflow:clip }
-    .print,.under { grid-template-rows:auto 1fr }
+    .print,.under { grid-template-rows:auto auto }
     #book.turning { overflow:clip }
 }
 .survey-main table { width:100%; border-collapse:collapse; font-size:15px; text-align:start }

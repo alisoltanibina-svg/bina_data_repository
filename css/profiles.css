@@ -21,7 +21,7 @@ body { direction:rtl; margin:0; color:var(--brand-ink) }
 #profile-sections a[aria-current] { color:var(--ui-on-primary); background:var(--brand-forest) }
 #demography section { margin-bottom:32px; padding:clamp(20px,4vw,48px); border:var(--line); background:var(--ui-surface); border-radius:24px 64px }
 #demography .intro {
-    display:grid; grid-template-columns:1.12fr 1fr; gap:5%; align-items:center;
+    display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:12px 5%; align-items:center;
     border-radius:96px 24px; padding-block:28px;
     background:radial-gradient(ellipse at 18% 55%,#e9eadb,transparent 58%),var(--site-paper);
 }
@@ -50,15 +50,33 @@ body { direction:rtl; margin:0; color:var(--brand-ink) }
 #country path { fill:var(--brand-paper); stroke:var(--brand-sage); stroke-width:.55; stroke-linejoin:round }
 #country [data-key] { cursor:pointer; fill:color-mix(in srgb,var(--brand-forest) var(--density),#f6f4ea) }
 #country [aria-pressed=true], #country [data-key]:is(:focus-visible,:hover) { fill:var(--brand-copper); stroke:var(--brand-ink); stroke-width:1 }
-#country path[role=img], #country path[role=img]:hover {
+#country.province-focus path[data-key] {
     fill:var(--brand-forest); stroke:var(--brand-ink); stroke-width:1.4; vector-effect:non-scaling-stroke;
-    cursor:default; filter:drop-shadow(0 1px 1px #2c402b22);
+    cursor:pointer; filter:drop-shadow(0 1px 1px #2c402b22);
 }
-#demography #map-mode {
+#country.province-focus path[data-key]:hover { fill:var(--brand-sage) }
+#demography #map-mode, #demography #county-mode, #demography #county-retry {
     border:1px solid var(--ui-border-strong); background:var(--ui-surface); border-radius:24px;
     padding:6px 20px; margin-top:10px; font-size:15px; min-height:44px;
 }
-#demography #map-mode:hover { background:var(--ui-hover) }
+#demography #map-mode:hover, #demography #county-mode:hover { background:var(--ui-hover) }
+#demography #county-mode[aria-expanded=false] { background:var(--brand-forest); color:var(--ui-surface) }
+#overview.county-open #population-year, #overview.county-open .headline,
+#overview.county-open #province-facts, #overview.county-open #map-caption,
+#overview:has(#county-layer:not([hidden])) #country { display:none }
+#county-panel { margin-top:20px; padding-top:16px; border-top:var(--line) }
+#county-controls { display:grid; gap:10px; grid-template-columns:minmax(0,1fr) auto }
+#county-controls label { min-width:0 }
+#county-controls label:first-child, #county-source { grid-column:1/-1 }
+#county-controls select { width:100%; min-width:0; text-overflow:ellipsis }
+#county-source, #county-status { color:var(--ui-muted); overflow-wrap:anywhere; font-size:14px }
+#county-status { margin-top:8px }
+#county-map { display:block; width:100%; aspect-ratio:1.15; max-height:380px }
+#county-map path { cursor:pointer; stroke:var(--brand-sage); stroke-width:1; vector-effect:non-scaling-stroke; fill:var(--brand-paper) }
+#county-map path.has-data { fill:color-mix(in srgb,var(--brand-forest) var(--density),#f6f4ea); stroke:var(--ui-surface) }
+#county-map path:is(:hover,:focus-visible,[aria-pressed=true]) { stroke:var(--brand-copper); stroke-width:2.5 }
+#county-readout { display:block; margin-top:10px; font-size:15px; font-weight:650 }
+#county-details { grid-column:1/-1; margin-top:16px }
 .scale { display:flex; gap:8px; justify-content:center; align-items:center; font-size:13px }
 .scale span { width:32%; height:7px; border-radius:8px; background:linear-gradient(to left,#f6f4ea,var(--brand-forest)) }
 #map-caption, #demography p { color:var(--ui-muted); font-size:14px; margin-top:14px }

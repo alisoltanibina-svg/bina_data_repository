@@ -20,6 +20,8 @@
 
     function choose(key, scroll = false) {
         if (!Object.hasOwn(regions,key)) return;
+        const drilling = !countyPanel.hidden;
+        closeCounties();
         region.value = key;
         const item = selected();
         showAll = !shapes.has(key);
@@ -35,28 +37,208 @@
         byId('history-link').hidden = !year.value;
         byId('history').hidden = !year.value;
         update();
+        if (drilling || scroll) openCounties();
         if (scroll) byId('overview').scrollIntoView();
+    }
+
+    const countyMap = byId('county-map'), countyButton = byId('county-mode');
+    const stat = byId('county-stat'), breakdown = byId('county-filter'), statYear = byId('county-year');
+    const countyPanel = byId('county-panel'), countyStatus = byId('county-status');
+    const countyRows = byId('county-rows'), readout = byId('county-readout');
+    let request, metrics, areas, pinned;
+    const precise = new Intl.NumberFormat('fa-IR', {maximumSignificantDigits:21});
+    const countyValue = item => item?.status === 'value' ? precise.format(item.value) :
+        item?.status === 'ambiguous' ? 'چند مقدار' : 'بدون داده';
+
+    function shapePath(geometry) {
+        const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+        const path = document.createElementNS(country.namespaceURI, 'path');
+        path.setAttribute('d', polygons.flat().map(ring => 'M' + ring.map(([x,y]) =>
+            ((x-44)*17).toFixed(3) + ',' + ((40-y)*20).toFixed(3)).join('L') + 'Z').join(''));
+        return path;
+    }
+
+    function closeCounties() {
+        request?.abort();
+        byId('overview').classList.remove('county-open');
+        countyPanel.hidden = byId('county-layer').hidden = byId('county-details').hidden = true;
+        byId('county-details').open = false;
+        countyButton.setAttribute('aria-expanded','false');
+        countyButton.textContent = 'نمایش شهرستان‌ها';
+        countyMap.replaceChildren();
+        countyRows.replaceChildren();
+        pinned = null;
+    }
+
+    async function countyRequest(endpoint, params, receive) {
+        request?.abort();
+        request = new AbortController();
+        const {signal} = request;
+        countyStatus.textContent = 'در حال دریافت اطلاعات شهرستان‌ها…';
+        byId('county-retry').hidden = true;
+        try {
+            const url = (window.API_BASE_URL || '') + '/api/profiles/' + endpoint + '?' +
+                new URLSearchParams({province:selected().name,...params});
+            const response = await dashboardFetch(url,{credentials:'include',cache:'no-store',signal});
+            if (signal.aborted) return;
+            if (response.status === 403) {
+                countyStatus.textContent = 'دسترسی به آمار این استان فعال نیست.';
+                return;
+            }
+            if (!response.ok) throw Error(response.status);
+            const data = await response.json();
+            if (!signal.aborted) receive(data);
+        } catch (error) {
+            if (signal.aborted) return;
+            countyStatus.textContent = 'دریافت اطلاعات شهرستان‌ها ممکن نشد.';
+            byId('county-retry').hidden = false;
+        }
+    }
+
+    function showCounty(area) {
+        readout.textContent = area ? area.text : 'برای مشاهده مقدار، شهرستان را انتخاب کنید.';
+        for (const entry of areas) {
+            entry.path.setAttribute('aria-pressed',String(entry === pinned));
+            entry.row.classList.toggle('current',entry === pinned);
+        }
+    }
+
+    function colorCounties(values, measure) {
+        const numbers = Object.values(values).filter(v => v.status === 'value').map(v => Number(v.value));
+        const min = Math.min(...numbers), max = Math.max(...numbers);
+        const scale = byId('county-scale');
+        scale.hidden = !numbers.length || min === max;
+        if (!scale.hidden) {
+            scale.firstElementChild.textContent = precise.format(min);
+            scale.lastElementChild.textContent = precise.format(max);
+        }
+        byId('county-measure').textContent = measure || 'مقدار';
+        for (const area of areas) {
+            const item = values[area.id];
+            const valid = item?.status === 'value';
+            area.path.classList.toggle('has-data',valid);
+            if (valid) {
+                const ratio = min === max ? .65 : (Number(item.value)-min)/(max-min);
+                area.path.style.setProperty('--density',(12+ratio*86)+'%');
+            }
+            area.cell.textContent = countyValue(item);
+            area.text = area.name + ' · ' + area.cell.textContent;
+            area.path.setAttribute('aria-label',area.text);
+        }
+        showCounty(pinned);
+        return numbers.length;
+    }
+
+    function loadValues() {
+        const item = metrics[stat.value][breakdown.value];
+        const {book,table,stat_name,filters} = item;
+        byId('county-source').textContent = book + ' · ' + table;
+        colorCounties({},stat_name);
+        countyRequest('county-values',{book,table,stat_name,year:statYear.value,filters:JSON.stringify(filters)},data=>{
+            const count = colorCounties(data.values,stat_name);
+            countyStatus.textContent = fmt(count) + ' از ' + fmt(areas.length) + ' شهرستان دارای داده' +
+                (data.unmatched ? ' · ' + fmt(data.unmatched) + ' رکورد بدون تطبیق' : '');
+        });
+    }
+
+    function selectBreakdown() {
+        const {years} = metrics[stat.value][breakdown.value];
+        statYear.replaceChildren(...years.map(y=>new Option(yearLabel(y),y)));
+        loadValues();
+    }
+
+    function selectMetric() {
+        const items = metrics[stat.value];
+        breakdown.replaceChildren(...items.map((item,i)=>new Option(item.label || 'بدون تفکیک',i)));
+        byId('county-filter-label').hidden = items.length === 1 && !items[0].label;
+        selectBreakdown();
+    }
+
+    function drawCounties(data) {
+        byId('county-layer').hidden = false;
+        byId('county-details').hidden = false;
+        areas = data.features.sort((a,b)=>compareName(a.properties,b.properties)).map(feature=>{
+            const {id,name} = feature.properties;
+            const path = shapePath(feature.geometry);
+            path.setAttribute('role','button');
+            path.setAttribute('tabindex','0');
+            countyMap.append(path);
+            const row = countyRows.insertRow(), button = document.createElement('button');
+            button.textContent = name;
+            row.insertCell().append(button);
+            const area = {id,name,path,row,cell:row.insertCell()};
+            path.onmouseenter = path.onfocus = () => showCounty(area);
+            path.onmouseleave = path.onblur = () => showCounty(pinned);
+            path.onclick = button.onclick = () => { pinned = area; showCounty(area); };
+            path.onkeydown = event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    path.onclick();
+                }
+            };
+            return area;
+        });
+        fitMap(countyMap);
+        if (!data.series.length) {
+            colorCounties({},'');
+            countyStatus.textContent = data.allowed ? 'آمار شهرستانی برای این استان ثبت نشده است.' :
+                'برای مشاهده مقادیر، دسترسی به آمارنامه‌های این استان لازم است.';
+            return;
+        }
+        const groups = new Map();
+        for (const item of data.series) {
+            const key = JSON.stringify([item.book,item.table,item.stat_name]);
+            if (!groups.has(key)) groups.set(key,[]);
+            groups.get(key).push(item);
+        }
+        metrics = [...groups.values()];
+        stat.replaceChildren(...metrics.map(([item],i)=>new Option(item.stat_name+' — '+item.table+' · '+item.book,i)));
+        byId('county-controls').hidden = false;
+        selectMetric();
+    }
+
+    function openCounties() {
+        if (!shapes.has(region.value)) return;
+        closeCounties();
+        if (showAll) { showAll = false; compare(); }
+        byId('overview').classList.add('county-open');
+        countyButton.setAttribute('aria-expanded','true');
+        countyButton.textContent = 'نمایه استان';
+        countyPanel.hidden = false;
+        byId('county-controls').hidden = true;
+        countyRequest('counties',{},drawCounties);
+    }
+    countyButton.onclick = () => countyPanel.hidden ? openCounties() : closeCounties();
+    byId('county-retry').onclick = openCounties;
+    stat.onchange = selectMetric;
+    breakdown.onchange = selectBreakdown;
+    statYear.onchange = loadValues;
+
+    function fitMap(svg) {
+        const {x,y,width,height} = svg.getBBox();
+        const pad = Math.max(width,height)*.06;
+        svg.setAttribute('viewBox',[x-pad,y-pad,width+pad*2,height+pad*2].join(' '));
     }
 
     function drawMap(features) {
         for (const {geometry, properties} of features) {
             const name = properties.ProvincNam, key = normalize(name);
             if (!Object.hasOwn(regions,key)) continue;
-            const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-            const path = document.createElementNS(country.namespaceURI, 'path');
-            path.setAttribute('d', polygons.flat().map(ring => 'M' + ring.map(([x,y]) =>
-                ((x-44)*17).toFixed(2) + ',' + ((40-y)*20).toFixed(2)).join('L') + 'Z').join(''));
+            const path = shapePath(geometry);
             country.append(path);
             shapes.set(key,path);
             regions[key].name = name;
             path.dataset.key = key;
             path.setAttribute('aria-label', name);
-            path.onclick = () => { if (showAll) choose(key); };
+            path.onclick = () => {
+                if (showAll) choose(key);
+                openCounties();
+            };
             path.onkeydown = event => {
-                if (showAll && (event.key === 'Enter' || event.key === ' ')) {
+                if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
-                    choose(key);
-                    byId('map-mode').focus({preventScroll:true});
+                    path.onclick();
+                    countyButton.focus({preventScroll:true});
                 }
             };
             path.onmouseenter = path.onfocus = () => {
@@ -83,23 +265,16 @@
         country.setAttribute('aria-label',showAll ? 'انتخاب استان' : 'نقشه استان ' + selected().name);
         for (const [key,path] of shapes) {
             path.style.display = showAll || path === focus ? '' : 'none';
-            path.setAttribute('role',showAll ? 'button' : 'img');
-            if (showAll) {
-                path.setAttribute('tabindex','0');
-                path.setAttribute('aria-pressed',String(path === focus));
-            } else {
-                path.removeAttribute('tabindex');
-                path.removeAttribute('aria-pressed');
-            }
+            path.setAttribute('role','button');
+            path.setAttribute('tabindex','0');
+            path.setAttribute('aria-pressed',String(path === focus));
             const ratio = Math.sqrt((regions[key].population[year.value] || 0)/max);
             path.style.setProperty('--density', (ratio * 88) + '%');
         }
         // Fit only the visible boundaries, including small or geographically distant grants.
-        if (shapes.size) {
-            const {x,y,width,height} = country.getBBox();
-            const pad = Math.max(width,height)*.06;
-            country.setAttribute('viewBox',[x-pad,y-pad,width+pad*2,height+pad*2].join(' '));
-        }
+        countyButton.hidden = !focus || showAll;
+        country.classList.toggle('province-focus',!showAll);
+        if (shapes.size) fitMap(country);
         resetCaption();
     }
 
@@ -286,7 +461,7 @@
                 return;
             }
             byId('region-control').hidden = region.length < 2;
-            byId('map-mode').onclick = () => { showAll = !showAll; compare(); };
+            byId('map-mode').onclick = () => { closeCounties(); showAll = !showAll; compare(); };
             region.onchange = () => choose(region.value);
             year.onchange = () => {
                 if (selected().pyramid[year.value]) ageYear.value = year.value;

@@ -171,14 +171,14 @@ def _geographic_index(level,modified):
     return by_code,by_name
 
 
-def statistics_predicate(conn,definitions,params,column='dim_cat_values'):
-    scope=current()
-    if not scope or not scope.selected:return 'TRUE'
-    from backend.statistics import GEO_KEYS,CITY_KEYS,national_codes
+def statistics_geography(conn,definitions,levels):
+    """Resolve dimension codes to possible provinces for the requested boundary levels."""
+    from backend.statistics import GEO_KEYS,CITY_KEYS
     from backend.statistics_map import ASSETS,clean_name,canonical_code
     provinces={normalized(p['province_name']):str(p['province_id']) for p in province_catalog(conn)}
-    mapping={key:{} for keys in GEO_KEYS.values() for key in keys}
-    for level,keys in GEO_KEYS.items():
+    mapping={key:{} for level in levels for key in GEO_KEYS[level]}
+    for level in levels:
+        keys=GEO_KEYS[level]
         path=ASSETS/(level+'.geojson')
         by_code,by_name=_geographic_index(level,path.stat().st_mtime_ns)
         for definition in definitions:
@@ -189,6 +189,14 @@ def statistics_predicate(conn,definitions,params,column='dim_cat_values'):
             candidates=(codes & names) or names or codes
             kind=('city' if key in CITY_KEYS else 'village') if level=='settlement' else level
             mapping[key][value]=sorted({provinces[p] for p,k in candidates if k==kind and p in provinces})
+    return mapping
+
+
+def statistics_predicate(conn,definitions,params,column='dim_cat_values'):
+    scope=current()
+    if not scope or not scope.selected:return 'TRUE'
+    from backend.statistics import GEO_KEYS,national_codes
+    mapping=statistics_geography(conn,definitions,GEO_KEYS)
     params.update(access_geography=json.dumps(mapping),access_totals=json.dumps(national_codes(definitions)),access_province_ids=list(scope.province_ids))
     return f'accounts.resolve_scope_province({column},CAST(:access_geography AS jsonb),CAST(:access_totals AS jsonb)) = ANY(:access_province_ids)'
 
