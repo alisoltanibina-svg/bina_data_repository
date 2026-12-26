@@ -242,6 +242,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
     function showError(message) {
         element('locations-error-text').textContent = message;
         element('locations-error').hidden = false;
+        if (compact() && (!state.initialized || state.mapFailed)) setPickerOpen(false);
     }
     function clearError(force = false) {
         if (state.mapMessage && !force) { showError(state.mapMessage); return; }
@@ -414,13 +415,72 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
     function setSearchOpen(open) {
         const toggle = element('locations-search-toggle'), search = element('location-category-search');
         toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'بستن جستجو' : 'جستجوی نوع مکان');
         element('locations-sidebar').classList.toggle('is-search-open', open);
         if (open) search.focus();
         else { search.blur(); search.value = ''; renderCategories(); }
     }
+    function setPickerOpen(open) {
+        const handle = element('picker-handle');
+        if (!open && element('locations-search-toggle').getAttribute('aria-expanded') === 'true') setSearchOpen(false);
+        element('locations-picker').classList.toggle('is-collapsed', !open);
+        handle.setAttribute('aria-expanded', String(open));
+        handle.setAttribute('aria-label', open ? 'بستن فهرست مکان‌ها' : element('picker-selection').textContent);
+    }
+    function setupPicker() {
+        const handle = element('picker-handle'), sheet = element('locations-picker');
+        const expanded = () => handle.getAttribute('aria-expanded') === 'true';
+        let drag, moved = false;
+        handle.addEventListener('click', event => {
+            if (!moved || !event.detail) setPickerOpen(!expanded());
+            moved = false;
+        });
+        handle.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0) return;
+            moved = false;
+            const travel = sheet.offsetHeight - parseFloat(getComputedStyle(sheet).getPropertyValue('--dock'));
+            drag = {y:event.clientY, start:expanded()?0:travel, travel, id:event.pointerId};
+            handle.setPointerCapture(event.pointerId);
+        });
+        handle.addEventListener('pointermove', event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            const dy = event.clientY - drag.y;
+            if (!moved && Math.abs(dy)<5) return;
+            moved = true;
+            sheet.classList.add('is-dragging');
+            sheet.style.transform = 'translateY('+Math.max(0,Math.min(drag.travel,drag.start+dy))+'px)';
+        });
+        function release(event) {
+            if (!drag || drag.id !== event.pointerId) return;
+            const dy = event.clientY - drag.y;
+            sheet.classList.remove('is-dragging');
+            sheet.style.transform = '';
+            if (event.type === 'pointerup' && Math.abs(dy)>36) {
+                moved = true;
+                setPickerOpen(dy<0);
+            }
+            drag = null;
+        }
+        handle.addEventListener('pointerup', release);
+        handle.addEventListener('pointercancel', release);
+        sheet.addEventListener('keydown', event => {
+            if (!compact() || event.key !== 'Escape') return;
+            const toggle = element('locations-search-toggle');
+            if (toggle.getAttribute('aria-expanded') === 'true') {
+                setSearchOpen(false);
+                toggle.focus();
+            } else {
+                setPickerOpen(false);
+                handle.focus();
+            }
+        });
+        window.matchMedia('(max-width: 767px)').addEventListener?.('change', () => {
+            setSearchOpen(false);
+            setPickerOpen(!state.selected);
+        });
+    }
     function renderCategories() {
         const root = element('location-categories');
-        const scroll = root.scrollLeft;
         root.replaceChildren();
         const query = element('location-category-search').value.trim();
         for (const category of state.categories.filter(item => item.title.includes(query) || item.category.includes(query))) {
@@ -436,7 +496,13 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
             icon.addEventListener('error', () => { icon.style.visibility = 'hidden'; });
             const label = document.createElement('span'); label.textContent = category.title;
             button.append(icon, label);
-            button.addEventListener('click', () => selectCategory(category));
+            button.addEventListener('click', () => {
+                selectCategory(category);
+                if (compact()) {
+                    setPickerOpen(false);
+                    element('picker-handle').focus({preventScroll:true});
+                }
+            });
             root.append(button);
         }
         if (!root.childElementCount) {
@@ -444,7 +510,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
             message.textContent = state.categories.length ? 'نوع مکانی با این نام پیدا نشد.' : 'هنوز نوع مکانی برای نمایش منتشر نشده است.';
             root.append(message);
         }
-        root.scrollLeft = scroll;
+        root.scrollTop = 0;
     }
     function renderSummary(payload) {
         clearSummary();
@@ -485,6 +551,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
         if (compact() && element('locations-search-toggle').getAttribute('aria-expanded') === 'true') setSearchOpen(false);
         else syncCategorySelection();
         element('locations-current-category').textContent = category.title;
+        element('picker-selection').textContent = category.title;
         const cached = state.countsCache.get(category.category);
         if (!fresh && cached && Date.now() - cached.time < 60000) {
             state.counts = cached.payload; renderSummary(cached.payload); scheduleViewport(); return;
@@ -724,12 +791,16 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
         }
     }
     function start() {
+        setupPicker();
         element('location-category-search').addEventListener('input', renderCategories);
         const searchToggle = element('locations-search-toggle');
         searchToggle.addEventListener('click', () => {
             setSearchOpen(searchToggle.getAttribute('aria-expanded') !== 'true');
         });
-        element('locations-home').addEventListener('click', () => state.map && focusMap(32, 53.5, overviewZoom()));
+        element('locations-home').addEventListener('click', () => {
+            if (compact()) setPickerOpen(false);
+            if (state.map) focusMap(32, 53.5, overviewZoom());
+        });
         element('locations-retry').addEventListener('click', () => {
             clearError(true);
             state.viewKey = '';
@@ -741,6 +812,7 @@ function locationBasemapContinuity(map, {onFailure, onRecovery, isPaused}) {
             }
         });
         element('locations-geolocate').addEventListener('click', () => {
+            if (compact()) setPickerOpen(false);
             if (!navigator.geolocation || !state.map) { showError('موقعیت‌یابی در این مرورگر در دسترس نیست.'); return; }
             navigator.geolocation.getCurrentPosition(position => {
                 const {latitude, longitude} = position.coords;

@@ -27,6 +27,7 @@ function matrix(d) {
             }).join('')}</tbody>
         </table></div>`;
 }
+const homeLink='<a class="workspace-return" href="../index.html">بازگشت به صفحه اصلی</a>';
 const menu=document.getElementById('survey-menu');
 const heading=document.querySelector('.survey-heading h1');
 const get=id=>document.getElementById(id);
@@ -45,7 +46,7 @@ function catalog() {
     ++requestId;
     state.view='catalog';
     title('فهرست پیمایش‌ها');
-    menu.innerHTML=`<a class="workspace-return" href="explorer.html">بازگشت به کاوشگر</a>
+    menu.innerHTML=`${homeLink}
         <details id="catalog-search" ${window.innerWidth>767?'open':''}>
             <summary>جستجوی پیمایش</summary>
             <div class="catalog-fields">
@@ -81,7 +82,8 @@ function openStudy(id) {
     Object.assign(state,{study:id,view:'book',column:''});
     const list=questions(), s=study();
     title(s.title);
-    menu.innerHTML=`<button class="workspace-return" id="catalog">فهرست پیمایش‌ها</button>
+    menu.innerHTML=`${homeLink}
+        <button id="catalog">فهرست پیمایش‌ها</button>
         <details id="contents" ${window.innerWidth>767?'open':''}>
             <summary>پرسش‌ها <small>${num(list.length)}</small></summary>
             ${list.map((q,i)=>`<button data-question="${q.id}"><span>${num(i+1)}</span>${esc(q.text)}</button>`).join('')}

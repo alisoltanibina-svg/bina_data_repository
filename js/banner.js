@@ -40,7 +40,6 @@
             </details>
             <a href="${SITE.page('profiles.html')}" data-nav="profiles">نمایه</a>
             <a href="${SITE.page('about.html')}" data-nav="about">درباره سامانه</a>
-            <a href="https://www.rasadbina.ir/about-us/">درباره ما</a>
         </nav>` +
         '<div class="banner-left">' +
             '<div class="user-box">' +

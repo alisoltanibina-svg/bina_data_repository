@@ -759,7 +759,7 @@ function recordMonitorView(indicator, topic) {
     url.searchParams.set('topic', topic);
     url.searchParams.set('indicator', indicator);
     if (direct) history.replaceState(history.state, '', url);
-    else history.pushState({fromCatalog:true}, '', url);
+    else history.pushState(null, '', url);
 }
 
 async function loadIndicator(indicatorName, topicName) {
@@ -843,10 +843,6 @@ async function loadIndicator(indicatorName, topicName) {
 }
 
 function goBackToLanding() {
-    if (history.state?.fromCatalog) {
-        history.back();
-        return;
-    }
     const url = new URL(location.href);
     for (const key of ['indicator','topic','openTopic']) url.searchParams.delete(key);
     history.replaceState(null, '', url);
@@ -1907,8 +1903,6 @@ document.fonts?.ready.then(syncExplorerDropdownWidths);
 function bindExplorerChrome() {
     bindExplorerMapLegend();
     bindExplorerDropdowns();
-    const back = document.getElementById('btn-nav-subtopics');
-    if (back) back.addEventListener('click', goBackToLanding);
     const trend = document.getElementById('btn-chart-trend');
     if (trend) trend.addEventListener('click', () => setChartMode('trend'));
     const compare = document.getElementById('btn-chart-compare');
