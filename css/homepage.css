@@ -32,7 +32,7 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     padding:clamp(20px,2.4vw,48px) 5%;
 }
 .home .platform-intro { margin:24px 0 36px; background:linear-gradient(115deg,var(--brand-stone),var(--ui-surface) 70%) }
-.platform-intro img { display:block; width:100%; height:auto; max-height:315px; object-fit:contain }
+.platform-intro img { display:block; width:min(100%,630px); height:auto }
 .platform-intro p,.path-copy p { text-wrap:pretty; max-width:65ch; line-height:2; margin:10px 0 18px }
 .path-strip { border-block-start:1px solid var(--line); padding-bottom:1px }
 .path-strip:last-child { border-block-end:1px solid var(--line) }
@@ -62,7 +62,7 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .matrix-guide span:first-child,.matrix-guide span:last-child { grid-column:span 2 }
 @media(max-width:800px) {
     .platform-intro,.path-intro { grid-template-columns:1fr; gap:18px; padding:22px 5% }
-    .platform-intro img { max-height:190px }
+    .platform-intro img { max-width:380px }
     .path-strip:nth-of-type(even) .path-preview { grid-row:auto }
     .path-copy .pill { width:100% }
     .path-copy p,.platform-intro p { font-size:15px; text-align:justify }

@@ -23,7 +23,7 @@ body { margin:0 }
     display:grid; grid-template-columns:1.15fr 1fr; align-items:center;
     gap:5%; padding:38px 0; border-bottom:1px solid var(--line);
 }
-.about-opening img { width:100%; height:auto; max-height:430px; object-fit:contain }
+.about-opening img { width:min(100%,860px); height:auto }
 .guide {
     display:grid; grid-template-columns:minmax(230px,270px) minmax(0,860px);
     justify-content:center; align-items:start; gap:5%; padding:42px 0;

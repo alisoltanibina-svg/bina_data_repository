@@ -23,7 +23,7 @@
     background:linear-gradient(var(--site-header-bg),transparent 40%),radial-gradient(ellipse at 33% 57%,#FAF9F699,transparent 40%),var(--site-landscape) center bottom/100% 100% no-repeat;
     filter:saturate(.59); mask-image:linear-gradient(transparent,#000 20%);
 }
-.platform-intro img,.about-opening img { filter:saturate(.61) hue-rotate(18deg) }
+.platform-intro img,.about-opening img { border-radius:var(--ui-radius-banner); justify-self:center }
 .home .pill {
     display:inline-flex; justify-content:center; gap:8px; line-height:1.5; font-weight:650;
     background:var(--ui-primary); color:var(--ui-surface);

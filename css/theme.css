@@ -43,6 +43,13 @@
     --ui-radius-banner: 14px;
     --ui-radius-pill: 999px;
 }
+/* The viewport and full-page scroll containers put their scrollbar on the
+   right. Restore Persian flow immediately inside each scrolling surface. */
+html[dir="rtl"],
+:where(.entry-scroll, #main-content, #view-landing, #view-dashboard) { direction: ltr; }
+html[dir="rtl"] > body,
+:where(.entry-scroll, #main-content, #view-landing, #view-dashboard) > :where(:not([dir])) { direction: rtl; }
+
 ::selection { color: var(--ui-text-strong); background: var(--ui-selected); }
 input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--ui-primary); }
 
