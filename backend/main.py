@@ -514,6 +514,9 @@ def get_reports(response: Response):
 @app.get("/api/profiles/population")
 def population_profiles():
     """Population in persons and five-year age bands in thousands, within the viewer's scope."""
+    scope = access.current()
+    if not scope or scope.page_key != "profiles":
+        access.deny("profiles")
     params = {}
     allowed = access.sql_provinces("province_name", params)
     with db_connection() as conn:
@@ -543,7 +546,11 @@ def population_profiles():
         years.setdefault(row["year"], []).append([
             row["age"], row["male"], row["female"], row["urban"], row["rural"]
         ])
-    return {"national": NATIONAL_NAME, "regions": regions}
+    return {
+        "national": NATIONAL_NAME,
+        "province_scope": scope.mode,
+        "regions": regions,
+    }
 
 
 @app.get("/api/init-atlas")

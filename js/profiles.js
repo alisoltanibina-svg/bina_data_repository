@@ -7,7 +7,8 @@
     const normalize = name => name.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]/g,'');
     const compareName = (a,b) => a.name.localeCompare(b.name, 'fa');
     const country = byId('country');
-    let regions, national, provinces, chart, pair = 1;
+    let regions, national, provinces, chart, pair = 1, showAll = false;
+    const shapes = new Map();
     const selected = () => regions[region.value];
 
     function setYears(select, data, preferred) {
@@ -18,8 +19,14 @@
     }
 
     function choose(key, scroll = false) {
+        if (!Object.hasOwn(regions,key)) return;
         region.value = key;
         const item = selected();
+        showAll = !shapes.has(key);
+        const title = shapes.has(key) ? 'استان ' + item.name : item.name;
+        byId('province-title').textContent = title;
+        byId('active-place').textContent = title;
+        document.title = 'نمایه جمعیتی ' + title + ' | دیده‌بان فرهنگ';
         document.querySelectorAll('.area').forEach(el => el.textContent = item.name);
         setYears(year, item.population, year.value);
         setYears(ageYear, item.pyramid, year.value);
@@ -34,25 +41,26 @@
     function drawMap(features) {
         for (const {geometry, properties} of features) {
             const name = properties.ProvincNam, key = normalize(name);
+            if (!Object.hasOwn(regions,key)) continue;
             const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
             const path = document.createElementNS(country.namespaceURI, 'path');
             path.setAttribute('d', polygons.flat().map(ring => 'M' + ring.map(([x,y]) =>
                 ((x-44)*17).toFixed(2) + ',' + ((40-y)*20).toFixed(2)).join('L') + 'Z').join(''));
             country.append(path);
-            if (!regions[key]) continue;
+            shapes.set(key,path);
             regions[key].name = name;
             path.dataset.key = key;
-            path.setAttribute('role','button');
-            path.setAttribute('tabindex','0');
             path.setAttribute('aria-label', name);
-            path.onclick = () => choose(key);
+            path.onclick = () => { if (showAll) choose(key); };
             path.onkeydown = event => {
-                if (event.key === 'Enter' || event.key === ' ') {
+                if (showAll && (event.key === 'Enter' || event.key === ' ')) {
                     event.preventDefault();
                     choose(key);
+                    byId('map-mode').focus({preventScroll:true});
                 }
             };
             path.onmouseenter = path.onfocus = () => {
+                if (!showAll) return;
                 const value = regions[key].population[year.value];
                 byId('map-caption').textContent = name + ' · ' + (value == null ? 'بدون داده' : fmt(value) + ' نفر');
             };
@@ -61,7 +69,38 @@
     }
 
     function resetCaption() {
-        byId('map-caption').textContent = 'برای مشاهده نمایه، استان را روی نقشه انتخاب کنید.';
+        byId('map-caption').textContent = showAll ?
+            'برای مشاهده نمایه، استان را روی نقشه انتخاب کنید.' : selected().name;
+    }
+
+    function renderMap(max) {
+        const focus = shapes.get(region.value);
+        const toggle = byId('map-mode');
+        toggle.hidden = !focus || shapes.size < 2;
+        toggle.textContent = showAll ? 'بازگشت به نقشه استان' : 'نمایش استان‌ها';
+        byId('map-scale').hidden = !showAll || !year.value;
+        country.parentElement.hidden = !shapes.size;
+        country.setAttribute('aria-label',showAll ? 'انتخاب استان' : 'نقشه استان ' + selected().name);
+        for (const [key,path] of shapes) {
+            path.style.display = showAll || path === focus ? '' : 'none';
+            path.setAttribute('role',showAll ? 'button' : 'img');
+            if (showAll) {
+                path.setAttribute('tabindex','0');
+                path.setAttribute('aria-pressed',String(path === focus));
+            } else {
+                path.removeAttribute('tabindex');
+                path.removeAttribute('aria-pressed');
+            }
+            const ratio = Math.sqrt((regions[key].population[year.value] || 0)/max);
+            path.style.setProperty('--density', (ratio * 88) + '%');
+        }
+        // Fit only the visible boundaries, including small or geographically distant grants.
+        if (shapes.size) {
+            const {x,y,width,height} = country.getBBox();
+            const pad = Math.max(width,height)*.06;
+            country.setAttribute('viewBox',[x-pad,y-pad,width+pad*2,height+pad*2].join(' '));
+        }
+        resetCaption();
     }
 
     function compare() {
@@ -72,8 +111,8 @@
         rows.sort((a,b) => order === 'name' ? compareName(a,b) :
             (order === 'high' ? 1 : -1) * (b.population[y]-a.population[y]));
         byId('compare-year').textContent = yearLabel(y);
-        byId('comparison').hidden = !rows.length;
-        byId('compare-link').hidden = !rows.length;
+        byId('comparison').hidden = rows.length < 2;
+        byId('compare-link').hidden = rows.length < 2;
         byId('share').hidden = !total;
         const body = byId('provinces');
         body.replaceChildren();
@@ -89,13 +128,7 @@
             cell.style.setProperty('--share', (value/max*100) + '%');
             if (total) row.insertCell().textContent = percent(value,total);
         }
-        for (const path of country.querySelectorAll('[data-key]')) {
-            const item = regions[path.dataset.key];
-            const ratio = Math.sqrt((item.population[y] || 0)/max);
-            path.style.setProperty('--density', (ratio * 88) + '%');
-            path.setAttribute('aria-pressed',String(item === selected()));
-        }
-        resetCaption();
+        renderMap(max);
     }
 
     function historyChart() {
@@ -177,6 +210,21 @@
     }
 
     function update() {
+        const bands = selected().pyramid[year.value];
+        byId('province-facts').hidden = !bands?.length;
+        if (bands?.length) {
+            let urban=0, rural=0, total=0, young=0, older=0;
+            for (const [age,male,female,city,village] of bands) {
+                urban += city;
+                rural += village;
+                total += male+female;
+                if (age < 15) young += male+female;
+                if (age >= 65) older += male+female;
+            }
+            byId('urban-share').textContent = percent(urban,urban+rural);
+            byId('young-share').textContent = percent(young,total);
+            byId('older-share').textContent = percent(older,total);
+        }
         historyChart();
         compare();
         pyramid();
@@ -218,17 +266,27 @@
             const data = await response.json();
             regions = data.regions;
             national = normalize(data.national);
+            if (data.province_scope === 'selected') delete regions[national];
             drawMap(map.features);
             provinces = Object.entries(regions).filter(([key]) => key !== national).map(([key,item]) => {
                 item.key = key;
                 return item;
             }).sort(compareName);
+            const historical = document.createElement('optgroup');
+            historical.label = 'تقسیمات پیشین';
+            for (const item of provinces) {
+                const option = new Option(item.name,item.key);
+                if (shapes.has(item.key)) region.add(option);
+                else historical.append(option);
+            }
             if (regions[national]) region.add(new Option(data.national,national));
-            provinces.forEach(item => region.add(new Option(item.name,item.key)));
+            if (historical.children.length) region.append(historical);
             if (!region.length) {
                 status.textContent = 'برای محدوده مجاز شما داده‌ای ثبت نشده است.';
                 return;
             }
+            byId('region-control').hidden = region.length < 2;
+            byId('map-mode').onclick = () => { showAll = !showAll; compare(); };
             region.onchange = () => choose(region.value);
             year.onchange = () => {
                 if (selected().pyramid[year.value]) ageYear.value = year.value;

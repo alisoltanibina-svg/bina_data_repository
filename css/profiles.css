@@ -34,7 +34,11 @@ body { direction:rtl; margin:0; color:var(--brand-ink) }
 #demography select { min-width:106px; font-size:16px; height:44px }
 .controls, .section-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center }
 .controls label:first-child { flex:1; min-width:164px }
-.headline { margin-block:28px; font-size:18px }
+#profile-context { color:var(--ui-accent-strong); font-weight:650 }
+.headline { margin-block:20px; font-size:18px }
+#province-facts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; border-top:var(--line); padding-top:14px }
+#province-facts strong { display:block; font-size:clamp(18px,2vw,24px) }
+#province-facts small { color:var(--ui-muted); font-size:clamp(12px,1.3vw,15px) }
 .headline strong { font-size:clamp(36px,4vw,56px); font-weight:850; line-height:1.5 }
 #delta { color:var(--ui-accent-strong); font-size:16px }
 #demography a, #demography button, #demography summary { color:var(--brand-forest); font:inherit; font-weight:650; cursor:pointer; text-decoration:none }
@@ -42,10 +46,19 @@ body { direction:rtl; margin:0; color:var(--brand-ink) }
 #demography article > a { border-bottom:1px solid var(--brand-sand) }
 #demography a:hover, #demography td button:hover { color:var(--ui-accent-strong) }
 #demography figure { text-align:center; margin:0 }
-#country { display:block; width:100%; max-height:370px; margin:auto; overflow:visible }
+#country { display:block; width:100%; aspect-ratio:1.15; max-height:370px; margin:auto; overflow:visible }
 #country path { fill:var(--brand-paper); stroke:var(--brand-sage); stroke-width:.55; stroke-linejoin:round }
 #country [data-key] { cursor:pointer; fill:color-mix(in srgb,var(--brand-forest) var(--density),#f6f4ea) }
 #country [aria-pressed=true], #country [data-key]:is(:focus-visible,:hover) { fill:var(--brand-copper); stroke:var(--brand-ink); stroke-width:1 }
+#country path[role=img], #country path[role=img]:hover {
+    fill:var(--brand-forest); stroke:var(--brand-ink); stroke-width:1.4; vector-effect:non-scaling-stroke;
+    cursor:default; filter:drop-shadow(0 1px 1px #2c402b22);
+}
+#demography #map-mode {
+    border:1px solid var(--ui-border-strong); background:var(--ui-surface); border-radius:24px;
+    padding:6px 20px; margin-top:10px; font-size:15px; min-height:44px;
+}
+#demography #map-mode:hover { background:var(--ui-hover) }
 .scale { display:flex; gap:8px; justify-content:center; align-items:center; font-size:13px }
 .scale span { width:32%; height:7px; border-radius:8px; background:linear-gradient(to left,#f6f4ea,var(--brand-forest)) }
 #map-caption, #demography p { color:var(--ui-muted); font-size:14px; margin-top:14px }
