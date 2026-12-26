@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl" class="treat-v1 auth-pending">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>نمایه جمعیتی | دیده‌بان فرهنگ</title>
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../assets/fonts/peyda.css">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/treat-v1.css">
+    <link rel="stylesheet" href="../css/access.css">
+    <link rel="stylesheet" href="../css/profiles.css">
+    <script src="../js/config.js"></script>
+    <script src="../js/shared.js"></script>
+    <script src="../js/access.js"></script>
+    <script defer src="../js/banner.js"></script>
+    <script defer src="../js/auth.js"></script>
+    <script defer src="../assets/vendor/chart.js/chart.umd.min.js"></script>
+    <script defer src="../js/profiles.js"></script>
+</head>
+<body>
+<header id="top-banner" data-page="profiles"></header>
+<main id="demography">
+    <div id="status" role="status">در حال دریافت نمایه جمعیتی…</div>
+    <article hidden>
+        <section class="intro" id="overview">
+            <div>
+                <h1>نمایه جمعیتی</h1>
+                <div class="controls">
+                    <label>محدوده جغرافیایی<select id="region"></select></label>
+                    <label>سال جمعیت<select id="year"></select></label>
+                </div>
+                <div class="headline" aria-live="polite">
+                    <span id="place"></span>
+                    <div><strong id="total"></strong> نفر</div>
+                    <span id="delta"></span>
+                </div>
+                <nav aria-label="بخش‌های نمایه">
+                    <a id="history-link" href="#history">روند جمعیت</a>
+                    <a id="age-link" href="#structure">هرم سنی</a>
+                    <a id="compare-link" href="#comparison">جدول استان‌ها</a>
+                </nav>
+            </div>
+            <figure>
+                <svg id="country" viewBox="-5 -3 343 312" role="group" aria-label="انتخاب استان روی نقشه ایران"></svg>
+                <div class="scale">جمعیت کمتر <span></span> جمعیت بیشتر</div>
+                <figcaption id="map-caption"></figcaption>
+            </figure>
+        </section>
+        <section id="history">
+            <h2>روند تغییرات جمعیت <span class="area"></span></h2>
+            <div class="plot"><canvas id="trend" role="img" aria-label="روند جمعیت به نفر، داده‌ها در جدول زیر"></canvas></div>
+            <details>
+                <summary>جدول جمعیت به تفکیک سال</summary>
+                <table>
+                    <thead><tr><th>سال</th><th>جمعیت (نفر)</th><th>تغییر نسبت به ثبت قبلی</th></tr></thead>
+                    <tbody id="series"></tbody>
+                </table>
+            </details>
+        </section>
+        <section id="structure">
+            <div class="section-head">
+                <h2>هرم سنی <span class="area"></span></h2>
+                <label>سال هرم<select id="age-year"></select></label>
+            </div>
+            <p id="age-note" role="status" hidden></p>
+            <div class="split">
+                <div>
+                    <div class="switch">
+                        <button id="sex" aria-pressed="true">جنسیت</button>
+                        <button id="residence" aria-pressed="false">محل سکونت</button>
+                    </div>
+                    <div id="pyramid"></div>
+                </div>
+                <div>
+                    <h3>ترکیب جمعیت</h3>
+                    <table>
+                        <thead><tr><th>گروه</th><th>هزار نفر</th><th>سهم</th></tr></thead>
+                        <tbody id="composition"></tbody>
+                    </table>
+                    <p>ارقام هرم سنی به هزار نفر گرد شده‌اند. به همین دلیل جمع گروه‌ها ممکن است با جمعیت کل تفاوت داشته باشد.</p>
+                </div>
+            </div>
+        </section>
+        <section id="comparison">
+            <div class="section-head">
+                <h2>جمعیت استان‌ها <span id="compare-year"></span></h2>
+                <label>مرتب‌سازی<select id="order">
+                    <option value="high">بیشترین جمعیت</option>
+                    <option value="low">کمترین جمعیت</option>
+                    <option value="name">نام استان</option>
+                </select></label>
+            </div>
+            <table>
+                <thead><tr><th>استان</th><th>جمعیت (نفر)</th><th id="share">سهم از کشور</th></tr></thead>
+                <tbody id="provinces"></tbody>
+            </table>
+        </section>
+        <a href="#overview">بازگشت به بالای نمایه ↑</a>
+    </article>
+</main>
+</body>
+</html>

@@ -114,6 +114,7 @@
         if (document.body.classList.contains('statistics-body')) return 'statistics';
         if (document.body.classList.contains('locations-body')) return 'locations';
         const page = currentPageName();
+        if (page === 'profiles') return 'profiles';
         if (page === 'bubble') return 'bubble';
         return '';
     }

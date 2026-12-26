@@ -1,0 +1,234 @@
+(() => {
+    const byId = id => document.getElementById(id);
+    const region = byId('region'), year = byId('year'), ageYear = byId('age-year');
+    const fmt = value => value == null ? '—' : value.toLocaleString('fa-IR', {maximumFractionDigits:2});
+    const yearLabel = y => Number(y).toLocaleString('fa-IR', {useGrouping:false});
+    const percent = (part, total) => total ? fmt(100 * part / total) + '٪' : '—';
+    const normalize = name => name.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]/g,'');
+    const compareName = (a,b) => a.name.localeCompare(b.name, 'fa');
+    const country = byId('country');
+    let regions, national, provinces, chart, pair = 1;
+    const selected = () => regions[region.value];
+
+    function setYears(select, data, preferred) {
+        const years = Object.keys(data).sort((a,b) => b-a);
+        select.replaceChildren(...years.map(y => new Option(yearLabel(y),y)));
+        if (years.includes(preferred)) select.value = preferred;
+        select.disabled = !years.length;
+    }
+
+    function choose(key, scroll = false) {
+        region.value = key;
+        const item = selected();
+        document.querySelectorAll('.area').forEach(el => el.textContent = item.name);
+        setYears(year, item.population, year.value);
+        setYears(ageYear, item.pyramid, year.value);
+        byId('structure').hidden = !ageYear.value;
+        byId('age-link').hidden = !ageYear.value;
+        byId('history-link').hidden = !year.value;
+        byId('history').hidden = !year.value;
+        update();
+        if (scroll) byId('overview').scrollIntoView();
+    }
+
+    function drawMap(features) {
+        for (const {geometry, properties} of features) {
+            const name = properties.ProvincNam, key = normalize(name);
+            const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+            const path = document.createElementNS(country.namespaceURI, 'path');
+            path.setAttribute('d', polygons.flat().map(ring => 'M' + ring.map(([x,y]) =>
+                ((x-44)*17).toFixed(2) + ',' + ((40-y)*20).toFixed(2)).join('L') + 'Z').join(''));
+            country.append(path);
+            if (!regions[key]) continue;
+            regions[key].name = name;
+            path.dataset.key = key;
+            path.setAttribute('role','button');
+            path.setAttribute('tabindex','0');
+            path.setAttribute('aria-label', name);
+            path.onclick = () => choose(key);
+            path.onkeydown = event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    choose(key);
+                }
+            };
+            path.onmouseenter = path.onfocus = () => {
+                const value = regions[key].population[year.value];
+                byId('map-caption').textContent = name + ' · ' + (value == null ? 'بدون داده' : fmt(value) + ' نفر');
+            };
+            path.onmouseleave = path.onblur = resetCaption;
+        }
+    }
+
+    function resetCaption() {
+        byId('map-caption').textContent = 'برای مشاهده نمایه، استان را روی نقشه انتخاب کنید.';
+    }
+
+    function compare() {
+        const y = year.value, rows = provinces.filter(p => p.population[y] != null);
+        const total = regions[national]?.population[y];
+        const max = Math.max(1,...rows.map(p => p.population[y]));
+        const order = byId('order').value;
+        rows.sort((a,b) => order === 'name' ? compareName(a,b) :
+            (order === 'high' ? 1 : -1) * (b.population[y]-a.population[y]));
+        byId('compare-year').textContent = yearLabel(y);
+        byId('comparison').hidden = !rows.length;
+        byId('compare-link').hidden = !rows.length;
+        byId('share').hidden = !total;
+        const body = byId('provinces');
+        body.replaceChildren();
+        for (const item of rows) {
+            const row = body.insertRow(), value = item.population[y];
+            row.classList.toggle('current', item === selected());
+            const button = document.createElement('button');
+            button.textContent = item.name;
+            button.onclick = () => choose(item.key,true);
+            row.insertCell().append(button);
+            const cell = row.insertCell();
+            cell.textContent = fmt(value);
+            cell.style.setProperty('--share', (value/max*100) + '%');
+            if (total) row.insertCell().textContent = percent(value,total);
+        }
+        for (const path of country.querySelectorAll('[data-key]')) {
+            const item = regions[path.dataset.key];
+            const ratio = Math.sqrt((item.population[y] || 0)/max);
+            path.style.setProperty('--density', (ratio * 88) + '%');
+            path.setAttribute('aria-pressed',String(item === selected()));
+        }
+        resetCaption();
+    }
+
+    function historyChart() {
+        const data = selected().population;
+        const years = Object.keys(data).sort((a,b) => a-b);
+        const change = i => i ? data[years[i]] - data[years[i-1]] : null;
+        const index = years.indexOf(year.value), diff = change(index);
+        byId('place').textContent = 'جمعیت ' + selected().name + (year.value ? ' در سال ' + yearLabel(year.value) : '');
+        byId('total').textContent = fmt(data[year.value]);
+        byId('delta').textContent = diff == null ? '' :
+            (diff === 0 ? 'بدون تغییر' : percent(Math.abs(diff),data[years[index-1]]) + (diff > 0 ? ' افزایش' : ' کاهش')) +
+            ' نسبت به سال ' + yearLabel(years[index-1]);
+        const body = byId('series');
+        body.replaceChildren();
+        years.forEach((y,i) => {
+            const row = body.insertRow(0);
+            row.classList.toggle('current', y === year.value);
+            [yearLabel(y),fmt(data[y]),fmt(change(i))].forEach(value => row.insertCell().textContent = value);
+        });
+        chart?.destroy();
+        if (!years.length) return;
+        const styles = getComputedStyle(document.documentElement);
+        const color = key => styles.getPropertyValue('--brand-' + key).trim();
+        const font = {family:'PeydaFaNumWeb',size:13};
+        chart = new Chart(byId('trend'), {
+            type:'line',
+            data:{datasets:[{
+                data:years.map(y => ({x:+y,y:data[y]})),
+                borderColor:color('forest'), backgroundColor:color('sage')+'24',
+                pointBackgroundColor:years.map(y => color(y === year.value ? 'copper' : 'forest')),
+                pointRadius:years.map(y => y === year.value ? 6 : 2),
+                fill:true, cubicInterpolationMode:'monotone', borderWidth:2
+            }]},
+            options:{
+                responsive:true, maintainAspectRatio:false, animation:false,
+                interaction:{mode:'nearest',axis:'x',intersect:false},
+                plugins:{legend:{display:false},tooltip:{titleFont:font,bodyFont:font,callbacks:{
+                    title:items => yearLabel(items[0].parsed.x), label:item => fmt(item.parsed.y) + ' نفر'
+                }}},
+                scales:{
+                    x:{type:'linear',bounds:'data',grid:{display:false},ticks:{font,precision:0,maxTicksLimit:8,callback:yearLabel}},
+                    y:{ticks:{font,maxTicksLimit:6,callback:value => fmt(value/1000000) + ' میلیون'}}
+                }
+            }
+        });
+    }
+
+    function pyramid() {
+        if (!ageYear.value) return;
+        const note = byId('age-note');
+        note.hidden = !year.value || year.value === ageYear.value;
+        note.textContent = (selected().pyramid[year.value] ? '' :
+            'برای سال ' + yearLabel(year.value) + ' داده سنی ثبت نشده است. ') +
+            'هرم سنی و جدول ترکیب جمعیت مربوط به سال ' + yearLabel(ageYear.value) + ' هستند.';
+        const rows = selected().pyramid[ageYear.value];
+        const max = Math.max(1,...rows.flatMap(r => [r[pair],r[pair+1]]));
+        const labels = ['مردان','زنان','شهری','روستایی'];
+        const sum = (col, bands=rows) => bands.reduce((n,r) => n + r[col],0);
+        const total = sum(1)+sum(2), places = sum(3)+sum(4);
+        const body = byId('composition');
+        body.replaceChildren();
+        function add(label,count,base) {
+            const tr = body.insertRow();
+            [label,fmt(count),percent(count,base)].forEach(value => tr.insertCell().textContent = value);
+        }
+        labels.forEach((label,i) => add(label,sum(i+1),i < 2 ? total : places));
+        for (const [label,start,end] of [['زیر ۱۵ سال',0,15],['۱۵ تا ۶۴ سال',15,65],['۶۵ سال و بیشتر',65,Infinity]]) {
+            const bands = rows.filter(r => r[0] >= start && r[0] < end);
+            add(label,sum(1,bands)+sum(2,bands),total);
+        }
+        const bar = value => `<span><b>${fmt(value)}</b><span><i style="width:${value/max*100}%"></i></span></span>`;
+        byId('pyramid').innerHTML = `<div><strong>${labels[pair]}</strong>سن<strong>${labels[pair-1]}</strong></div>` +
+            [...rows].reverse().map(r => {
+                const age = r[0] === 80 ? '۸۰ و بیشتر' : fmt(r[0]) + ' تا ' + fmt(r[0]+4);
+                return `<div>${bar(r[pair+1])}<span>${age}</span>${bar(r[pair])}</div>`;
+            }).join('');
+        byId('sex').setAttribute('aria-pressed',String(pair === 1));
+        byId('residence').setAttribute('aria-pressed',String(pair === 3));
+    }
+
+    function update() {
+        historyChart();
+        compare();
+        pyramid();
+    }
+
+    async function init() {
+        const status = byId('status');
+        try {
+            const [response, map] = await Promise.all([
+                dashboardFetch((window.API_BASE_URL || '') + '/api/profiles/population', {credentials:'include',cache:'no-store'}),
+                fetch(SITE.staticFile('data/iran.geojson')).then(r => r.json())
+            ]);
+            if (response.status === 403) {
+                status.textContent = 'دسترسی به نمایه برای این حساب فعال نیست.';
+                return;
+            }
+            if (!response.ok) throw Error(response.status);
+            const data = await response.json();
+            regions = data.regions;
+            national = normalize(data.national);
+            drawMap(map.features);
+            provinces = Object.entries(regions).filter(([key]) => key !== national).map(([key,item]) => {
+                item.key = key;
+                return item;
+            }).sort(compareName);
+            if (regions[national]) region.add(new Option(data.national,national));
+            provinces.forEach(item => region.add(new Option(item.name,item.key)));
+            if (!region.length) {
+                status.textContent = 'برای محدوده مجاز شما داده‌ای ثبت نشده است.';
+                return;
+            }
+            region.onchange = () => choose(region.value);
+            year.onchange = () => {
+                if (selected().pyramid[year.value]) ageYear.value = year.value;
+                update();
+            };
+            ageYear.onchange = pyramid;
+            byId('order').onchange = compare;
+            byId('sex').onclick = () => { pair = 1; pyramid(); };
+            byId('residence').onclick = () => { pair = 3; pyramid(); };
+            document.querySelector('article').hidden = false;
+            choose(region.value);
+            status.hidden = true;
+        } catch (error) {
+            console.error(error);
+            document.querySelector('article').hidden = true;
+            status.textContent = 'دریافت نمایه ممکن نشد. ';
+            const retry = document.createElement('button');
+            retry.textContent = 'تلاش دوباره';
+            retry.onclick = () => location.reload();
+            status.append(retry);
+        }
+    }
+    window.binaWhenAuthReady(ok => { if (ok) init(); });
+})();

@@ -217,6 +217,10 @@ async function loadExplorerData() {
         const queryIndicator = urlParams.get('indicator');
         const queryTopic = urlParams.get('topic');
         const queryOpenTopic = urlParams.get('openTopic');
+        if (urlParams.get('module') === 'profiles') {
+            window.location.replace(SITE.page('profiles.html'));
+            return;
+        }
         if (urlParams.get('module') === 'surveys') {
             await enterExplorerModule(explorerModules.find(module => module.page_key === 'surveys'));
             return;

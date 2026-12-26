@@ -511,6 +511,41 @@ def get_reports(response: Response):
     return {"reports": reports}
 
 
+@app.get("/api/profiles/population")
+def population_profiles():
+    """Population in persons and five-year age bands in thousands, within the viewer's scope."""
+    params = {}
+    allowed = access.sql_provinces("province_name", params)
+    with db_connection() as conn:
+        totals = fetchall_dicts(conn, f"""
+            SELECT province_name, year, province_pop
+            FROM analytics.province_pop
+            WHERE ({allowed}) AND province_name IS NOT NULL
+                AND year IS NOT NULL AND province_pop IS NOT NULL
+            ORDER BY year DESC
+        """, params)
+        bands = fetchall_dicts(conn, f"""
+            SELECT province_name, year, age, male, female, urban, rural
+            FROM analytics.pyramid WHERE ({allowed}) ORDER BY year, age
+        """, params)
+
+    # Keep the two series independent. Their year ranges and rounding differ.
+    regions = {}
+
+    def region(name):
+        key = access.normalized(name)
+        return regions.setdefault(key, {"name": name, "population": {}, "pyramid": {}})
+
+    for row in totals:
+        region(row["province_name"])["population"][row["year"]] = round(row["province_pop"])
+    for row in bands:
+        years = region(row["province_name"])["pyramid"]
+        years.setdefault(row["year"], []).append([
+            row["age"], row["male"], row["female"], row["urban"], row["rural"]
+        ])
+    return {"national": NATIONAL_NAME, "regions": regions}
+
+
 @app.get("/api/init-atlas")
 def get_atlas_data(request: Request):
     """Atlas bootstrap: topics, latest map scores, latest population."""
