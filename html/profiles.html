@@ -37,16 +37,12 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 5h8M6 10h12M4 15h16M2 20h20"/></svg>
             هرم سنی
         </a>
-        <a id="compare-link" href="#comparison">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M14 9v11"/></svg>
-            مقایسه استان‌ها
-        </a>
     </nav>
     <article hidden>
         <section class="intro" id="overview">
             <div>
                 <span id="profile-context">نمایه جمعیتی</span>
-                <h1 id="province-title"></h1>
+                <h1 tabindex="-1" id="province-title"></h1>
                 <div class="controls">
                     <label id="region-control">انتخاب استان<select id="region"></select></label>
                     <label id="population-year">سال جمعیت<select id="year"></select></label>
@@ -82,8 +78,6 @@
                 </div>
                 <div id="map-scale" class="scale">جمعیت کمتر <span></span> جمعیت بیشتر</div>
                 <figcaption id="map-caption"></figcaption>
-                <button type="button" id="county-mode" aria-expanded="false" aria-controls="county-panel county-layer" hidden>نمایش شهرستان‌ها</button>
-                <button type="button" id="map-mode" hidden>نمایش استان‌ها</button>
             </figure>
             <details id="county-details" hidden>
                 <summary>جدول شهرستان‌ها</summary>
@@ -128,21 +122,6 @@
                 </div>
             </div>
         </section>
-        <section id="comparison">
-            <div class="section-head">
-                <h2>مقایسه جمعیت استان‌ها <span id="compare-year"></span></h2>
-                <label>مرتب‌سازی<select id="order">
-                    <option value="high">بیشترین جمعیت</option>
-                    <option value="low">کمترین جمعیت</option>
-                    <option value="name">نام استان</option>
-                </select></label>
-            </div>
-            <table>
-                <thead><tr><th>استان</th><th>جمعیت (نفر)</th><th id="share">سهم از کشور</th></tr></thead>
-                <tbody id="provinces"></tbody>
-            </table>
-        </section>
-        <a href="#overview">بازگشت به بالای نمایه ↑</a>
     </article>
 </main>
 </body>

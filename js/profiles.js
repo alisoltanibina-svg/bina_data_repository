@@ -7,7 +7,7 @@
     const normalize = name => name.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]/g,'');
     const compareName = (a,b) => a.name.localeCompare(b.name, 'fa');
     const country = byId('country');
-    let regions, national, provinces, chart, pair = 1, showAll = false;
+    let regions, chart, pair = 1;
     const shapes = new Map();
     const selected = () => regions[region.value];
 
@@ -18,13 +18,11 @@
         select.disabled = !years.length;
     }
 
-    function choose(key, scroll = false) {
+    function choose(key) {
         if (!Object.hasOwn(regions,key)) return;
-        const drilling = !countyPanel.hidden;
         closeCounties();
         region.value = key;
         const item = selected();
-        showAll = !shapes.has(key);
         const title = shapes.has(key) ? 'استان ' + item.name : item.name;
         byId('province-title').textContent = title;
         byId('active-place').textContent = title;
@@ -37,11 +35,10 @@
         byId('history-link').hidden = !year.value;
         byId('history').hidden = !year.value;
         update();
-        if (drilling || scroll) openCounties();
-        if (scroll) byId('overview').scrollIntoView();
+        if (shapes.has(key)) openCounties();
     }
 
-    const countyMap = byId('county-map'), countyButton = byId('county-mode');
+    const countyMap = byId('county-map');
     const stat = byId('county-stat'), breakdown = byId('county-filter'), statYear = byId('county-year');
     const countyPanel = byId('county-panel'), countyStatus = byId('county-status');
     const countyRows = byId('county-rows'), readout = byId('county-readout');
@@ -60,11 +57,8 @@
 
     function closeCounties() {
         request?.abort();
-        byId('overview').classList.remove('county-open');
         countyPanel.hidden = byId('county-layer').hidden = byId('county-details').hidden = true;
         byId('county-details').open = false;
-        countyButton.setAttribute('aria-expanded','false');
-        countyButton.textContent = 'نمایش شهرستان‌ها';
         countyMap.replaceChildren();
         countyRows.replaceChildren();
         pinned = null;
@@ -192,23 +186,16 @@
             groups.get(key).push(item);
         }
         metrics = [...groups.values()];
-        stat.replaceChildren(...metrics.map(([item],i)=>new Option(item.stat_name+' — '+item.table+' · '+item.book,i)));
+        stat.replaceChildren(...metrics.map(([item],i)=>new Option(item.stat_name,i)));
         byId('county-controls').hidden = false;
         selectMetric();
     }
 
     function openCounties() {
-        if (!shapes.has(region.value)) return;
-        closeCounties();
-        if (showAll) { showAll = false; compare(); }
-        byId('overview').classList.add('county-open');
-        countyButton.setAttribute('aria-expanded','true');
-        countyButton.textContent = 'نمایه استان';
         countyPanel.hidden = false;
         byId('county-controls').hidden = true;
         countyRequest('counties',{},drawCounties);
     }
-    countyButton.onclick = () => countyPanel.hidden ? openCounties() : closeCounties();
     byId('county-retry').onclick = openCounties;
     stat.onchange = selectMetric;
     breakdown.onchange = selectBreakdown;
@@ -230,19 +217,17 @@
             regions[key].name = name;
             path.dataset.key = key;
             path.setAttribute('aria-label', name);
-            path.onclick = () => {
-                if (showAll) choose(key);
-                openCounties();
-            };
+            path.setAttribute('role','button');
+            path.setAttribute('tabindex','0');
+            path.onclick = () => choose(key);
             path.onkeydown = event => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
                     path.onclick();
-                    countyButton.focus({preventScroll:true});
+                    byId('province-title').focus({preventScroll:true});
                 }
             };
             path.onmouseenter = path.onfocus = () => {
-                if (!showAll) return;
                 const value = regions[key].population[year.value];
                 byId('map-caption').textContent = name + ' · ' + (value == null ? 'بدون داده' : fmt(value) + ' نفر');
             };
@@ -251,59 +236,23 @@
     }
 
     function resetCaption() {
-        byId('map-caption').textContent = showAll ?
-            'برای مشاهده نمایه، استان را روی نقشه انتخاب کنید.' : selected().name;
+        byId('map-caption').textContent = 'برای مشاهده نمایه، استان را روی نقشه انتخاب کنید.';
     }
 
-    function renderMap(max) {
-        const focus = shapes.get(region.value);
-        const toggle = byId('map-mode');
-        toggle.hidden = !focus || shapes.size < 2;
-        toggle.textContent = showAll ? 'بازگشت به نقشه استان' : 'نمایش استان‌ها';
-        byId('map-scale').hidden = !showAll || !year.value;
+    function renderMap() {
+        const provincial = shapes.has(region.value);
         country.parentElement.hidden = !shapes.size;
-        country.setAttribute('aria-label',showAll ? 'انتخاب استان' : 'نقشه استان ' + selected().name);
+        country.toggleAttribute('hidden',provincial);
+        byId('map-caption').hidden = provincial;
+        byId('map-scale').hidden = provincial || !year.value;
+        if (provincial || !shapes.size) return;
+        const max = Math.max(1,...Array.from(shapes.keys(),key => regions[key].population[year.value] || 0));
         for (const [key,path] of shapes) {
-            path.style.display = showAll || path === focus ? '' : 'none';
-            path.setAttribute('role','button');
-            path.setAttribute('tabindex','0');
-            path.setAttribute('aria-pressed',String(path === focus));
             const ratio = Math.sqrt((regions[key].population[year.value] || 0)/max);
             path.style.setProperty('--density', (ratio * 88) + '%');
         }
-        // Fit only the visible boundaries, including small or geographically distant grants.
-        countyButton.hidden = !focus || showAll;
-        country.classList.toggle('province-focus',!showAll);
-        if (shapes.size) fitMap(country);
+        fitMap(country);
         resetCaption();
-    }
-
-    function compare() {
-        const y = year.value, rows = provinces.filter(p => p.population[y] != null);
-        const total = regions[national]?.population[y];
-        const max = Math.max(1,...rows.map(p => p.population[y]));
-        const order = byId('order').value;
-        rows.sort((a,b) => order === 'name' ? compareName(a,b) :
-            (order === 'high' ? 1 : -1) * (b.population[y]-a.population[y]));
-        byId('compare-year').textContent = yearLabel(y);
-        byId('comparison').hidden = rows.length < 2;
-        byId('compare-link').hidden = rows.length < 2;
-        byId('share').hidden = !total;
-        const body = byId('provinces');
-        body.replaceChildren();
-        for (const item of rows) {
-            const row = body.insertRow(), value = item.population[y];
-            row.classList.toggle('current', item === selected());
-            const button = document.createElement('button');
-            button.textContent = item.name;
-            button.onclick = () => choose(item.key,true);
-            row.insertCell().append(button);
-            const cell = row.insertCell();
-            cell.textContent = fmt(value);
-            cell.style.setProperty('--share', (value/max*100) + '%');
-            if (total) row.insertCell().textContent = percent(value,total);
-        }
-        renderMap(max);
     }
 
     function historyChart() {
@@ -401,7 +350,7 @@
             byId('older-share').textContent = percent(older,total);
         }
         historyChart();
-        compare();
+        renderMap();
         pyramid();
     }
 
@@ -440,10 +389,10 @@
             if (!response.ok) throw Error(response.status);
             const data = await response.json();
             regions = data.regions;
-            national = normalize(data.national);
+            const national = normalize(data.national);
             if (data.province_scope === 'selected') delete regions[national];
             drawMap(map.features);
-            provinces = Object.entries(regions).filter(([key]) => key !== national).map(([key,item]) => {
+            const provinces = Object.entries(regions).filter(([key]) => key !== national).map(([key,item]) => {
                 item.key = key;
                 return item;
             }).sort(compareName);
@@ -461,14 +410,12 @@
                 return;
             }
             byId('region-control').hidden = region.length < 2;
-            byId('map-mode').onclick = () => { closeCounties(); showAll = !showAll; compare(); };
             region.onchange = () => choose(region.value);
             year.onchange = () => {
                 if (selected().pyramid[year.value]) ageYear.value = year.value;
                 update();
             };
             ageYear.onchange = pyramid;
-            byId('order').onchange = compare;
             byId('sex').onclick = () => { pair = 1; pyramid(); };
             byId('residence').onclick = () => { pair = 3; pyramid(); };
             document.querySelector('article').hidden = false;

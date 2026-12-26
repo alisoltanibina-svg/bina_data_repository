@@ -112,6 +112,11 @@
         setMenu(false);
     }
     menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+    if (page === 'profiles') {
+        nav.querySelector('[data-nav="profiles"]').addEventListener('click', event => {
+            if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) event.preventDefault();
+        });
+    }
     document.addEventListener('click', event => {
         if (!menu.contains(event.target) && !summary.contains(event.target)) setMenu(false);
     }, true);
