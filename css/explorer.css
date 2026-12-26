@@ -451,14 +451,14 @@ body.explorer-body {
 .explorer-map-legend-no-data-swatch { display: block; height: 10px; border-radius: 2px; background: var(--ui-border); }
 .explorer-map-legend-bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; height: 10px; direction: ltr; }
 .explorer-map-legend-bar > span { border-radius: 2px; }
-.explorer-map-legend-bar > span:nth-child(1) { background: rgb(230,230,219); }
-.explorer-map-legend-bar > span:nth-child(2) { background: rgb(208,209,197); }
-.explorer-map-legend-bar > span:nth-child(3) { background: rgb(185,187,175); }
-.explorer-map-legend-bar > span:nth-child(4) { background: rgb(163,166,153); }
-.explorer-map-legend-bar > span:nth-child(5) { background: rgb(140,144,130); }
-.explorer-map-legend-bar > span:nth-child(6) { background: rgb(118,123,108); }
-.explorer-map-legend-bar > span:nth-child(7) { background: rgb(95,101,86); }
-.explorer-map-legend-bar > span:nth-child(8) { background: rgb(73,80,64); }
+.explorer-map-legend-bar > span:nth-child(1) { background: rgb(231,235,213); }
+.explorer-map-legend-bar > span:nth-child(2) { background: rgb(207,215,191); }
+.explorer-map-legend-bar > span:nth-child(3) { background: rgb(184,194,168); }
+.explorer-map-legend-bar > span:nth-child(4) { background: rgb(160,174,146); }
+.explorer-map-legend-bar > span:nth-child(5) { background: rgb(137,153,124); }
+.explorer-map-legend-bar > span:nth-child(6) { background: rgb(113,133,102); }
+.explorer-map-legend-bar > span:nth-child(7) { background: rgb(90,112,79); }
+.explorer-map-legend-bar > span:nth-child(8) { background: rgb(66,92,57); }
 .explorer-map-legend-range { display: flex; direction: ltr; justify-content: space-between; gap: 8px; color: var(--ui-muted); font-size: .61rem; }
 .explorer-map-legend-range b { font-weight: 700; }
 .explorer-map-status { position: absolute; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--ex-muted); background: color-mix(in srgb, var(--ui-surface) 82%, transparent); font-size: .84rem; }

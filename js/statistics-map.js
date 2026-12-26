@@ -1,6 +1,6 @@
 // Neshan remains the base layer; geographic switches replace only data overlays.
 function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
-    const palette=['#DCD8C9','#B9BEAE','#939C88','#697260','#495040'];
+    const palette=['#E1D5BD','#BCC5A5','#93A581','#698159','#425C39'];
     const map=L.map('stat-map',{zoomControl:false,attributionControl:false,minZoom:3,maxZoom:19,zoomAnimation:false,
         preferCanvas:true,zoomSnap:.25});
     map.setView([32,54],4);
@@ -31,10 +31,10 @@ function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
             const hasValue=item(feature)?.status==='value',active=selected===feature.properties.id;
             const value=Number(item(feature)?.value);
             const radius=hasValue && Number.isFinite(value)?sizeRadius(value):feature.properties.kind==='village'?1:2.5;
-            return {radius,hasValue,fill:true,fillColor:'#495040',fillOpacity:0.8,
-                color:active?'#32392B':'#495040',weight:active?2:1,opacity:1};
+            return {radius,hasValue,fill:true,fillColor:'#425C39',fillOpacity:0.8,
+                color:active?'#2C402B':'#425C39',weight:active?2:1,opacity:1};
         }
-        return {fillColor:color(feature),fillOpacity:item(feature)?.status==='value' ? 0.68 : 0.08,color:selected===feature.properties.id?'#32392B':level==='national'?'#7C8472':'#ffffff',
+        return {fillColor:color(feature),fillOpacity:item(feature)?.status==='value' ? 0.68 : 0.08,color:selected===feature.properties.id?'#2C402B':level==='national'?'#72895E':'#ffffff',
             weight:selected===feature.properties.id?2.5:1.5,opacity:1};
     }
     // Circle area follows absolute value; a small minimum keeps zero observable.
@@ -56,7 +56,7 @@ function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
         if (!source?.available) {
             const outline=await polygons(config.layers.national.file);
             if(request!==generation)return false;
-            contextLayer=L.geoJSON(outline,{interactive:false,style:{color:'#7C8472',weight:1,fill:false}}).addTo(map);
+            contextLayer=L.geoJSON(outline,{interactive:false,style:{color:'#72895E',weight:1,fill:false}}).addTo(map);
             fit();return false;
         }
         const geojson=await polygons(source.file);
@@ -70,7 +70,7 @@ function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
         }
         activeLayer=L.geoJSON(geojson,{style,pointToLayer:(feature,latlng)=>L.circleMarker(latlng,style(feature)),onEachFeature:(feature,layer)=>{
             layer.bindTooltip(()=>tooltip(feature),{sticky:true,className:'stat-map-tooltip',direction:'top'});
-            layer.on('mouseover',()=>layer.setStyle({weight:2,color:'#7C8472'}));
+            layer.on('mouseover',()=>layer.setStyle({weight:2,color:'#72895E'}));
             layer.on('mouseout',()=>layer.setStyle(style(feature)));
             layer.on('click',()=>{
                 selected=feature.properties.id;activeLayer.setStyle(style);
@@ -96,7 +96,7 @@ function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
         const legend=[];
         if(pointMode && observations.length) {
             const samples=sizeMaximum>0?[sizeMaximum/4,sizeMaximum/2,sizeMaximum]:[0];
-            return samples.map(value=>({type:'size',value,radius:sizeRadius(value),color:'#495040'}));
+            return samples.map(value=>({type:'size',value,radius:sizeRadius(value),color:'#425C39'}));
         }
         if (scale) {
             if (scale.min===scale.max) legend.push({color:palette[2],min:scale.min,max:scale.max,label:observations[0].value});

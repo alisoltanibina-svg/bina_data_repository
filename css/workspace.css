@@ -1,6 +1,6 @@
 /* Shared surfaces for analytical pages. The map and chart layers retain their own scales. */
 body.explorer-body,body.locations-body,body.statistics-body,html.atlas-view #main-content,body.surveys-page {
-    --workspace-shadow:0 3px 12px #32392B0b;
+    --workspace-shadow:0 3px 12px #2C402B0b;
     --workspace-outline:1px solid var(--ui-border);
     --ex-panel-shadow:var(--workspace-shadow);
     background:linear-gradient(170deg,var(--ui-hover),var(--ui-page-bg) 48%,var(--brand-paper));
@@ -51,12 +51,12 @@ html.treat-v1.atlas-view #map-legend {
 html.atlas-view #map-legend .legend-title { width:auto; font-size:15px; margin:0; line-height:1.4; color:var(--ui-text-strong) }
 html.atlas-view .legend-scale-wrapper { width:100%; max-width:none }
 html.atlas-view #legend-bar { height:10px; gap:3px; border:none; overflow:visible }
-html.atlas-view #legend-bar .legend-segment { border-radius:4px; box-shadow:inset 0 0 0 1px #32392B12 }
+html.atlas-view #legend-bar .legend-segment { border-radius:4px; box-shadow:inset 0 0 0 1px #2C402B12 }
 html.atlas-view #legend-bar .legend-segment:hover { transform:scaleY(1.45) }
 html.atlas-view #map-legend .legend-labels { margin-top:9px; font-size:14px; line-height:1.4; padding:0; color:var(--ui-text) }
 html.atlas-view #legend-bar #score-pointer {
     width:30px; height:26px; border:2px solid var(--ui-surface); border-radius:10px;
-    background:var(--ui-primary-hover); box-shadow:0 2px 6px #32392B30; pointer-events:none;
+    background:var(--ui-primary-hover); box-shadow:0 2px 6px #2C402B30; pointer-events:none;
 }
 html.atlas-view #score-pointer #pointer-label { color:var(--ui-on-primary); font-size:13px; font-weight:750 }
 @container atlas-map (max-height:310px) {

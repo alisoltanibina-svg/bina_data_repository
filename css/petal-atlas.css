@@ -57,7 +57,7 @@
 }
 #petal-domains i {
     width:13px; height:13px; transform:rotate(45deg); border-radius:2px 80%;
-    border:1px solid #32392B38;
+    border:1px solid #2C402B38;
 }
 #petal-domains b { font-size:16px; font-variant-numeric:tabular-nums }
 #petal-domains .missing { font-size:12px; font-weight:500; color:var(--ui-muted) }

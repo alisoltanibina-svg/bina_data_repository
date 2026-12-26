@@ -74,7 +74,7 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         const d = `M0,-3 Q${-w},${-.55*r} 0,${-r} Q${w},${-.55*r} 0,-3 Z`;
         const path = svg('path', {d}, group);
         if (index === 7) {
-            path.setAttribute('stroke','#A47B5D');
+            path.setAttribute('stroke','#B76F42');
             path.setAttribute('stroke-width','.55');
         }
         if (r >= 8) svg('path', {class:'petal-vein',d:`M0,-5 L0,${-.8*r}`}, group);

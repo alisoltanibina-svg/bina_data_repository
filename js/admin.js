@@ -744,8 +744,8 @@ function renderLoginTrend() {
     const dataset = {
         label: 'ورود',
         data: totals,
-        borderColor: '#495040',
-        backgroundColor: isLine ? 'rgba(73, 80, 64, 0.12)' : '#495040',
+        borderColor: '#425C39',
+        backgroundColor: isLine ? 'rgba(66, 92, 57, 0.12)' : '#425C39',
         borderWidth: 2,
     };
     if (isLine) {

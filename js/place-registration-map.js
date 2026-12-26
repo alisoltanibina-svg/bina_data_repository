@@ -64,7 +64,7 @@ function PlaceRegistrationMap({onPoint,onValidity,onZoom}) {
             if(changed||!area){
                 const feature=geo.features.find(f=>normalize(f.properties.ADM1_FA||f.properties.ProvincNam||f.properties.Name||f.properties.name)===normalize(province));
                 if(!feature)throw new Error('محدودهٔ استان یافت نشد.');
-                area?.remove();area=L.geoJSON(feature,{interactive:false,style:{color:'#A47B5D',weight:2,fillColor:'#495040',fillOpacity:.025}}).addTo(map);
+                area?.remove();area=L.geoJSON(feature,{interactive:false,style:{color:'#B76F42',weight:2,fillColor:'#425C39',fillOpacity:.025}}).addTo(map);
             }
             point=Number.isFinite(data.latitude)&&Number.isFinite(data.longitude)?{latitude:data.latitude,longitude:data.longitude}:null;drawPoint();
             if(point)map.setView([point.latitude,point.longitude],data.zoom||16,{animate:false});else reset();

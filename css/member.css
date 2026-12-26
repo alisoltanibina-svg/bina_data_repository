@@ -10,7 +10,7 @@ body.profile-body,body.account-page-body {
 }
 body.profile-body,body.account-page-body { background-attachment:fixed }
 body.profile-body { display:flow-root }
-html.curtain-auth #entry-view-curtain::before { filter:saturate(.32) }
+html.curtain-auth #entry-view-curtain::before { filter:saturate(.59) }
 html.curtain-auth #entry-auth-shell,
 body.profile-body .register-card,
 body.profile-body #profile-main,
@@ -18,7 +18,7 @@ body.account-page-body .account-page-desk {
     border:1px solid var(--brand-stone);
     border-radius:var(--ui-radius-card);
     background:linear-gradient(150deg,#fffefafa,#FAF9F6fa);
-    box-shadow:0 12px 40px #32392B1a;
+    box-shadow:0 12px 40px #2C402B1a;
     color:var(--ui-text-strong);
 }
 html.curtain-auth #entry-view-curtain .entry-scroll { top:var(--site-header-height); bottom:0; overflow-y:auto }

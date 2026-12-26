@@ -19,9 +19,9 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 #home-detail span+span { border-inline-start:1px solid var(--brand-stone) }
 #home-detail strong { display:block; font-size:21px; color:var(--olive) }
 .home-scale { margin-top:10px; font-size:14px; font-weight:700 }
-.home-scale i { flex:1; height:10px; border-radius:10px; background:linear-gradient(to right,#e6e6db,var(--brand-forest)) }
-#home-map { position:relative; text-align:center; background:repeating-radial-gradient(ellipse,#7C847210 0 1px,transparent 2px 35px) }
-.province-hint { position:absolute; top:0; left:50%; transform:translateX(-50%); pointer-events:none; width:max-content; max-width:100%; background:#32392Bf5; border-radius:12px; color:white; padding:4px 12px; font-size:14px }
+.home-scale i { flex:1; height:10px; border-radius:10px; background:linear-gradient(to right,#e7ebd5,var(--brand-forest)) }
+#home-map { position:relative; text-align:center; background:repeating-radial-gradient(ellipse,#72895E10 0 1px,transparent 2px 35px) }
+.province-hint { position:absolute; top:0; left:50%; transform:translateX(-50%); pointer-events:none; width:max-content; max-width:100%; background:#2C402Bf5; border-radius:12px; color:white; padding:4px 12px; font-size:14px }
 #home-ranking-note { display:block; font-size:13px; margin-top:12px; color:var(--ui-muted) }
 .iran { display:block; width:100%; height:clamp(245px,21vw,325px); overflow:visible }
 #home-map path { stroke:var(--brand-paper); stroke-width:.55; cursor:pointer; fill-rule:evenodd }
@@ -36,7 +36,7 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .platform-intro p,.path-copy p { text-wrap:pretty; max-width:65ch; line-height:2; margin:10px 0 18px }
 .path-strip { border-block-start:1px solid var(--line); padding-bottom:1px }
 .path-strip:last-child { border-block-end:1px solid var(--line) }
-.path-strip:nth-of-type(odd) { background:linear-gradient(105deg,#eae8dfa8,#fffefa80) }
+.path-strip:nth-of-type(odd) { background:linear-gradient(105deg,#f0e8d8a8,#fffefa80) }
 .path-strip:nth-of-type(even) .path-preview { grid-row:1; grid-column:1 }
 .path-preview { min-width:0; width:100%; max-width:620px; justify-self:center; text-align:center }
 .path-copy h3 { display:flex; gap:12px; align-items:center; font-size:clamp(21px,1.8vw,28px); margin-bottom:8px }
@@ -46,7 +46,7 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .path-copy .pill[aria-expanded=true]::after { content:"↑" }
 .path-strip .analysis-panel { margin:0 0 20px }
 .home .path-map,#home-trend button { color:var(--olive); font-size:14px; font-weight:700 }
-.home .path-map { width:100%; background:repeating-radial-gradient(ellipse,#7C847214 0 1px,transparent 2px 32px) }
+.home .path-map { width:100%; background:repeating-radial-gradient(ellipse,#72895E14 0 1px,transparent 2px 32px) }
 #home-trend button { margin-inline-start:16px }
 .path-preview small { color:var(--ui-muted); font-size:14px }
 .matrix-guide {
@@ -224,13 +224,13 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .report-byline { display:flex; gap:4px; white-space:nowrap; font-size:14px; color:var(--ui-muted); align-self:start }
 .report-byline span { overflow:hidden; text-overflow:ellipsis }
 .report-card small { font-size:14px; color:var(--olive); font-weight:750 }
-.report-card img,#home-report img { border-radius:6px; box-shadow:0 3px 8px #32392B24 }
+.report-card img,#home-report img { border-radius:6px; box-shadow:0 3px 8px #2C402B24 }
 .report-card img { grid-column:2; grid-row:1/4; align-self:center; width:clamp(72px,7vw,94px); max-height:130px; object-fit:contain; margin-inline-start:14px }
 #home-report {
     width:min(92%,700px); max-height:85dvh; margin:auto; padding:20px 26px 26px; border-radius:20px;
     color:var(--ink); background:var(--ui-surface); border:1px solid var(--line); font:inherit; overflow-wrap:anywhere;
 }
-#home-report::backdrop { background:#32392B85 }
+#home-report::backdrop { background:#2C402B85 }
 #home-report form { text-align:left; margin-bottom:10px }
 #home-report button { width:36px; height:36px; line-height:1; font-size:24px }
 #home-report img { float:left; width:30%; margin:0 20px 14px 0 }

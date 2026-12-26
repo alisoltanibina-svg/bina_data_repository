@@ -7,7 +7,7 @@ body { margin:0 }
     padding:clamp(34px,4vw,70px) 4% clamp(62px,7vw,128px);
 }
 .about-hero::before {
-    content:""; position:absolute; inset:0; z-index:-1; filter:saturate(.32);
+    content:""; position:absolute; inset:0; z-index:-1; filter:saturate(.59);
     background:linear-gradient(180deg,var(--site-header-bg),transparent 90%),
         var(--site-landscape) center bottom/cover no-repeat;
     background-color:var(--site-header-bg);

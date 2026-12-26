@@ -140,7 +140,7 @@
         for (const [name,path] of paths) {
             const score = scores(name)?.index_score;
             const t = max === min ? .5 : (score-min)/(max-min);
-            const color = [230,230,219].map((v,i) => Math.round(v + ([73,80,64][i]-v)*t));
+            const color = [231,235,213].map((v,i) => Math.round(v + ([66,92,57][i]-v)*t));
             path.setAttribute('fill',valid(score) ? 'rgb(' + color.join(',') + ')' : '#d6d3cc');
             const rank = scores(name)?.province_rank;
             const label = name + '، ' + (valid(score) ? 'امتیاز ' + fa(score) : 'بدون داده')
@@ -223,8 +223,8 @@
                 data:{ labels:points.map(row => fa(row.year)),
                     datasets:[{ label:'امتیاز', data:points.map(row => +row.index_score),
                     cubicInterpolationMode:'monotone',
-                    fill:true, backgroundColor:'#7C847232', borderColor:'#495040', borderWidth:2,
-                    pointRadius:3, pointBackgroundColor:'#495040' }] },
+                    fill:true, backgroundColor:'#72895E32', borderColor:'#425C39', borderWidth:2,
+                    pointRadius:3, pointBackgroundColor:'#425C39' }] },
                 options:{ responsive:true, maintainAspectRatio:false, animation:false,
                     plugins:{ legend:{ display:false }, tooltip:{ callbacks:{
                         title:items => items[0].label, label:item => 'امتیاز ' + fa(item.parsed.y)
@@ -268,7 +268,7 @@
                 callback:fa, maxRotation:0, color:ink, font:{size:12, weight:500}
             },
             grid:{
-                drawTicks:false, color:ctx => ctx.tick.value === 0 ? olive : '#49504026',
+                drawTicks:false, color:ctx => ctx.tick.value === 0 ? olive : '#425C3926',
                 lineWidth:ctx => ctx.tick.value === 0 ? 1.5 : 1
             },
             border:{display:false, dash:ctx => ctx.tick?.value === 0 ? [] : [3,4]},
@@ -287,10 +287,10 @@
                 ctx.createLinearGradient(left, bottom, right, bottom),
                 ctx.createLinearGradient(left, bottom, left, top)
             ]) {
-                gradient.addColorStop(0, '#A47B5D30');
-                gradient.addColorStop(.5, '#A47B5D00');
-                gradient.addColorStop(.5, '#7C847200');
-                gradient.addColorStop(1, '#7C847236');
+                gradient.addColorStop(0, '#B76F4230');
+                gradient.addColorStop(.5, '#B76F4200');
+                gradient.addColorStop(.5, '#72895E00');
+                gradient.addColorStop(1, '#72895E36');
                 ctx.fillStyle = gradient;
                 ctx.fillRect(left, top, right - left, bottom - top);
             }
@@ -684,7 +684,7 @@
                         afterBuildTicks:axis => limitYearTicks(axis)
                     },
                     y:{suggestedMin:0, suggestedMax:100, ticks:{callback:fa, stepSize:20, color:ink},
-                        grid:{color:'#49504026', drawTicks:false}}
+                        grid:{color:'#425C3926', drawTicks:false}}
                 },
                 plugins:{
                     legend:{display:false},

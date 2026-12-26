@@ -155,7 +155,7 @@ html.curtain-auth .page-nav {
     right: 0;
     bottom: 0;
     height: 220px;
-    background: linear-gradient(to top, var(--ui-muted) 0%, rgba(164, 123, 93, 0.82) 28%, rgba(164, 123, 93, 0.4) 62%, transparent 100%);
+    background: linear-gradient(to top, var(--ui-muted) 0%, rgba(183, 111, 66, 0.82) 28%, rgba(183, 111, 66, 0.4) 62%, transparent 100%);
     pointer-events: none;
     z-index: -1;
 }
@@ -273,7 +273,7 @@ span.entry-dock-item {
 }
 /* Preserve the original warm glass account launcher on the landing curtain. */
 html:not(.curtain-auth):not(.curtain-to-profile) .entry-launch {
-    background: rgba(220, 216, 201, 0.38);
+    background: rgba(225, 213, 189, 0.38);
 }
 .entry-launch-home .entry-login-arrow,
 .entry-launch-home .entry-ghost-btn { color: var(--ui-accent-strong); }
@@ -311,7 +311,7 @@ html.curtain-to-profile .entry-dock::before { opacity: 0; }
 }
 
 html.curtain-auth .entry-launch {
-    background: rgba(220, 216, 201, 0.38);
+    background: rgba(225, 213, 189, 0.38);
     padding: 28px 26px 24px;
     gap: 0;
 }
