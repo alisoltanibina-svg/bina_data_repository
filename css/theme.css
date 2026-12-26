@@ -11,7 +11,7 @@
     --brand-copper: #A47B5D;
     --brand-sand: #C5A991;
     --brand-stone: #DCD8C9;
-    --brand-paper: #F5F3ED;
+    --brand-paper: #FAF9F6;
 
     --site-header-bg: var(--brand-paper);
     --site-paper: linear-gradient(160deg, var(--ui-surface), var(--brand-paper));

@@ -2,7 +2,7 @@
 html.curtain-auth #entry-view-curtain::before,
 body.profile-body,body.account-page-body {
     background-color:var(--site-header-bg);
-    background-image:linear-gradient(to top,#F5F3ED12,#F5F3ED40 18vw,var(--brand-paper) 33vw),
+    background-image:linear-gradient(to top,#FAF9F612,#FAF9F640 18vw,var(--brand-paper) 33vw),
         var(--site-landscape);
     background-size:100% 100%,100% auto;
     background-repeat:no-repeat;
@@ -17,7 +17,7 @@ body.profile-body #profile-main,
 body.account-page-body .account-page-desk {
     border:1px solid var(--brand-stone);
     border-radius:var(--ui-radius-card);
-    background:linear-gradient(150deg,#fffefafa,#F5F3EDfa);
+    background:linear-gradient(150deg,#fffefafa,#FAF9F6fa);
     box-shadow:0 12px 40px #32392B1a;
     color:var(--ui-text-strong);
 }
@@ -114,7 +114,7 @@ body.account-page-body .account-page-desk { padding:28px; --account-cream:var(--
     body.profile-body #profile-main .profile-photo-btn { width:60px; height:60px }
     #profile-main .profile-fields { gap:12px }
     html.curtain-auth #entry-auth-shell { padding:24px 20px }
-    html.curtain-auth #entry-view-curtain::before { background-image:linear-gradient(to top,#F5F3ED12,var(--brand-paper) 100%),var(--site-landscape); background-size:100% 36%,auto 36%; background-position:center bottom,80% bottom }
+    html.curtain-auth #entry-view-curtain::before { background-image:linear-gradient(to top,#FAF9F612,var(--brand-paper) 100%),var(--site-landscape); background-size:100% 36%,auto 36%; background-position:center bottom,80% bottom }
     body.guest-support-body .account-page-shell { margin-top:calc(var(--site-header-height) + 20px) }
 }
 @media(max-width:540px) {
