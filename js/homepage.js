@@ -149,10 +149,6 @@
             path.setAttribute('aria-pressed',String(name === province.value));
             path.classList.toggle('selected',name === province.value);
         }
-        const mini = get('map').firstElementChild.cloneNode(true);
-        mini.setAttribute('aria-hidden','true');
-        mini.querySelectorAll('path').forEach(el => el.removeAttribute('tabindex'));
-        get('mini').replaceChildren(mini);
     }
 
     function ranking(rows) {
@@ -769,16 +765,11 @@
     });
 
     let petalAtlas;
-    bindAnalysis('geo', () => {
-        if (!petalAtlas) {
-            petalAtlas = createPetalAtlas(mapScoresByTopic, selectProvince, fa);
-            get('geo-status').hidden = !!petalAtlas;
-            get('geo-body').hidden = !petalAtlas;
-            get('geo-province').disabled = !petalAtlas;
-            petalAtlas?.outline(paths);
-        }
-        petalAtlas?.select(province.value);
-    }, () => petalAtlas?.close());
+    bindAnalysis('geo', () => petalAtlas?.select(province.value), () => petalAtlas?.close());
+    get('geo-preview').onclick = () => {
+        if (get('geo').hidden) get('geo-toggle').click();
+        else get('geo').scrollIntoView({block:'nearest'});
+    };
 
     function render() {
         const rows = rowsFor(topic.value);
@@ -958,6 +949,12 @@
         matrixProvince.replaceChildren(...names.map(name => new Option(name,name)));
         matrixProvince.disabled = false;
         matrixToggle.disabled = false;
+        // The small map shares the live borders and flowers, independent of zoom.
+        petalAtlas = createPetalAtlas(mapScoresByTopic, selectProvince, fa);
+        get('geo-status').hidden = !!petalAtlas;
+        get('geo-body').hidden = !petalAtlas;
+        get('geo-province').disabled = !petalAtlas;
+        get('geo-preview').hidden = !petalAtlas;
         get('geo-toggle').disabled = false;
         const indicators = topicsData.filter(item => item.topic_name !== comprehensive)
             .sort((a,b) => a.topic_name.localeCompare(b.topic_name, 'fa'));

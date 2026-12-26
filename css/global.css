@@ -195,13 +195,17 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
 
 /* One header for the landing screens, analytical workspaces and account pages. */
 #top-banner {
+    --banner-edge:3vw;
     position:fixed; inset:0 0 auto; width:100%; height:var(--site-header-height);
     display:flex; align-items:center; gap:clamp(20px,2.4vw,36px);
-    box-sizing:border-box; padding:env(safe-area-inset-top,0px) max(3%, (100% - 1280px) / 2) 0;
+    box-sizing:border-box; padding:env(safe-area-inset-top,0px) var(--banner-edge) 0;
+    /* A viewport scrollbar uses space that an inner page scrollbar doesn't. */
+    padding-right:max(0px, calc(var(--banner-edge) - (100vw - 100%)));
     background:var(--site-header-bg); color:var(--ui-text-strong);
     border-bottom:1px solid var(--ui-border); z-index:2000;
     font:600 16px/1.6 var(--font-sans); direction:rtl;
 }
+#top-banner * { box-sizing:border-box }
 #top-banner [hidden] { display:none !important }
 #top-banner .institution { display:block; flex:none }
 #logo-img { display:block; width:clamp(152px,14vw,194px); height:auto }
@@ -211,7 +215,6 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
     font:inherit; white-space:nowrap; text-decoration:none; border-bottom:2px solid transparent;
 }
 #home-nav a[aria-current], #home-nav a:hover { color:var(--ui-primary-hover); border-color:var(--brand-copper) }
-#home-nav a[aria-current] { font-weight:800 }
 #home-menu { display:none }
 #top-banner *:focus-visible { outline:3px solid var(--ui-focus); outline-offset:3px }
 #top-banner .user-box:not(.is-signed-in) .user-menu { display:none }
@@ -221,13 +224,13 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
 #top-banner .user-circle { width:40px; height:40px }
 #top-banner .banner-left { flex:none; margin-inline-start:auto }
 @media(max-width:1100px) {
-    #top-banner { padding-inline:2%; font-size:14px }
+    #top-banner { --banner-edge:2vw; font-size:14px }
     #top-banner .user-texts { display:none }
 }
 @media(max-width:900px) {
-    #top-banner { gap:8px; padding-inline:12px }
+    #top-banner { --banner-edge:18px; gap:8px; padding-left:12px }
     #home-menu {
-        width:42px; height:44px; display:grid; place-items:center;
+        width:42px; height:44px; padding:0; display:grid; place-items:center;
         border:0; color:inherit; background:none; cursor:pointer;
     }
     #home-nav {

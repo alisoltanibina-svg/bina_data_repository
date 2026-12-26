@@ -36,7 +36,8 @@
 .home-intro { width:52%; margin-right:41%; text-align:center; padding-top:clamp(20px,3vw,56px) }
 .home h1 { font-size:clamp(32px,3.15vw,52px); line-height:1.4; font-weight:850; text-shadow:0 1px 10px var(--brand-paper) }
 .home-intro p { font-size:clamp(16px,1.36vw,21px); color:var(--brand-ink); line-height:1.7; margin:12px 0 21px }
-.home p,.home-heading,.home h1 { text-wrap:balance }
+.home-heading,.home h1 { text-wrap:balance }
+.home-intro p,.home footer p,.about-hero p { text-align-last:center; text-wrap:balance }
 #home-search { width:min(88%,450px); margin:0 auto 16px; position:relative; z-index:3 }
 #home-query,.home select {
     border:1px solid var(--brand-sand); border-radius:14px; width:100%; background:#fffefae6; padding:7px 12px;

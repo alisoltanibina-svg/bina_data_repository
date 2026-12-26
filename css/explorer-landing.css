@@ -22,7 +22,7 @@
 .ex-module-icon { width:48px; height:48px; object-fit:contain; mix-blend-mode:multiply }
 .ex-module-heading strong { font-size:24px; font-weight:800 }
 .ex-module-body { display:flex; flex:1; flex-direction:column; gap:14px }
-.ex-module-description { color:var(--brand-forest); font-size:16px; line-height:1.9 }
+.ex-module-description { color:var(--brand-forest); font-size:16px; line-height:1.9; text-align:justify }
 .ex-module-status {
     display:flex; align-items:center; gap:8px; margin-top:auto;
     padding-top:12px; border-top:1px solid var(--brand-stone); font-size:15px; font-weight:700; color:var(--olive);

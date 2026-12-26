@@ -18,7 +18,8 @@ body { margin:0 }
 .crumbs a { color:var(--olive); margin-inline-end:8px }
 #about h2 { font-size:clamp(21px,1.65vw,27px); text-wrap:balance }
 #about h2::before { content:""; display:inline-block; width:28px; height:3px; vertical-align:middle; background:var(--olive); margin-inline-end:12px }
-#about main p { text-wrap:pretty; text-align:justify; line-height:2.1; color:var(--ui-text) }
+#about main p { text-wrap:pretty; line-height:2.1; color:var(--ui-text) }
+.guide li { text-align:justify }
 .about-opening {
     display:grid; grid-template-columns:1.15fr 1fr; align-items:center;
     gap:5%; padding:38px 0; border-bottom:1px solid var(--line);
@@ -51,7 +52,6 @@ body { margin:0 }
     text-align:center; font-weight:800; border-radius:50%;
 }
 .guide-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px }
-@media(min-width:1101px) { #top-banner { padding-inline:3% } }
 @media(max-width:960px) {
     .guide,.about-opening { display:block; padding:24px 0 }
     .about-opening img { display:block; width:min(100%,560px); margin:auto }

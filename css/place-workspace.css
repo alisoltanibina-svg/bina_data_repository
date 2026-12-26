@@ -1,6 +1,5 @@
 /* Reserve the page scrollbar even when a shorter registration stage fits on screen. */
-.place-registration-document { scrollbar-gutter:stable; }
-@supports not (scrollbar-gutter:stable) { .place-registration-document { overflow-y:scroll; } }
+.place-page-body.place-registration-page { overflow-y:scroll; }
 .place-page-body { margin:0; min-height:100dvh; height:auto; overflow:auto; color:var(--ui-primary); background:var(--ui-page-bg); font-family:PeydaFaNumWeb,Tahoma,sans-serif; line-height:1.9; }
 .place-page-body * { box-sizing:border-box; }
 .place-page-body [hidden] { display:none !important; }

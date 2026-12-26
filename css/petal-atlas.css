@@ -12,7 +12,11 @@
     display:block; width:100%; height:clamp(420px,52vh,600px);
     direction:ltr; stroke:none; fill:none; user-select:none; overflow:hidden;
 }
-#petal-borders { fill:var(--brand-paper); stroke:var(--brand-stone); stroke-width:.6; pointer-events:none; fill-rule:evenodd }
+#petal-borders {
+    fill:color-mix(in srgb,var(--brand-sage) 14%,var(--brand-paper));
+    stroke:var(--brand-sage); stroke-opacity:.7; stroke-width:.6;
+    cursor:pointer; fill-rule:evenodd;
+}
 .petal-province { cursor:pointer; outline:none }
 .petal-rim { fill:var(--ui-surface); stroke:var(--brand-sand); stroke-width:1.1 }
 .petal-center { fill:var(--brand-sage) }

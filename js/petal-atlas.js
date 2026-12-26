@@ -12,19 +12,41 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         ['رفاه و عدالت اجتماعی', '#FF7D29'],
         ['مسائل اجتماعی', '#D3CA79']
     ];
-    // Fixed display anchors from Petal-Atlas-Astra. They are not polygon centroids.
+    // [province, x, y, radius] in the projected coordinates used by outline().
+    // Polylabel on each mainland polygon of data/iran.geojson, inset for the
+    // border and focus ring. The cap keeps large provinces from dominating.
     const centers = [
-        ['هرمزگان',363,465], ['بوشهر',211.7,423], ['کهگیلویه و بویراحمد',175.9,361.7],
-        ['فارس',272.3,386], ['اصفهان',269.7,256.2], ['سمنان',345.8,195.9],
-        ['گلستان',321.1,86.6], ['مازندران',250.4,92.5], ['تهران',290.9,150.8],
-        ['مرکزی',158.4,191.8], ['یزد',338.6,273.4], ['چهارمحال و بختیاری',228.8,314.5],
-        ['خوزستان',114.7,325.8], ['لرستان',128.2,256.1], ['ایلام',57.5,262.1],
-        ['اردبیل',107.6,11], ['قم',199,250.1], ['همدان',87.7,197.8],
-        ['زنجان',117.9,133.5], ['قزوین',229.2,185.8], ['آذربایجان غربی',6.6,81.2],
-        ['آذربایجان شرقی',77.3,75.2], ['کرمانشاه',16.9,203.8], ['گیلان',148.1,69.2],
-        ['کردستان',47.1,139.5], ['خراسان جنوبی',458,275], ['خراسان رضوی',429,166],
-        ['خراسان شمالی',390,103.9], ['سیستان و بلوچستان',502,435], ['کرمان',392,377],
-        ['البرز',188.6,127.5]
+        ['آذربایجان شرقی',76.62,68.08,22.87],
+        ['آذربایجان غربی',21.41,29.35,13.05],
+        ['اردبیل',123.06,55.55,10.32],
+        ['اصفهان',238.28,223.53,28],
+        ['البرز',202.19,130.5,7.05],
+        ['ایلام',91.44,238.16,10.74],
+        ['بوشهر',219.72,386.68,12.14],
+        ['تهران',217.74,147.94,11.68],
+        ['چهارمحال و بختیاری',198.51,270.97,12.99],
+        ['خراسان جنوبی',440.17,244.26,28],
+        ['خراسان رضوی',445.14,145.8,28],
+        ['خراسان شمالی',376.22,79.26,19.94],
+        ['خوزستان',144.62,279.7,28],
+        ['زنجان',127.72,108.96,15.46],
+        ['سمنان',324.34,150.34,28],
+        ['سیستان و بلوچستان',486.29,431.57,28],
+        ['فارس',281.18,389.41,28],
+        ['قزوین',173.13,125.96,13.23],
+        ['قم',209.13,172.16,11.15],
+        ['کردستان',88.99,143.87,19.79],
+        ['کرمان',394.6,340.45,28],
+        ['کرمانشاه',66.12,183.5,14.92],
+        ['کهگیلویه و بویراحمد',198.89,308.46,11.06],
+        ['گلستان',325.11,88.97,13.08],
+        ['گیلان',167.14,95.49,13.27],
+        ['لرستان',117.44,216.87,17.35],
+        ['مازندران',259.69,119.83,13.2],
+        ['مرکزی',166.45,193.32,14.25],
+        ['هرمزگان',405.17,466.81,17.54],
+        ['همدان',137.32,161.74,13.73],
+        ['یزد',318.06,266.88,28]
     ].sort(([a],[b]) => a.localeCompare(b,'fa'));
 
     const profiles = new Map(centers.map(([name]) => [name, Array(domains.length).fill(null)]));
@@ -62,7 +84,14 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         const borders = get('petal-borders');
         borders.replaceChildren();
         borders.setAttribute('transform','translate(-1.2 -7.6) scale(1.723 1.73)');
-        for (const path of paths.values()) svg('path', {d:path.getAttribute('d')}, borders);
+        for (const [name,path] of paths) {
+            const region = svg('path', {d:path.getAttribute('d')}, borders);
+            if (!flowers.has(name)) continue;
+            const marker = flowers.get(name).group;
+            region.onclick = marker.onclick;
+            region.onpointermove = marker.onpointermove;
+            region.onpointerleave = marker.onpointerleave;
+        }
     }
 
     function drawPetal(group, score, index) {
@@ -148,9 +177,9 @@ function createPetalAtlas(latestByTopic, selectProvince, fa) {
         rows.push({button,value});
     });
 
-    centers.forEach(([name,x,y],index) => {
+    centers.forEach(([name,x,y,radius],index) => {
         const group = svg('g', {
-            class:'petal-province', transform:`translate(${x} ${y})`, tabindex:0,
+            class:'petal-province', transform:`translate(${x} ${y}) scale(${radius / 34})`, tabindex:0,
             role:'button', 'aria-label':name
         },get('petal-flowers'));
         const id = 'petal-flower-' + index;

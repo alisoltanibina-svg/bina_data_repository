@@ -31,7 +31,7 @@ html.curtain-auth-wide .entry-hero-stack { width:min(560px,calc(100% - 32px)) }
 #entry-auth-stage .register-kicker,body.profile-body .register-kicker {
     font-size:14px; font-weight:650; color:var(--ui-muted);
 }
-#entry-auth-stage .register-lead { margin:8px auto 16px; font-size:15px; color:var(--ui-text) }
+#entry-auth-stage .register-lead { text-align-last:center; margin:8px auto 16px; font-size:15px; color:var(--ui-text) }
 #entry-auth-stage .register-field input,
 body.profile-body .register-card .register-field input {
     border-radius:14px; border:1px solid var(--ui-border-strong); background:var(--ui-surface);

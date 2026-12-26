@@ -127,7 +127,7 @@
                             <p>دیده‌بان فرهنگ، سامانه اتاق وضعیت مرکز رصد بینا، به مدیران فرهنگی و پژوهشگران کمک می‌کند تا وضعیت فرهنگی و اجتماعی هر استان را با توجه به جغرافیا، جمعیت و تغییرات زمانی آن بشناسند. با مقایسه شاخص‌ها و بررسی روندها می‌توانید اولویت‌های استان را مشخص کنید و نتیجه برنامه‌های فرهنگی را بسنجید.</p>
                             <a class="pill" href="html/about.html">درباره سامانه ←</a>
                         </div>
-                        <img src="assets/images/about-azadi.webp" alt="" loading="lazy" width="1774" height="887">
+                        <img src="assets/images/about-petals.webp" alt="" loading="lazy" width="1774" height="887">
                     </section>
                     <div class="home-paths">
                         <h2 class="home-heading">از چه مسیری می‌خواهید تحلیل کنید؟</h2>
@@ -139,7 +139,15 @@
                                     <p>در نقشه هشت‌پر، هر گل یک استان است. اندازه هر گلبرگ، امتیاز یکی از هشت شاخص را نشان می‌دهد. استان‌ها را کنار هم ببینید و تفاوت‌های منطقه‌ای را بررسی کنید.</p>
                                     <button class="pill" type="button" id="home-geo-toggle" aria-expanded="false" aria-controls="home-geo" disabled>مشاهده نقشه هشت‌پر</button>
                                 </div>
-                                <div class="path-preview"><button class="path-map" data-scroll="home-overview"><span id="home-mini"></span>انتخاب استان روی نقشه ←</button></div>
+                                <div class="path-preview">
+                                    <button type="button" class="path-map" id="home-geo-preview" aria-controls="home-geo" hidden>
+                                        <svg class="iran" id="home-mini" viewBox="-35 -31 635 574" aria-hidden="true" inert>
+                                            <use href="#petal-borders"></use>
+                                            <use href="#petal-flowers"></use>
+                                        </svg>
+                                        مشاهده نقشه هشت‌پر ←
+                                    </button>
+                                </div>
                             </div>
                             <section class="paper analysis-panel" id="home-geo" hidden aria-labelledby="home-geo-title">
                                 <div class="analysis-heading">

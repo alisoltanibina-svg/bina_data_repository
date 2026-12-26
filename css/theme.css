@@ -50,6 +50,11 @@ html[dir="rtl"],
 html[dir="rtl"] > body,
 :where(.entry-scroll, #main-content, #view-landing, #view-dashboard) > :where(:not([dir])) { direction: rtl; }
 
+/* Justify prose, including paragraphs inserted after a page loads. */
+p:where(:not([role="status"], [role="alert"], [dir="ltr"], .register-kicker, .register-hint, .account-page-kicker)) {
+    text-align: justify;
+}
+
 ::selection { color: var(--ui-text-strong); background: var(--ui-selected); }
 input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--ui-primary); }
 
