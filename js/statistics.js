@@ -55,7 +55,7 @@ function formatStatValue(value) {
         $('stat-map').setAttribute('aria-busy','false');
     }
     async function request(endpoint,params=new URLSearchParams(),signal) {
-        const response=await dashboardFetch(`${window.API_BASE_URL}/api/statistics/${endpoint}?${params}`,{credentials:'include',signal});
+        const response=await apiFetch(`${window.API_BASE_URL}/api/statistics/${endpoint}?${params}`,{credentials:'include',cache:'no-store',signal});
         if(response.status===401) {
             setAuthNext({page:'statistics',search:location.search});location.replace(authLoginUrl());
             throw new Error('برای مشاهده داده‌ها وارد حساب خود شوید.');
@@ -64,7 +64,9 @@ function formatStatValue(value) {
             let detail;try {detail=(await response.json()).detail;}catch(_){}
             throw new Error(typeof detail==='string'?detail:detail?.message || 'دریافت اطلاعات انجام نشد.');
         }
-        return response.json();
+        return response.json().catch(()=>{
+            throw Error('پاسخ سرور برای این بخش معتبر نیست: /api/statistics/'+endpoint);
+        });
     }
     function params() {
         const result=new URLSearchParams(state.selected || {});result.set('level',state.level);
@@ -208,27 +210,39 @@ function formatStatValue(value) {
         $('stat-feature-note').textContent=result?.status==='ambiguous'?'مقادیر این ناحیه با هم جمع نشده‌اند.':result?.value==null?'برای این ناحیه در سال و آمار انتخاب‌شده مقداری ثبت نشده است.':'مقدار ثبت‌شده برای ناحیه انتخابی، بر اساس آمار و سال فعال روی نقشه.';
         $('stat-feature').hidden=false;
     }
+    async function loadBasemap() {
+        async function readMapResource(pending,source) {
+            const response=await pending;
+            if(!response.ok)throw Error(source+' HTTP '+response.status);
+            return response.json().catch(()=>{throw Error(source+' returned invalid JSON');});
+        }
+        try {
+            const [config,style]=await Promise.all([
+                readMapResource(apiFetch(window.API_BASE_URL+'/api/maps/config?engine=vector',
+                    {credentials:'include',cache:'no-store'}),'/api/maps/config'),
+                readMapResource(fetch('https://static.neshan.org/sdk/maplibre/styles/light.json',
+                    {credentials:'omit',signal:AbortSignal.timeout(15000)}),'Neshan light.json')
+            ]);
+            if(typeof config?.key!=='string' || !config.key.trim())throw Error('Missing map key');
+            await viewer.addBasemap(config,style,state.mapSettings);
+        } catch (err) {
+            console.warn('Statistics basemap unavailable:',err.message);
+            $('stat-basemap-note').hidden=false;
+        }
+    }
+
     async function init() {
         try {
             if(typeof L==='undefined')throw new Error('بارگذاری ابزار نقشه انجام نشد. صفحه را دوباره بارگذاری کنید.');
-            const [mapResponse,styleResponse]=await Promise.all([
-                dashboardFetch(`${window.API_BASE_URL}/api/maps/config?engine=vector`,{credentials:'include',cache:'no-store'}),
-                fetch('https://static.neshan.org/sdk/maplibre/styles/light.json',{credentials:'omit',signal:AbortSignal.timeout(15000)})]);
-            if(mapResponse.status===401){
-                setAuthNext({page:'statistics',search:location.search});location.replace(authLoginUrl());return;
-            }
-            if(!mapResponse.ok)throw new Error('تنظیمات نقشه نشان دریافت نشد. دوباره تلاش کنید.');
-            if(!styleResponse.ok)throw new Error('سبک نقشه نشان دریافت نشد. دوباره تلاش کنید.');
-            const [mapConfig,baseStyle]=await Promise.all([mapResponse.json(),styleResponse.json()]);
-            if(typeof mapConfig.key!=='string' || !mapConfig.key.trim())throw new Error('کلید نقشه نشان تنظیم نشده است.');
-            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature,config:mapConfig,baseStyle,mapSettings:state.mapSettings});
-            await viewer.ready;
-            state.config=await request('boundaries');
+            viewer=new StatisticsMap({formatValue:formatStatValue,onSelect:selectFeature});
+            // External tiles are optional. Local boundaries and observations work independently.
+            loadBasemap();
+            const [config,catalog]=await Promise.all([request('boundaries'),request('catalog')]);
+            state.config=config;
             const initial=new URLSearchParams(location.search);
             if(labels[initial.get('level')])state.level=initial.get('level');
-            await showLevel();renderControls();
-            const catalog=await request('catalog');state.catalog=catalog.items;renderCatalog();
-            if(!state.catalog.length){status('هنوز آمارنامه‌ای منتشر نشده است.');return;}
+            state.catalog=catalog.items;renderCatalog();renderControls();
+            if(!state.catalog.length){await showLevel();status('هنوز آمارنامه‌ای منتشر نشده است.');return;}
             const item=state.catalog.find(item=>['book','table','stat_name'].every(key=>item[key]===initial.get(key))) || state.catalog[0];
             await selectStat(item,initial);
         }catch(err){error(err,()=>location.reload());}

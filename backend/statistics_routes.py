@@ -29,6 +29,19 @@ def build_router(require_user):
         require_user(request)
         return response(boundary_config())
 
+    @router.get('/geometry/{level}')
+    def boundary_geometry(request: Request, level: GeographicLevel):
+        """Serve the public geometry if the static host lacks a generated layer."""
+        require_user(request)
+        from backend.statistics_map import ROOT, ASSETS, boundary_version
+        from scripts import statistics_layers
+        version = boundary_version(level)
+        if version is None:
+            raise HTTPException(404, 'لایه نقشه در دسترس نیست.')
+        path = ASSETS / (level + '.geojson')
+        body = path.read_bytes() if path.is_file() else statistics_layers.development_layer(ROOT, level, version)
+        return Response(body, media_type='application/geo+json', headers=access.NO_STORE)
+
     def require_selection(conn, params):
         if not database.fetchone_dict(conn, f'SELECT 1 FROM statistics.stat_books WHERE {BASE_WHERE}', params):
             raise HTTPException(404, 'آمار انتخاب‌شده یافت نشد.')

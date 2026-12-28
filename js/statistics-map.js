@@ -1,24 +1,40 @@
 // Neshan remains the base layer; geographic switches replace only data overlays.
-function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
+function StatisticsMap({formatValue, onSelect}) {
     const palette=['#E1D5BD','#BCC5A5','#93A581','#698159','#425C39'];
     const map=L.map('stat-map',{zoomControl:false,attributionControl:false,minZoom:3,maxZoom:19,zoomAnimation:false,
         preferCanvas:true,zoomSnap:.25});
     map.setView([32,54],4);
-    const basemap=StatisticsBasemap(map,{config,style:baseStyle,settings:mapSettings});
+    let basemap;
+    async function addBasemap(config,style,settings) {
+        basemap=StatisticsBasemap(map,{config,style,settings});
+        try { await basemap.ready; }
+        catch(error) { basemap.dispose();basemap=null;throw error; }
+    }
     let activeLayer,contextLayer,nationalLabel,level='national',values={},scale=null,selected=null,pointMode=false,sizeMaximum=0;
     const cache=new Map();
     let generation=0;
 
+    async function loadGeometry(pending) {
+        const response=await pending;
+        if(!response.ok)throw Error('HTTP '+response.status);
+        const geojson=await response.json();
+        if(!Array.isArray(geojson?.features))throw Error('Invalid GeoJSON');
+        return geojson;
+    }
     async function polygons(filename) {
         if (!cache.has(filename)) {
             // A separate local static server has no generated layers until the first build.
             const path = 'maps/statistics/' + filename;
             const url = !SITE.version && window.API_BASE_URL
                 ? window.API_BASE_URL + '/assets/' + path : SITE.asset(path);
-            cache.set(filename,fetch(url).then(response=>{
-                if (!response.ok) throw new Error('دریافت مرزهای نقشه انجام نشد.');
-                return response.json();
-            }).catch(error=>{cache.delete(filename);throw error;}));
+            cache.set(filename,loadGeometry(fetch(url)).catch(()=>{
+                const level=filename.replace(/\.geojson$/,'');
+                const fallback=(window.API_BASE_URL||'')+'/api/statistics/geometry/'+encodeURIComponent(level);
+                return loadGeometry(apiFetch(fallback,{credentials:'include',cache:'no-store'}));
+            }).catch(()=>{
+                cache.delete(filename);
+                throw Error('دریافت لایه نقشه انجام نشد: '+filename);
+            }));
         }
         return cache.get(filename);
     }
@@ -122,6 +138,6 @@ function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
     }
     function clear() { selected=null;setValues(null); }
     const resize=new ResizeObserver(()=>map.invalidateSize({pan:false}));resize.observe(document.getElementById('stat-map'));
-    return {ready:basemap.ready,setMapSettings:basemap.setSettings,showLevel,setValues,clear,fit,zoomIn:()=>map.zoomIn(),zoomOut:()=>map.zoomOut(),
+    return {addBasemap,setMapSettings:settings=>basemap?.setSettings(settings),showLevel,setValues,clear,fit,zoomIn:()=>map.zoomIn(),zoomOut:()=>map.zoomOut(),
         getLevel:()=>level,getLayerCount:()=>activeLayer?.getFeatureCount?.() || activeLayer?.getLayers?.().length || 0};
 }
