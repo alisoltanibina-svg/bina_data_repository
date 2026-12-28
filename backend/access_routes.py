@@ -29,10 +29,11 @@ def snapshot(user_id):
     with database.db_connection() as conn:
         user=database.fetchone_dict(conn,'SELECT id,is_admin,permissions_version FROM accounts.users WHERE id=:id',{'id':user_id})
         if not user:raise HTTPException(404,'حساب یافت نشد.')
-        pages=database.fetchall_dicts(conn,'SELECT * FROM accounts.access_pages ORDER BY sort_order,page_key')
+        pages=database.fetchall_dicts(conn,access.ACCESS_CATALOG)
         grants=database.fetchall_dicts(conn,'SELECT page_key,province_scope FROM accounts.user_page_access WHERE user_id=:id',{'id':user_id})
         provinces=database.fetchall_dicts(conn,'SELECT page_key,province_id FROM accounts.user_page_provinces WHERE user_id=:id ORDER BY province_id',{'id':user_id})
-        by_page={g['page_key']:{**g,'province_ids':[p['province_id'] for p in provinces if p['page_key']==g['page_key']]} for g in grants}
+        keys={page['page_key'] for page in pages}
+        by_page={g['page_key']:{**g,'province_ids':[p['province_id'] for p in provinces if p['page_key']==g['page_key']]} for g in grants if g['page_key'] in keys}
         events=database.fetchall_dicts(conn,'''SELECT e.id,e.page_key,e.action,e.before,e.after,e.created_at,
           concat_ws(' ',u.first_name,u.last_name) AS actor_name FROM accounts.permission_events e LEFT JOIN accounts.users u ON u.id=e.actor_id
           WHERE e.user_id=:id ORDER BY e.id DESC LIMIT 50''',{'id':user_id})
@@ -46,7 +47,7 @@ def validate_request_context(context):
     key=context.get('page_key');ids=context.get('province_ids',[])
     if not isinstance(key,str) or not isinstance(ids,list) or len(ids)>100 or any(type(i) is not int for i in ids):raise HTTPException(422,'اطلاعات درخواست دسترسی معتبر نیست.')
     with database.db_connection() as conn:
-        page=database.fetchone_dict(conn,'SELECT page_key,supports_provinces FROM accounts.access_pages WHERE page_key=:key AND enabled',{'key':key})
+        page=database.fetchone_dict(conn,f'SELECT * FROM ({access.ACCESS_CATALOG}) pages WHERE page_key=:key',{'key':key})
         valid={p['province_id'] for p in access.province_catalog(conn)}
     if not page or not set(ids)<=valid or (ids and not page['supports_provinces']):raise HTTPException(422,'صفحه یا استان درخواستی معتبر نیست.')
     return dict(page_key=key,province_ids=sorted(set(ids)))
@@ -68,8 +69,9 @@ def build_router(require_admin,require_user):
     def status(request:Request):
         require_admin(request)
         with database.db_connection() as conn:
-            users=database.fetchall_dicts(conn,'''SELECT u.id,concat_ws(' ',u.first_name,u.last_name) AS name,
+            users=database.fetchall_dicts(conn,f'''SELECT u.id,concat_ws(' ',u.first_name,u.last_name) AS name,
               count(a.page_key) AS granted_pages FROM accounts.users u LEFT JOIN accounts.user_page_access a ON a.user_id=u.id
+              AND a.page_key IN (SELECT page_key FROM ({access.ACCESS_CATALOG}) pages)
               WHERE NOT u.is_admin AND u.is_active GROUP BY u.id ORDER BY u.id''')
             return response(dict(enforced=access.enforced(conn),users=users))
 
@@ -84,21 +86,23 @@ def build_router(require_admin,require_user):
             if not user:raise HTTPException(404,'حساب یافت نشد.')
             if user['is_admin']:raise HTTPException(409,'مدیران به همه بخش‌ها دسترسی دارند.')
             if user['permissions_version']!=body.version:raise HTTPException(409,'دسترسی‌ها توسط مدیر دیگری تغییر کرده‌اند؛ پرونده را دوباره باز کنید.')
-            pages={p['page_key']:p for p in session.execute(text('SELECT page_key,supports_provinces,enabled FROM accounts.access_pages')).mappings()}
+            pages={p['page_key']:p for p in session.execute(text(access.ACCESS_CATALOG)).mappings()}
+            old={p['page_key']:dict(p,province_ids=[]) for p in session.execute(text('SELECT page_key,province_scope FROM accounts.user_page_access WHERE user_id=:uid'),{'uid':user_id}).mappings()}
+            for p in session.execute(text('SELECT page_key,province_id FROM accounts.user_page_provinces WHERE user_id=:uid ORDER BY province_id'),{'uid':user_id}).mappings():old[p['page_key']]['province_ids'].append(p['province_id'])
             provinces={p['province_id'] for p in session.execute(text('SELECT province_id FROM analytics.provinces WHERE is_national=0')).mappings()}
             desired={}
             for grant in body.grants:
                 if grant.page_key in desired or grant.page_key not in pages or not pages[grant.page_key]['enabled']:raise HTTPException(422,'صفحه تکراری یا نامعتبر است.')
                 ids=sorted(set(grant.province_ids))
-                if not set(ids)<=provinces or (grant.province_scope=='all' and ids) or (grant.province_scope=='selected' and (not ids or not pages[grant.page_key]['supports_provinces'])):raise HTTPException(422,'استان‌های دسترسی را مشخص کنید.')
                 desired[grant.page_key]=dict(page_key=grant.page_key,province_scope=grant.province_scope,province_ids=ids)
+                if grant.page_key=='surveys' and desired[grant.page_key]==old.get(grant.page_key):
+                    continue
+                if not set(ids)<=provinces or (grant.province_scope=='all' and ids) or (grant.province_scope=='selected' and (not ids or not pages[grant.page_key]['supports_provinces'])):raise HTTPException(422,'استان‌های دسترسی را مشخص کنید.')
             ticket_id=None
             if body.ticket_reference:
                 ticket_id=session.execute(text("SELECT id FROM support.support_tickets WHERE reference=:ref AND user_id=:uid AND category='access_request'"),{'ref':body.ticket_reference,'uid':user_id}).scalar()
                 if ticket_id is None:raise HTTPException(422,'تیکت درخواست دسترسی متعلق به این کاربر نیست.')
-            old={p['page_key']:dict(p,province_ids=[]) for p in session.execute(text('SELECT page_key,province_scope FROM accounts.user_page_access WHERE user_id=:uid'),{'uid':user_id}).mappings()}
-            for p in session.execute(text('SELECT page_key,province_id FROM accounts.user_page_provinces WHERE user_id=:uid ORDER BY province_id'),{'uid':user_id}).mappings():old[p['page_key']]['province_ids'].append(p['province_id'])
-            changed=[key for key in old.keys()|desired.keys() if old.get(key)!=desired.get(key)]
+            changed=[key for key in pages if old.get(key)!=desired.get(key)]
             for key in changed:
                 session.execute(text('DELETE FROM accounts.user_page_access WHERE user_id=:uid AND page_key=:key'),{'uid':user_id,'key':key})
                 grant=desired.get(key)

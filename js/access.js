@@ -25,6 +25,7 @@
             const text=document.createElement('p');
             const actions=document.createElement('div'),request=document.createElement('button'),close=document.createElement('button');
             request.type=close.type='button';request.textContent='درخواست دسترسی';close.textContent='بستن';
+            request.dataset.accessRequest='';
             close.onclick=()=>dialog.close();request.onclick=()=>{
                 const context={page_key:dialog.dataset.page};
                 if(dialog.dataset.province)context.province=dialog.dataset.province;
@@ -33,8 +34,11 @@
             };
             dialog.setAttribute('aria-label','درخواست دسترسی');actions.append(request,close);dialog.append(title,text,actions);document.body.append(dialog);
         }
-        dialog.dataset.page=key || '';dialog.dataset.province=province || '';
-        dialog.querySelector('p').textContent=message || 'شما به این صفحه دسترسی ندارید. برای درخواست دسترسی، لطفاً یک تیکت پشتیبانی ثبت کنید.';
+        const unavailable=key==='typologies';
+        dialog.querySelector('[data-access-request]').hidden=unavailable;
+        dialog.dataset.page=key || '';
+        dialog.dataset.province=key==='surveys'?'':province || '';
+        dialog.querySelector('p').textContent=unavailable?'این بخش در حال حاضر در دسترس نیست.':message || 'شما به این صفحه دسترسی ندارید. برای درخواست دسترسی، لطفاً یک تیکت پشتیبانی ثبت کنید.';
         if(!dialog.open)dialog.showModal();
     }
     async function handleResponse(response) {

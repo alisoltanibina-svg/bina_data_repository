@@ -1063,7 +1063,7 @@ def auth_session(request: Request):
 
 @app.get("/api/auth/me")
 def auth_me(request: Request):
-    profile = profile_from_session_token(request.cookies.get(SESSION_COOKIE) or "")
+    profile = profile_from_session_token(request.cookies.get(SESSION_COOKIE) or "", include_national_id=True)
     if profile is None:
         raise HTTPException(status_code=401, detail="وارد نشده‌اید.")
     return JSONResponse(content=profile, headers=_AUTH_NO_STORE)
@@ -1091,6 +1091,7 @@ class UserActiveBody(InputBody):
 
 
 class ProfileBody(InputBody):
+    national_id: str = Field(min_length=10, max_length=10, pattern=r"^[0-9۰-۹٠-٩]{10}$")
     first_name: str = Field(min_length=1, max_length=80)
     last_name: str = Field(min_length=1, max_length=80)
     role_title: str = Field(default="", max_length=80)
@@ -1110,6 +1111,7 @@ _MEMBERSHIP_HTTP = {
     "email": 400,
     "address": 400,
     "birth_date": 400,
+    "national_id": 400,
     "otp": 400,
     "cooldown": 429,
     "rejected": 403,
@@ -1242,6 +1244,7 @@ def auth_update_profile(body: ProfileBody, request: Request):
             body.birth_date,
             body.email,
             body.address,
+            national_id=body.national_id,
         )
     except MembershipError as err:
         _raise_membership(err)

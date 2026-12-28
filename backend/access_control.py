@@ -85,9 +85,20 @@ def scope_for(actor,page_key):
         return Scope(**base,mode='selected',province_ids=tuple(p['province_id'] for p in provinces),provinces=tuple(p['province_name'] for p in provinces))
 
 
+# Request and grant forms share the same catalog. Existing restricted grants
+# are still enforced by scope_for until explicitly changed by an administrator.
+ACCESS_CATALOG = """
+    SELECT page_key, title, entry_path, enabled, sort_order,
+           supports_provinces AND page_key <> 'surveys' AS supports_provinces
+    FROM accounts.access_pages
+    WHERE enabled AND page_key <> 'typologies'
+    ORDER BY sort_order, page_key
+"""
+
+
 def capabilities(actor=None):
     with database.db_connection() as conn:
-        pages=database.fetchall_dicts(conn,'SELECT * FROM accounts.access_pages ORDER BY sort_order,page_key')
+        pages=database.fetchall_dicts(conn,ACCESS_CATALOG)
         enabled=enforced(conn)
         catalog=province_catalog(conn)
         user=database.fetchone_dict(conn,'SELECT is_active,is_admin,permissions_version FROM accounts.users WHERE id=:id',{'id':actor['id']}) if actor else None

@@ -627,7 +627,10 @@
                 link.addEventListener('click', event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
                     event.preventDefault();
-                    if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
+                    if (document.documentElement.classList.contains('curtain-auth')) {
+                        window.closeCurtainAuth();
+                        return;
+                    }
                     if (location.hash) history.pushState(null, '', location.pathname + location.search);
                     showLanding(false);
                 });
@@ -637,7 +640,10 @@
                 if (location.hash === '#atlas') {
                     if (document.documentElement.classList.contains('curtain-auth')) window.closeCurtainAuth();
                     setAtlasView(true);
-                } else if (location.hash !== '#auth') showLanding(['#reports', '#findings'].includes(location.hash));
+                } else if (location.hash === '#auth') {
+                    if (!readBannerProfile()) window.openCurtainAuth();
+                    else history.replaceState(null, '', location.pathname + location.search);
+                } else showLanding(['#reports', '#findings'].includes(location.hash));
             });
 
             if (curtainEnter) {

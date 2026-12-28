@@ -139,6 +139,14 @@ function openCurtainAuth() {
     const stage = document.getElementById('entry-auth-stage');
     const shell = document.getElementById('entry-auth-shell');
     if (!stage || !shell) return;
+    // A direct #auth link also needs a homepage entry immediately behind it.
+    // Reload and Forward reuse the login entry we already created.
+    if (location.hash !== '#auth' || !history.state?.loginPanel) {
+        const home = location.pathname + location.search;
+        if (location.hash === '#auth') history.replaceState(null, '', home);
+        else if (location.hash) history.pushState(null, '', home);
+        history.pushState({ loginPanel: true }, '', home + '#auth');
+    }
     if (document.documentElement.classList.contains('atlas-view')) window.setAtlasView(false);
     showPanel('auth-gate');
     stage.hidden = false;
@@ -148,9 +156,6 @@ function openCurtainAuth() {
     if (!window.matchMedia('(max-width: 767px)').matches) {
         const phone = document.getElementById('gate-phone');
         window.setTimeout(() => { if (phone) phone.focus(); }, 420);
-    }
-    if (window.location.hash !== '#auth') {
-        try { history.replaceState(null, '', '#auth'); } catch (e) {}
     }
     window.dispatchEvent(new Event('bina-navigation'));
 }
@@ -177,8 +182,9 @@ function closeCurtainAuth() {
         const el = document.getElementById(name);
         if (el) el.hidden = name !== 'auth-gate';
     });
-    if ((window.location.hash || '') === '#auth') {
-        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    if (location.hash === '#auth') {
+        if (history.state?.loginPanel) history.back();
+        else history.replaceState(null, '', location.pathname + location.search);
     }
     try { sessionStorage.removeItem(AUTH_NEXT_KEY); } catch (e) {}
     window.dispatchEvent(new Event('bina-navigation'));
@@ -370,7 +376,7 @@ async function completeRegistration(pending) {
     });
     clearOtpVerification();
     setPendingRegister(null);
-    showStatus('در انتظار تایید', 'درخواست عضویت شما در انتظار بررسی مدیر است. ارسال دوباره لازم نیست؛ اگر نیاز به پیگیری دارید، تیکت ثبت کنید.');
+    showStatus('در انتظار تایید', 'درخواست عضویت شما در انتظار بررسی مدیر است.');
 }
 
 async function startOtp(purpose, captcha) {
@@ -498,7 +504,7 @@ onReady(() => {
             if (status === 'register') { setPendingRegister(null); showPanel('auth-register'); void refreshCaptcha('register', phone).catch(err => showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.')); document.getElementById('first_name').focus(); return; }
             if (status === 'inactive') { authError = {code:'inactive',reference:''}; showStatus('حساب غیرفعال است', 'این حساب وجود دارد اما غیرفعال است. برای بررسی وضعیت و درخواست فعال‌سازی، تیکت پشتیبانی ثبت کنید.'); return; }
             if (status === 'support-required') { authError = {code:'account-review',reference:''}; showStatus('نیاز به بررسی حساب', 'درخواست شما پذیرفته شده اما حساب قابل ورود پیدا نشد. تیکت ثبت کنید تا وضعیت بررسی شود.'); return; }
-            if (status === 'pending') { authError = {code:'pending',reference:''}; showStatus('در انتظار تایید', 'درخواست عضویت شما در انتظار بررسی مدیر است. ارسال دوباره لازم نیست؛ اگر نیاز به پیگیری دارید، تیکت ثبت کنید.'); return; }
+            if (status === 'pending') { authError = {code:'pending',reference:''}; showStatus('در انتظار تایید', 'درخواست عضویت شما در انتظار بررسی مدیر است.'); return; }
             if (status === 'rejected') { authError = {code:'rejected',reference:''}; showStatus('درخواست پذیرفته نشد', 'درخواست عضویت شما پذیرفته نشده است. برای دریافت توضیح یا درخواست بررسی دوباره، تیکت پشتیبانی ثبت کنید.'); return; }
             if (status === 'closed') { authError = {code:'closed',reference:''}; showStatus('ثبت‌نام بسته است', 'ثبت‌نام عمومی فعلاً متوقف شده است.'); return; }
             setError('gate-phone', 'بررسی شماره ممکن نشد.');

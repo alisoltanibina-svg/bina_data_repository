@@ -142,7 +142,7 @@ def _send_kavenegar_lookup(phone: str, code: str) -> None:
         raise MembershipError("otp", "ارسال پیامک ممکن نشد.")
 
 
-SMS_TICKET_REPLIED = "پاسخ تیکت شما ثبت شد. سامانه دیده‌بان فرهنگ."
+SMS_TICKET_REPLIED = "پاسخ تیکت شما ثبت شد.\nسامانه دیده‌بان فرهنگ."
 SMS_REQUEST_FILED = (
     "سامانه دیده‌بان فرهنگ\n"
     "درخواست شما با موفقیت ثبت شد. نتیجه آن از طریق پیامک به شما اعلام خواهد شد."

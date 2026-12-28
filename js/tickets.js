@@ -221,13 +221,14 @@
             const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.value=province.province_id;
             label.append(check,document.createTextNode(province.province_name));$('access-provinces').append(label);
         }
-        function toggle(){const active=$('category').value==='access_request';$('access').hidden=!active;pageSelect.required=active;}
-        $('category').addEventListener('change',toggle);
-        pageSelect.addEventListener('change',()=>{
+        function updateScope(){
             const supported=data.pages.find(p=>p.page_key===pageSelect.value)?.supports_provinces;
-            $('access-provinces').hidden=!supported;
+            $('access-scope').hidden=!supported;
             if(!supported)$('access-provinces').querySelectorAll('input').forEach(input=>{input.checked=false;});
-        });
+        }
+        function toggle(){const active=$('category').value==='access_request';$('access').hidden=!active;pageSelect.required=active;updateScope();}
+        $('category').addEventListener('change',toggle);
+        pageSelect.addEventListener('change',updateScope);
         let requested=new URLSearchParams(location.search).get('access_page');
         try{accessContext=JSON.parse(sessionStorage.getItem('bina-access-request') || 'null');requested ||= accessContext?.page_key;}catch(_){}
         if(requested && data.pages.some(p=>p.page_key===requested)){

@@ -84,6 +84,7 @@ body.profile-body #profile-main .profile-photo-btn {
 .profile-photo:not(:has(.is-image)) .profile-photo-clear { display:none }
 #profile-main .profile-fields { grid-area:fields; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
 #profile-main .profile-field-half { grid-column:auto }
+#profile-main .profile-address { grid-column:1 / -1 }
 body.profile-body #profile-main .register-field input {
     height:56px; padding-inline:15px; background:var(--ui-surface); color:var(--ui-text-strong);
     border-color:var(--ui-border-strong); border-radius:13px; box-shadow:none

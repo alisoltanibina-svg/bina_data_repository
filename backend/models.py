@@ -24,6 +24,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    column,
     func,
     text,
 )
@@ -182,6 +183,7 @@ class Pyramid(Base):
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("phone", name="users_phone_key"),
+        CheckConstraint(column("national_id").regexp_match(r"^[0-9]{10}$"), name="ck_users_national_id"),
         {"schema": "accounts"},
     )
 
@@ -193,6 +195,7 @@ class User(Base):
     role_title: Mapped[str | None] = mapped_column(String(80))
     organization: Mapped[str | None] = mapped_column(String(120))
     birth_date: Mapped[date | None] = mapped_column(Date)
+    national_id: Mapped[str | None] = mapped_column(String(10), deferred=True)
     email: Mapped[str | None] = mapped_column(String(120))
     address: Mapped[str | None] = mapped_column(String(255))
     password_hash: Mapped[str | None] = mapped_column(String(255))

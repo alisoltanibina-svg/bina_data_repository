@@ -14,7 +14,7 @@
             const page=data.pages.find(p=>p.page_key===requestContext.page_key);
             summary.append(node('h3','درخواست کاربر'),node('p',page?.title || 'بخش درخواستی مشخص نیست'));
             const ids=requestContext.province_ids || [];
-            summary.append(node('p',ids.length?'استان‌های درخواستی: '+ids.map(id=>data.provinces.find(p=>Number(p.province_id)===Number(id))?.province_name || 'استان با شناسه '+Number(id).toLocaleString('fa-IR',{useGrouping:false})).join('، '):page?.supports_provinces===false?'این بخش تفکیک استانی ندارد.':'کاربر استان مشخصی انتخاب نکرده است.'));
+            if(page?.supports_provinces)summary.append(node('p',ids.length?'استان‌های درخواستی: '+ids.map(id=>data.provinces.find(p=>Number(p.province_id)===Number(id))?.province_name || 'استان با شناسه '+Number(id).toLocaleString('fa-IR',{useGrouping:false})).join('، '):'کاربر استان مشخصی انتخاب نکرده است.'));
             summary.append(node('p','گزینه‌های زیر دسترسی فعلی کاربر را نشان می‌دهند. درخواست به‌صورت خودکار انتخاب یا تأیید نشده است.'));
             dialog.append(summary);
         }
@@ -26,6 +26,13 @@
             if(requestContext?.page_key===page.page_key){row.classList.add('is-requested');row.append(node('p','بخش درخواستی کاربر','access-request-marker'));}
             const label=node('label'),check=node('input');check.type='checkbox';check.checked=data.is_admin || !!grant;check.dataset.allow='';check.disabled=data.is_admin || !page.enabled;
             label.append(check,node('span',page.title));row.append(label);
+            if(!data.is_admin && !page.supports_provinces && grant?.province_scope==='selected'){
+                check.checked=false;
+                check.indeterminate=true;
+                const note=node('p','دسترسی محدود قبلی حفظ می‌شود. برای دسترسی کامل، این گزینه را انتخاب کنید.');
+                check.addEventListener('change',()=>note.remove(),{once:true});
+                row.append(note);
+            }
             if(page.supports_provinces) {
                 const controls=node('div');controls.dataset.scopeControls='';controls.hidden=!check.checked;
                 const select=node('select');select.setAttribute('aria-label','دامنه استان‌های '+page.title);select.dataset.scope='';
@@ -66,6 +73,10 @@
             const grants=[];
             for(const row of fields.children) {
                 const allowed=row.querySelector('[data-allow]');
+                if(allowed.indeterminate){
+                    grants.push(data.grants.find(grant=>grant.page_key===row.dataset.key));
+                    continue;
+                }
                 if(!allowed.checked || allowed.disabled)continue;
                 const province_scope=row.querySelector('[data-scope]')?.value || 'all';
                 const province_ids=province_scope==='selected'?Array.from(row.querySelectorAll('[data-province]:checked'),i=>Number(i.value)):[];

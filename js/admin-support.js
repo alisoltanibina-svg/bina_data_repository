@@ -38,11 +38,13 @@
             const title=node('h3','دسترسی درخواستی');title.id='ticket-access-heading';card.setAttribute('aria-labelledby',title.id);
             card.append(title,node('p',ticket.request_context?pageTitle(ticket):'بخش درخواستی مشخص نشده است','support-access-page'));
             const ids=ticket.request_context?.province_ids || [];
-            card.append(node('p','محدوده استانی','support-access-label'));
-            if(ids.length) {
-                const provinces=node('ul',null,'support-access-provinces');
-                [...new Set(ids)].forEach(id=>provinces.append(node('li',provinceTitle(id))));card.append(provinces);
-            } else card.append(node('p',pageFor(ticket)?.supports_provinces===false?'این بخش تفکیک استانی ندارد.':'کاربر استان مشخصی انتخاب نکرده است.'));
+            if(pageFor(ticket)?.supports_provinces) {
+                card.append(node('p','محدوده استانی','support-access-label'));
+                if(ids.length) {
+                    const provinces=node('ul',null,'support-access-provinces');
+                    [...new Set(ids)].forEach(id=>provinces.append(node('li',provinceTitle(id))));card.append(provinces);
+                } else card.append(node('p','کاربر استان مشخصی انتخاب نکرده است.'));
+            }
             card.append(node('p','درخواست به‌تنهایی دسترسی ایجاد نمی‌کند. مجوزهای کاربر را بررسی و ذخیره کنید، سپس نتیجه را در پاسخ تیکت اعلام کنید.','support-hint'));
             if(ticket.user_id) {
                 const grant=node('button','بررسی و تنظیم دسترسی‌ها','support-button');grant.id='ticket-access-grant';grant.type='button';

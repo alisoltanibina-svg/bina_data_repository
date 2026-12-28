@@ -65,6 +65,11 @@
                         <span>نام خانوادگی</span>
                         <em class="register-error" id="err-last_name" hidden></em>
                     </label>
+                    <label class="register-field">
+                        <input type="text" id="national_id" name="national_id" dir="ltr" inputmode="numeric" autocomplete="off" required minlength="10" maxlength="10" pattern="[0-9۰-۹٠-٩]{10}" placeholder=" " aria-describedby="err-national_id">
+                        <span>کد ملی</span>
+                        <em class="register-error" id="err-national_id" hidden></em>
+                    </label>
                     <div class="register-field">
                         <input type="text" id="birth_date" name="birth_date" autocomplete="bday" dir="ltr" placeholder=" " readonly inputmode="none" aria-labelledby="profile-birth-label" aria-haspopup="dialog" aria-expanded="false" aria-controls="birth-cal">
                         <span id="profile-birth-label">تاریخ تولد</span>
@@ -77,11 +82,6 @@
                         <em class="register-error" id="err-email" hidden></em>
                     </label>
                     <label class="register-field profile-field-half">
-                        <input type="text" id="address" name="address" autocomplete="street-address" maxlength="255" placeholder=" ">
-                        <span>آدرس</span>
-                        <em class="register-error" id="err-address" hidden></em>
-                    </label>
-                    <label class="register-field profile-field-half">
                         <input type="tel" id="phone" name="phone" dir="ltr" readonly placeholder=" ">
                         <span>شماره موبایل</span>
                     </label>
@@ -92,6 +92,11 @@
                     <label class="register-field">
                         <input type="text" id="organization" name="organization" autocomplete="organization" maxlength="80" placeholder=" ">
                         <span>سازمان (اختیاری)</span>
+                    </label>
+                    <label class="register-field profile-address">
+                        <input type="text" id="address" name="address" autocomplete="street-address" maxlength="255" placeholder=" ">
+                        <span>آدرس</span>
+                        <em class="register-error" id="err-address" hidden></em>
                     </label>
                 </div>
                 <button type="submit" class="register-submit" id="profile-submit">ثبت تغییرات</button>

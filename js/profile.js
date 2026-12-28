@@ -148,6 +148,7 @@ function fillForm(profile) {
     document.getElementById('first_name').value = profile.first_name || '';
     document.getElementById('last_name').value = profile.last_name || '';
     document.getElementById('phone').value = profile.phone || '';
+    if (profile.national_id != null) document.getElementById('national_id').value = profile.national_id;
     document.getElementById('birth_date').value = isoToShamsi(profile.birth_date);
     document.getElementById('email').value = profile.email || '';
     document.getElementById('address').value = profile.address || '';
@@ -570,6 +571,7 @@ onReady(async () => {
         event.preventDefault();
         setError('first_name', '');
         setError('last_name', '');
+        setError('national_id', '');
         setError('birth_date', '');
         setError('email', '');
         setError('address', '');
@@ -577,6 +579,12 @@ onReady(async () => {
         const last = document.getElementById('last_name').value.trim();
         const role = document.getElementById('role_title').value.trim();
         const org = document.getElementById('organization').value.trim();
+        const nationalId = toEnDigits(document.getElementById('national_id').value);
+        if (!/^[0-9]{10}$/.test(nationalId)) {
+            setError('national_id', 'کد ملی باید دقیقاً ۱۰ رقم باشد.');
+            document.getElementById('national_id').focus();
+            return;
+        }
         const birthRaw = document.getElementById('birth_date').value.trim();
         const birth = shamsiToIso(birthRaw);
         if (birthRaw && birth === null) {
@@ -637,6 +645,7 @@ onReady(async () => {
                     role_title: role,
                     organization: org,
                     birth_date: birth,
+                    national_id: nationalId,
                     email: email,
                     address: address
                 })
@@ -651,7 +660,7 @@ onReady(async () => {
             applySavedProfile(profile);
             showNotice('تغییرات ذخیره شد.', 'ok');
         } catch (err) {
-            if (err.code === 'first_name' || err.code === 'last_name' || err.code === 'email' || err.code === 'birth_date' || err.code === 'address') {
+            if (['first_name', 'last_name', 'national_id', 'email', 'birth_date', 'address'].includes(err.code)) {
                 setError(err.code, err.message);
             } else showNotice(err.message || 'ذخیره ممکن نشد.');
         } finally {

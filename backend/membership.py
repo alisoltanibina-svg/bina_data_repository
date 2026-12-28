@@ -266,7 +266,7 @@ def lookup_auth_gate(phone: str) -> str:
         return "register"
 
 
-def profile_from_session_token(token: str) -> dict | None:
+def profile_from_session_token(token: str, *, include_national_id: bool = False) -> dict | None:
     if not isinstance(token, str) or not _SESSION_TOKEN_RE.fullmatch(token):
         return None
     digest = _token_hash(token)
@@ -286,7 +286,10 @@ def profile_from_session_token(token: str) -> dict | None:
         user = session.get(User, row.user_id)
         if user is None or not user.is_active:
             return None
-        return public_profile(user)
+        profile = public_profile(user)
+        if include_national_id:
+            profile["national_id"] = user.national_id or ""
+        return profile
 
 
 def delete_session_token(token: str) -> None:
@@ -496,6 +499,8 @@ def update_own_profile(
     birth_date: str = "",
     email: str = "",
     address: str = "",
+    *,
+    national_id: str,
 ) -> dict:
     from datetime import date as date_type
 
@@ -509,6 +514,9 @@ def update_own_profile(
         raise MembershipError("first_name", "نام را وارد کنید.")
     if len(last_name) < 2:
         raise MembershipError("last_name", "نام خانوادگی را وارد کنید.")
+    national_id = national_id.translate(_FA_DIGITS)
+    if not re.fullmatch(r"[0-9]{10}", national_id):
+        raise MembershipError("national_id", "کد ملی باید دقیقاً ۱۰ رقم باشد.")
     parsed_birth = None
     birth_raw = (birth_date or "").strip()
     if birth_raw:
@@ -529,12 +537,13 @@ def update_own_profile(
         user.role_title = role_title or None
         user.organization = organization or None
         user.birth_date = parsed_birth
+        user.national_id = national_id
         user.email = email or None
         user.address = address or None
         user.updated_at = now
         _add_revision(session, user, user_id, "self", before)
         session.flush()
-        return public_profile(user)
+        return {**public_profile(user), "national_id": national_id}
 
 
 def set_user_avatar(user_id: int, data: bytes, actor_id: int, source: str) -> dict:
