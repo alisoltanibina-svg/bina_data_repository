@@ -8,7 +8,6 @@
 .access-lock { font-size:.85em; margin-inline-start:8px; }
 .ex-module-card .access-lock { position:absolute; top:15px; left:16px; }
 .access-locked { position:relative; }
-.banner-seg-btn .access-lock { position:absolute; inset-inline-end:3px; top:3px; margin:0; font-size:.55rem; line-height:1; pointer-events:none; }
 .access-editor { border:1px solid var(--ui-border); border-radius:12px; padding:14px; margin-block:15px; background:var(--ui-surface-muted); }
 .access-editor h3 { margin:0 0 12px; }
 .access-page-row { border-top:1px solid var(--ui-border); padding-block:12px; }

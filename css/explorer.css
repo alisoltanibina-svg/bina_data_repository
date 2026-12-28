@@ -9,12 +9,6 @@ Purpose: Explorer catalog landing and indicator desk, in the dashboard visual id
     initial-value: #0078d7;
 }
 
-@property --insight-mask-x {
-    syntax: '<percentage>';
-    inherits: false;
-    initial-value: 100%;
-}
-
 :root {
     --banner-gap: 16px;
     --banner-side-gap: 16px;
@@ -55,10 +49,6 @@ body.explorer-body {
     position: relative;
 }
 
-#explorer-page-nav[hidden] {
-    display: none !important;
-}
-
 .hidden { display: none !important; }
 
 .custom-scrollbar::-webkit-scrollbar { width: 5px; }
@@ -77,15 +67,6 @@ body.explorer-body {
     min-height: 0;
     overflow: hidden;
     position: relative;
-    display: flex;
-    flex-direction: column;
-}
-
-.ex-stage {
-    position: relative;
-    z-index: 2;
-    flex: 1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
 }
@@ -111,13 +92,6 @@ body.explorer-body {
     padding: 4px 4px 12px;
 }
 
-.ex-dash-nav {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-}
-
 .ex-dash-head #btn-nav-subtopics {
     display: inline-flex;
     align-items: center;
@@ -140,116 +114,6 @@ body.explorer-body {
     transform: none;
     flex-shrink: 0;
 }
-
-.ex-dd-group {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    min-width: 0;
-}
-
-.ex-dd {
-    position: relative;
-    flex: 0 0 auto;
-    width: min(var(--ex-dd-width, 280px), 28vw);
-    min-width: 0;
-}
-
-.ex-dd-toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    max-width: none;
-    min-height: 42px;
-    padding: 0 16px 1px;
-    border: 0;
-    border-radius: var(--ex-pill);
-    background: var(--ui-primary);
-    color: var(--ui-surface);
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.ex-dd-kicker {
-    flex-shrink: 0;
-    opacity: 0.85;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-.ex-dd-kicker::after {
-    content: "";
-    width: 1px;
-    height: 0.9em;
-    background: currentColor;
-    opacity: 0.45;
-}
-
-.ex-dd-value {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-align: right;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.ex-dd-icon {
-    flex-shrink: 0;
-    width: 12px;
-    height: 12px;
-    margin-inline-start: 2px;
-}
-
-.ex-dd.is-open .ex-dd-icon {
-    transform: rotate(180deg);
-}
-
-.ex-dd-menu {
-    position: absolute;
-    top: calc(100% + 8px);
-    inset-inline-start: 0;
-    width: 100%;
-    min-width: 100%;
-    max-width: none;
-    max-height: min(52vh, 360px);
-    overflow: auto;
-    padding: 8px 6px;
-    border-radius: 16px;
-    background: var(--ui-primary);
-    box-shadow: 0 12px 28px color-mix(in srgb, var(--ui-primary) 12%, transparent);
-    z-index: 30;
-}
-
-.ex-dd-menu[hidden] { display: none; }
-
-.ex-dd-menu button {
-    display: block;
-    width: 100%;
-    padding: 8px 12px;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: color-mix(in srgb, var(--ui-surface) 82%, transparent);
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 500;
-    text-align: right;
-    cursor: pointer;
-}
-
-.ex-dd-menu button.ex-dd-topic-item {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    direction: rtl;
-    min-height: 36px;
-    padding-block: 6px;
-}
 .ex-dd-topic-icon {
     width: 24px;
     height: 24px;
@@ -263,13 +127,6 @@ body.explorer-body {
     opacity: 0.82;
 }
 .ex-dd-topic-label { min-width: 0; flex: 1; }
-
-.ex-dd-menu button:hover { background: color-mix(in srgb, var(--ui-surface) 10%, transparent); color: var(--ui-surface); }
-.ex-dd-menu button.is-current {
-    color: var(--ui-surface);
-    font-weight: 700;
-    background: color-mix(in srgb, var(--ui-surface) 12%, transparent);
-}
 
 .ex-meta {
     display: flex;
@@ -301,7 +158,6 @@ body.explorer-body {
     gap: 14px;
 }
 .ex-chart-room { grid-area: chart; }
-.ex-side { grid-area: side; }
 
 .ex-chart-room {
     position: relative;
@@ -602,75 +458,6 @@ body.explorer-body {
     direction: rtl;
 }
 
-.ex-insight-open {
-    --shine: rgba(255, 237, 174, 0.95);
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    padding: 7px 22px 8px;
-    border: 1px solid var(--ui-muted);
-    border-radius: 999px;
-    background: var(--ui-primary);
-    color: var(--ui-surface);
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 700;
-    line-height: 1.5;
-    cursor: pointer;
-    box-shadow: 0 3px 12px color-mix(in srgb, var(--ui-primary) 18%, transparent);
-    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 150ms ease;
-}
-
-.ex-insight-open:hover {
-    transform: scale(1.01);
-    box-shadow: 0 5px 16px color-mix(in srgb, var(--ui-primary) 25%, transparent);
-}
-
-.ex-insight-open:active { transform: scale(0.97); }
-.ex-insight-open:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
-.ex-insight-open:disabled { pointer-events: none; opacity: 0.5; }
-
-.ex-insight-label {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    -webkit-mask-image: linear-gradient(-75deg, var(--ui-surface) calc(var(--insight-mask-x) + 20%), transparent calc(var(--insight-mask-x) + 30%), var(--ui-surface) calc(var(--insight-mask-x) + 100%));
-    mask-image: linear-gradient(-75deg, var(--ui-surface) calc(var(--insight-mask-x) + 20%), transparent calc(var(--insight-mask-x) + 30%), var(--ui-surface) calc(var(--insight-mask-x) + 100%));
-    animation: insight-text-shine 2s linear infinite;
-}
-
-.ex-insight-shine {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    pointer-events: none;
-    background: linear-gradient(-75deg, transparent 30%, var(--shine) 50%, transparent 70%);
-    background-size: 200% 100%;
-    -webkit-mask: linear-gradient(var(--ui-surface) 0 0) content-box, linear-gradient(var(--ui-surface) 0 0);
-    mask: linear-gradient(var(--ui-surface) 0 0) content-box, linear-gradient(var(--ui-surface) 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    animation: insight-border-shine 2s linear infinite;
-}
-
-@keyframes insight-text-shine {
-    0% { --insight-mask-x: 100%; }
-    50%, 100% { --insight-mask-x: -100%; }
-}
-
-@keyframes insight-border-shine {
-    0% { background-position: 100% 0; opacity: 0; }
-    25% { opacity: 1; }
-    50%, 100% { background-position: 0% 0; opacity: 0; }
-}
-
 .ex-chart-legend-btn {
     display: inline-flex;
     align-items: center;
@@ -702,101 +489,6 @@ body.explorer-body {
     text-decoration: line-through;
 }
 
-.ex-insight-layer {
-    position: absolute;
-    inset: 0;
-    z-index: 1200;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 12px;
-    background: color-mix(in srgb, var(--ui-primary) 28%, transparent);
-    border-radius: inherit;
-}
-
-.ex-insight-layer[hidden] { display: none; }
-
-.ex-insight-card {
-    position: relative;
-    width: min(100%, 48rem);
-    max-height: 90%;
-    overflow: auto;
-    flex: 0 0 auto;
-    padding: 0 0 4px;
-    border-radius: 18px;
-    background: transparent;
-    color: var(--ui-surface);
-}
-
-.ex-side {
-    width: 100%;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-height: 0;
-}
-
-.ex-insight-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 8px;
-    margin-bottom: 10px;
-}
-
-.ex-insight-card h2,
-.ex-insight-card #indicator-question {
-    margin: 0;
-    padding: 10px 14px;
-    border-radius: 14px;
-    background: var(--ui-primary);
-    color: var(--ui-surface);
-    overflow-wrap: anywhere;
-}
-
-.ex-insight-card h2 {
-    flex: 1 1 11rem;
-    font-size: 1.15rem;
-    font-weight: 800;
-    line-height: 1.5;
-}
-
-.ex-insight-card #indicator-question {
-    flex: 2 1 20rem;
-    font-size: 1.05rem;
-    font-weight: 800;
-    line-height: 1.65;
-    white-space: pre-line;
-}
-
-.ex-insight-card #insight-text {
-    margin: 0 0 14px;
-    font-size: 0.82rem;
-    font-weight: 400;
-    line-height: 1.85;
-    color: color-mix(in srgb, var(--ui-surface) 92%, transparent);
-    text-align: justify;
-    padding: 14px 16px;
-    border-radius: 18px;
-    background: var(--ui-primary);
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
-
-.ex-insight-card .ex-meta {
-    justify-content: space-between;
-    align-items: flex-start;
-}
-
-.ex-insight-card .ex-meta span {
-    max-width: 100%;
-    border: 0;
-    background: var(--ui-surface);
-    color: var(--ui-primary);
-    overflow-wrap: anywhere;
-}
-
 
 
 
@@ -813,11 +505,6 @@ body.explorer-body {
             "side"
             "chart";
     }
-    .ex-side {
-        width: 100%;
-        max-height: none;
-    }
-    .ex-dd-group { flex-wrap: wrap; justify-content: flex-end; }
     #canvas-reveal-wrapper {
         min-height: 200px;
         max-height: min(52vh, 420px);
@@ -844,22 +531,6 @@ body.explorer-body {
     .ex-landing {
         min-height: 0;
     }
-    .ex-title {
-        font-size: clamp(1.35rem, 6.2vw, 1.8rem);
-        gap: 8px;
-    }
-    .ex-lead {
-        margin-top: 4px;
-        font-size: 0.78rem;
-        line-height: 1.55;
-        max-width: 22rem;
-    }
-    .ex-room-visual {
-        border-radius: 16px;
-    }
-    .ex-room-copy h2 {
-        font-size: clamp(0.82rem, 3.6vw, 1.05rem);
-    }
     .ex-dash {
         min-height: calc(100% + 92px);
         overflow: visible;
@@ -871,17 +542,6 @@ body.explorer-body {
         padding: 0 0 2px;
         overflow: visible;
     }
-    .ex-dash-nav {
-        display: grid;
-        grid-template-columns: 40px minmax(0, 1fr);
-        grid-template-rows: repeat(3, 40px);
-        width: 100%;
-        min-width: 0;
-        align-items: center;
-        gap: 6px;
-        overflow: visible;
-    }
-    .ex-dash-nav::-webkit-scrollbar { display: none; }
     .ex-dash-head #btn-nav-subtopics {
         grid-column: 1;
         grid-row: 1;
@@ -894,57 +554,6 @@ body.explorer-body {
         justify-content: center;
         flex-shrink: 0;
     }
-    .ex-dash-head .ex-back-label {
-        display: none;
-    }
-    .ex-dd-group {
-        display: contents;
-    }
-    .ex-dd {
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-    }
-    .ex-dd[data-dd="topic"] {
-        grid-column: 2;
-        grid-row: 1;
-    }
-    .ex-dd[data-dd="subtopic"] {
-        grid-column: 1 / -1;
-        grid-row: 2;
-    }
-    .ex-dd[data-dd="indicator"] {
-        grid-column: 1 / -1;
-        grid-row: 3;
-    }
-    .ex-dd.is-open {
-        z-index: 40;
-    }
-    .ex-dd-toggle {
-        box-sizing: border-box;
-        width: 100%;
-        max-width: none;
-        min-height: 40px;
-        height: 40px;
-        padding: 0 10px 1px;
-        background: var(--ui-primary);
-        font-size: 0.72rem;
-        justify-content: flex-start;
-    }
-    .ex-dd-menu {
-        box-sizing: border-box;
-        min-width: 0;
-        background: var(--ui-primary);
-    }
-    .ex-dd-value {
-        display: block;
-        flex: 1 1 auto;
-        min-width: 0;
-        text-align: right;
-    }
-    .ex-dd-menu {
-        z-index: 4000;
-    }
     .ex-dash-body {
         display: flex;
         flex-direction: column;
@@ -952,35 +561,6 @@ body.explorer-body {
         gap: 6px;
         overflow: visible;
         min-height: 0;
-    }
-    .ex-side {
-        display: contents;
-    }
-    @supports (height: 1svh) {
-    }
-    .ex-prov-actions {
-        margin: 0 0 6px;
-        gap: 6px;
-    }
-    .ex-prov-actions #btn-clear-all-provinces {
-        color: var(--ui-primary);
-    }
-    .ex-insight-card {
-        background: transparent;
-        border-radius: 22px;
-        padding: 0 0 4px;
-    }
-    .ex-insight-card h2 {
-        font-size: 1.15rem;
-        margin: 0;
-        border: 0;
-    }
-    .ex-insight-card #indicator-question {
-        font-size: 0.95rem;
-    }
-    .ex-insight-card #insight-text {
-        font-size: 0.78rem;
-        line-height: 1.85;
     }
     .ex-meta span {
         background: var(--ui-surface);
@@ -1029,10 +609,6 @@ body.explorer-body {
     .ex-chart-foot {
         padding-top: 4px;
     }
-    .ex-insight-open {
-        min-height: 40px;
-        font-size: 0.8rem;
-    }
     .ex-chart-legend-btn {
         height: 28px;
         font-size: 0.72rem;
@@ -1042,14 +618,6 @@ body.explorer-body {
     .chart-mode-btn {
         white-space: nowrap;
     }
-}
-
-
-
-@media (prefers-reduced-motion: reduce) {
-    .ex-insight-label { animation: none; -webkit-mask-image: none; mask-image: none; }
-    .ex-insight-shine { animation: none; opacity: 0; }
-    .ex-insight-open { transition: none; }
 }
 
 /* Province SVG paths use their own borders as the focus indicator. */
@@ -1165,7 +733,6 @@ body.explorer-body {
 .ex-rail-item:hover:not(:disabled), .ex-rail-item.is-active { color: var(--ex-olive); background: var(--ex-paper); border-radius: 10px; }
 .ex-rail-item:disabled { opacity: .62; cursor: default; }
 .ex-rail-item:focus-visible, .ex-selection-panel button:focus-visible, .ex-type-toggle:focus-visible { outline: 2px solid var(--ex-olive); outline-offset: -2px; }
-.ex-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ex-selection-panel {
     position: absolute;
     top: 0;
@@ -1411,7 +978,6 @@ body.explorer-body {
         padding: 8px 10px calc(20px + env(safe-area-inset-bottom, 0px)); overflow: visible;
     }
     .ex-landing { overflow: visible; margin: 0; }
-    .ex-stage { flex: 1 0 auto; }
     #view-dashboard.ex-monitor-layout,
     #view-dashboard.ex-monitor-layout.has-selection-panel {
         flex: 0 0 auto; padding: 0; gap: 10px; overflow: visible;

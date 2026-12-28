@@ -48,19 +48,6 @@ html.auth-pending body {
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-::view-transition-group(entry-dock) {
-    animation-duration: 0.7s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-::view-transition-old(entry-dock) {
-    animation: vt-dock-out 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-::view-transition-new(entry-dock) {
-    animation: vt-dock-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 ::view-transition-old(account-card),
 ::view-transition-new(account-card) {
     animation-duration: 0.55s;
@@ -71,14 +58,6 @@ html.auth-pending body {
 ::view-transition-new(root) {
     animation-duration: 0.5s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes vt-dock-out {
-    to { transform: translateY(110%); opacity: 0; }
-}
-
-@keyframes vt-dock-in {
-    from { transform: translateY(110%); opacity: 0; }
 }
 
 html,

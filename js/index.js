@@ -26,7 +26,8 @@ function syncVisualViewportHeight() {
     const ae = document.activeElement;
     if (ae && ae.matches && ae.matches('input, textarea, select') && !document.documentElement.classList.contains('curtain-auth')) return;
     const vp = window.visualViewport;
-    const h = Math.round((vp && vp.height) || window.innerHeight || 0);
+    // Pinch zoom shrinks the visible area while the layout viewport stays full size.
+    const h = Math.round((vp && vp.scale <= 1 && vp.height) || window.innerHeight || 0);
     if (h > 0 && document.documentElement.style.getPropertyValue('--vvh') !== h + 'px') document.documentElement.style.setProperty('--vvh', h + 'px');
 }
 
@@ -492,7 +493,6 @@ let currentIndex = "";
 let map, geojsonLayer;
 let rankingBarChart = null;
 let trendChartInstance = null;
-let loadedGeoJSON = null;
 let selectedProvince = null;
 
 function latestYearByKey(rows, keyName) {
@@ -984,7 +984,6 @@ function updateMapStyles() {
 }
 
 function renderMapData(geojsonData) {
-    loadedGeoJSON = geojsonData;
     geojsonLayer = L.geoJSON(geojsonData, {
         onEachFeature: function (feature, layer) {
             const provName = feature.properties.ProvincNam || "استان ناشناخته";

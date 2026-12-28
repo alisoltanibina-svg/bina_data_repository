@@ -194,10 +194,6 @@ function failDetail(data, fallback) {
     return fallback;
 }
 
-function displayName(row) {
-    return [row && row.first_name, row && row.last_name].filter(Boolean).join(' ');
-}
-
 function finishSignedIn(profile) {
     clearOtpVerification();
     writeBannerProfile(profile);

@@ -50,7 +50,6 @@
     .ex-module-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
     #explorer-modules .ex-module-card { grid-column:span 1; padding:20px }
     #explorer-modules .ex-module-card:last-child:nth-child(odd) { grid-column:1 / -1 }
-    #catalog-account .user-texts { display:none }
 }
 @media(max-width:767px) {
     #view-landing { overflow:visible }

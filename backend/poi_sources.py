@@ -71,7 +71,7 @@ def compile_catalogue(files=None,expected_provinces=None):
         seen.add(key)
         boundaries.append(dict(level=level,code=code,name=name,parent_name=province,
             geometry_wkb=g.wkb,source_metadata=metadata))
-    for index,p,g in _features(files['provinces'],'provinces',manifest):
+    for _,p,g in _features(files['provinces'],'provinces',manifest):
         name=_text(p,'Pname');key=normalize(name)
         if key in province_names:raise ValueError('Duplicate province name')
         province_names[key]=name
@@ -83,7 +83,7 @@ def compile_catalogue(files=None,expected_provinces=None):
         result=province_names.get(normalize(value))
         if not result:raise ValueError('Unknown administrative parent province: '+str(value))
         return result
-    for index,p,g in _features(files['districts'],'districts',manifest):
+    for _,p,g in _features(files['districts'],'districts',manifest):
         parent=province(_text(p,'pname'));name=_text(p,'Dname');county=_text(p,'cname')
         source_id=_source_id(p.get('d_shenaseh'))
         if not source_id:raise ValueError('District needs a nonzero administrative identifier')
@@ -95,7 +95,7 @@ def compile_catalogue(files=None,expected_provinces=None):
         if g.is_empty or not g.is_valid:raise ValueError('District union did not produce a valid county geometry')
         add('county','county:'+hashlib.sha256((normalize(parent)+'|'+normalize(name)).encode()).hexdigest(),name,parent,g,{'derived_from':manifest['districts']['file'],
             'method':'union_of_supplied_districts','district_codes':[code for _,code in members]})
-    for index,p,g in _features(files['regions'],'regions',manifest):
+    for _,p,g in _features(files['regions'],'regions',manifest):
         parent=province(_text(p,'Pname'));name=_text(p,'Rname');_text(p,'Cname')
         source_id=_source_id(p.get('r_shenaseh'))
         if source_id:code='rural_area:'+source_id

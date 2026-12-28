@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import re
 import secrets
+from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 

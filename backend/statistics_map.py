@@ -5,9 +5,21 @@ import json
 from pathlib import Path
 import re
 
-from backend.statistics import GEO_KEYS, CITY_KEYS, VILLAGE_KEYS, TOTAL_LABELS, normalized_label, national_codes
+from backend.statistics import GEO_KEYS, CITY_KEYS, TOTAL_LABELS, normalized_label, national_codes
+from scripts import statistics_layers
 
-ASSETS = Path(__file__).resolve().parents[1] / 'assets/maps/statistics'
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / statistics_layers.PUBLIC
+
+
+def boundary_version(level):
+    try:
+        version = statistics_layers.version(ROOT, level)
+        if level == 'settlement':
+            return version + tuple(boundary_version(parent) for parent in statistics_layers.SOURCES if parent != level)
+        return version
+    except FileNotFoundError:
+        return None
 
 
 def boundary_config():
@@ -16,7 +28,7 @@ def boundary_config():
     layers={}
     for level in ('national','province','county','district','rural_district','settlement','context'):
         entry=manifest.get(level,{})
-        available=(ASSETS/(level+'.geojson')).is_file()
+        available=boundary_version(level) is not None
         layers[level]=dict(available=available,file=level+'.geojson' if available else None,
             count=entry.get('count',0),source=entry.get('source',''),
             geometry_type=entry.get('geometry_type','Polygon'),point_count=entry.get('point_count',0),
@@ -26,7 +38,9 @@ def boundary_config():
 
 @lru_cache(maxsize=8)
 def _boundaries(level, modified):
-    features=json.loads((ASSETS/(level+'.geojson')).read_text(encoding='utf-8'))['features']
+    path = ASSETS / (level + '.geojson')
+    features = (json.loads(path.read_bytes())['features'] if path.is_file()
+                else statistics_layers.features(ROOT, level))
     if level=='settlement':
         # Parent context lives once in polygon assets instead of being repeated
         # tens of thousands of times in the browser's point GeoJSON.
@@ -49,8 +63,8 @@ def _boundaries(level, modified):
 
 
 def boundaries(level):
-    path=ASSETS/(level+'.geojson')
-    return _boundaries(level,path.stat().st_mtime_ns) if path.exists() else []
+    version=boundary_version(level)
+    return _boundaries(level,version) if version is not None else []
 
 
 def clean_name(value):
@@ -77,10 +91,10 @@ def protect_geographic_names(lookup):
         if normalized_label(row['dimension_key']) in TOTAL_LABELS:
             for level,keys in GEO_KEYS.items():
                 if row['dimension_name'] not in keys:continue
-                path=ASSETS/(level+'.geojson')
+                version=boundary_version(level)
                 kind=('city' if row['dimension_name'] in CITY_KEYS else 'village') if level=='settlement' else level
                 identity=(canonical_code(row['dimension_value'],level),normalized_label(row['dimension_key']),kind)
-                if path.exists() and identity in _named_geographic_totals(level,path.stat().st_mtime_ns):
+                if version is not None and identity in _named_geographic_totals(level,version):
                     row={**row,'geographic_feature':True}
                 break
         result.append(row)

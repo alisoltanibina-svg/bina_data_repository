@@ -233,14 +233,10 @@ class SlidingWindowStore:
                     retry_after=0,
                     reset_unix=int(wall + reset_s),
                 )
-                if tightest is None:
-                    tightest = decision
-                elif decision.quota.window > tightest.quota.window:
-                    tightest = decision
-                elif (
-                    decision.quota.window == tightest.quota.window
-                    and decision.remaining < tightest.remaining
-                ):
+                # Prefer the longest window, breaking ties by the least remaining quota.
+                if (tightest is None or decision.quota.window > tightest.quota.window
+                        or (decision.quota.window == tightest.quota.window
+                            and decision.remaining < tightest.remaining)):
                     tightest = decision
             return tightest or LimitDecision(
                 allowed=True,

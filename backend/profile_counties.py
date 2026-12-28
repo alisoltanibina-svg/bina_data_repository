@@ -2,7 +2,7 @@
 import json
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from backend import access_control as access, database
 from backend.statistics import (ALL_GEO_KEYS, BASE_WHERE, COUNTY_KEYS, PROVINCE_KEYS,
@@ -69,7 +69,11 @@ def counties(province: str = Query(min_length=1, max_length=100),
              part: Literal["all", "map", "series"] = "all"):
     features = _features(province)
     if part == "map":
-        return {"features": features}
+        body = database.get_cache().get(
+            "county-map:" + access.normalized(province),
+            lambda: json.dumps({"features": features}, ensure_ascii=False, separators=(",", ":")).encode(),
+            ttl_seconds=300)
+        return Response(content=body, media_type="application/json", headers=access.NO_STORE)
     if part == "series":
         features = []
     if not _statistics_allowed(province):
@@ -119,7 +123,12 @@ def county_values(province: str = Query(min_length=1, max_length=100),
         selected = parse_filters(filters)
     except (TypeError, ValueError):
         raise HTTPException(422, "تفکیک نامعتبر است.") from None
-    params = dict(book=book, table=table, stat_name=stat_name, year=year, filters=json.dumps(selected))
+    params = dict(book=book, table=table, stat_name=stat_name, year=year, filters=json.dumps(selected, sort_keys=True))
+    key = "county-values:" + json.dumps([access.normalized(province), params])
+    return database.get_cache().get(key, lambda: _values(province, features, params), ttl_seconds=300)
+
+
+def _values(province, features, params):
     with database.db_connection() as conn:
         where, definitions = _selection(conn, province, params)
         rows = database.fetchall_dicts(conn, f"""

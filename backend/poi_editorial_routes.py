@@ -733,9 +733,9 @@ def build_router(require_admin,require_user):
                 .outerjoin(PoiRetiredPlace,PoiRetiredPlace.source_id==PoiEditRevision.place_id).join(PoiPlace,PoiPlace.id==target)
                 .outerjoin(PoiEditorial,PoiEditorial.place_id==PoiPlace.id).where(*visible)
                 .order_by(PoiEditRevision.created_at.desc(),PoiEditRevision.id.desc()).offset(page*20).limit(21)).all()
-            roots={row.id:canonical.canonical_id(session,row.id) for revision,row,editorial in rows[:20]}
+            roots={row.id:canonical.canonical_id(session,row.id) for _,row,_ in rows[:20]}
             writable={}
-            for revision,row,editorial in rows[:20]:
+            for _,row,_ in rows[:20]:
                 row=session.get(PoiPlace,roots[row.id]);editorial=session.get(PoiEditorial,row.id)
                 if row.id in writable:continue
                 allowed=bool(permission['can_edit'] and scoped(permission,row,editorial) and (row.resolved_at or row.provider=='manual'))

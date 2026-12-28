@@ -1,10 +1,10 @@
 // Explicit admin grants, optimistic concurrency, and reviewed enforcement rollout.
 (() => {
-    let dialog,snapshot,version=0,generation=0,ticketReference=null,requestContext=null;
+    let dialog,version=0,generation=0,ticketReference=null,requestContext=null;
     const node=(tag,text,className)=>{const el=document.createElement(tag);if(text)el.textContent=text;if(className)el.className=className;return el;};
     function fail(message){const el=dialog.querySelector('[data-error]');el.textContent=message;el.hidden=false;}
     function render(data) {
-        snapshot=data;version=data.version;dialog.replaceChildren();
+        version=data.version;dialog.replaceChildren();
         const title=node('h2','دسترسی‌های '+(requestContext?.name || 'کاربر '+Number(data.user_id).toLocaleString('fa-IR',{useGrouping:false}))),copy=node('p',data.enforced?'قواعد دسترسی فعال است. تغییرات از درخواست بعدی اعمال می‌شوند.':'محدودسازی غیرفعال است؛ مجوزهای این فرم فعلاً فقط ذخیره می‌شوند و دسترسی کاربران را محدود نمی‌کنند. برای اعمال آن‌ها، در «وضعیت سامانه ← کنترل دسترسی صفحات» گزینه «فعال‌سازی قواعد دسترسی» را بزنید.');
         if(!data.enforced){copy.className='access-staging-warning';copy.setAttribute('role','status');}
         const error=node('p');error.dataset.error='';error.hidden=true;error.setAttribute('role','alert');

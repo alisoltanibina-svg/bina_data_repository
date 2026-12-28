@@ -11,7 +11,11 @@ function StatisticsMap({formatValue, onSelect, config,baseStyle,mapSettings}) {
 
     async function polygons(filename) {
         if (!cache.has(filename)) {
-            cache.set(filename,fetch(SITE.asset('maps/statistics/'+filename)).then(response=>{
+            // A separate local static server has no generated layers until the first build.
+            const path = 'maps/statistics/' + filename;
+            const url = !SITE.version && window.API_BASE_URL
+                ? window.API_BASE_URL + '/assets/' + path : SITE.asset(path);
+            cache.set(filename,fetch(url).then(response=>{
                 if (!response.ok) throw new Error('دریافت مرزهای نقشه انجام نشد.');
                 return response.json();
             }).catch(error=>{cache.delete(filename);throw error;}));

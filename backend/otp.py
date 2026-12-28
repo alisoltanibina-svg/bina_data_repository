@@ -43,15 +43,6 @@ def cleanup_expired_challenges(now: datetime | None = None) -> int:
         return int(result.rowcount or 0)
 
 
-def _active_user(session, phone: str) -> User | None:
-    user = session.execute(
-        select(User).where(or_(User.phone == phone, func.trim(User.phone) == phone))
-    ).scalar_one_or_none()
-    if user is None or user.is_active is False:
-        return None
-    return user
-
-
 def _assert_send_allowed(session, phone: str, purpose: str) -> None:
     user = session.execute(select(User).where(or_(User.phone == phone, func.trim(User.phone) == phone)).with_for_update()).scalar_one_or_none()
     if user is not None and user.is_active is False:

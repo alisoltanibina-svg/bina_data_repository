@@ -18,22 +18,8 @@ function displayName(row) {
     return parts.join(' ') || '';
 }
 
-async function adminFetch(path, options) {
-    const response = await (typeof apiFetch === 'function' ? apiFetch : fetch)(`${API_BASE_URL}${path}`, Object.assign({ credentials: 'include', cache: 'no-store' }, options || {}));
-    if (response.status === 401 || response.status === 403) {
-        window.location.href = SITE.page('admin-login.html');
-        throw new Error('auth');
-    }
-    let data = null;
-    try { data = await response.json(); } catch (e) { data = null; }
-    if (!response.ok) {
-        const detail = data && data.detail;
-        const message = (detail && detail.message) || (typeof detail === 'string' ? detail : 'انجام این اقدام ممکن نشد.');
-        const err = new Error(message);
-        err.detail = detail;
-        throw err;
-    }
-    return data;
+function adminFetch(path, options) {
+    return accountRequest(path, {cache:'no-store', ...options}, SITE.page('admin-login.html'));
 }
 
 const AdminApi = {

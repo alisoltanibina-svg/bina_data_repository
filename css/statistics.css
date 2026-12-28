@@ -102,7 +102,6 @@
 .stat-error { position:absolute; top:76px; left:50%; transform:translateX(-50%); z-index:850; width:340px; max-width:calc(100% - 24px); background:var(--ui-warning-bg); border:1px solid var(--ui-border); border-radius:12px; padding:14px; box-shadow:0 5px 24px color-mix(in srgb, var(--ui-primary) 10.98%, transparent); color:var(--ui-warning); font-size:.75rem; }
 .stat-error p { margin:0 0 8px; line-height:1.8; }
 .stat-error button { font-size:.7rem; padding:5px 10px; }
-.stat-country-label { font-family:'PeydaFaNumWeb',Tahoma,sans-serif; font-size:12px; color:var(--brand-sage); text-shadow:0 1px 3px white,0 -1px 3px white; white-space:nowrap; width:130px!important; margin-left:-65px!important; text-align:center; pointer-events:none; }
 .stat-national-label { color:var(--brand-ink); font-family:'PeydaFaNumWeb',Tahoma,sans-serif; font-size:1rem; text-align:center; text-shadow:0 1px 4px color-mix(in srgb, var(--ui-surface) 78.82%, transparent); pointer-events:none; }
 .stat-national-label strong { display:block; font-size:.95rem; line-height:1.6; overflow-wrap:anywhere; }
 .stat-map-tooltip { background:color-mix(in srgb, var(--ui-surface) 96.08%, transparent); border:0; padding:10px 14px; color:var(--ui-primary); border-radius:9px; box-shadow:0 3px 18px color-mix(in srgb, var(--ui-primary) 12.55%, transparent); font-size:.8rem; direction:rtl; }
@@ -140,7 +139,6 @@
 }
 @media (max-width:767px) {
     body.statistics-body { height:auto; min-height:100dvh; overflow:auto; }
-    .statistics-body #top-banner .top-nav { display:none; }
     .stat-workspace { position:relative; inset:auto; display:flex; flex-direction:column; margin:100px 8px 12px; gap:12px; overflow:visible; }
     .stat-map-card { height:60svh; min-height:420px; padding:8px; border-radius:20px; flex:none; }
     .stat-map-viewport { min-height:260px; border-radius:14px; }
@@ -164,7 +162,6 @@
     .stat-legend-row { font-size:.5rem; gap:4px; }
     .stat-legend p { font-size:.55rem; }
     .stat-feature,.stat-feature-empty { border-radius:20px; padding:24px 20px; min-height:160px; }
-    .stat-country-label { font-size:10px; }
     .stat-error { top:55px; }
 }
 @media (prefers-reduced-motion:reduce) { .stat-search-box { transition:none; } }

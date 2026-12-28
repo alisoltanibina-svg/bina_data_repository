@@ -28,6 +28,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from scripts import statistics_layers
 from pydantic import Field
 from backend.input_security import InputBody, InputSecurityMiddleware
 from backend.ticket_attachments import cleanup_attachments
@@ -235,7 +236,16 @@ class CachedStaticFiles(StaticFiles):
                 path = relative + ".html"
         if not _static_is_public(path):
             return Response(status_code=404, content="Not Found")
-        response = await super().get_response(path, scope)
+        level = statistics_layers.PUBLIC_LAYERS.get(relative)
+        if level and Path(self.directory) == _PROJECT_ROOT and not (_PROJECT_ROOT / relative).is_file():
+            if scope["method"] not in ("GET", "HEAD"):
+                return Response(status_code=405)
+            version = statistics_layers.version(_PROJECT_ROOT, level)
+            body = await asyncio.to_thread(statistics_layers.development_layer, _PROJECT_ROOT, level, version)
+            response = Response(body if scope["method"] == "GET" else b"", media_type="application/geo+json",
+                                headers={"Content-Length": str(len(body))})
+        else:
+            response = await super().get_response(path, scope)
         if response.status_code in (200, 304):
             query = scope.get("query_string", b"").decode("ascii", "ignore")
             versioned = any(
@@ -518,6 +528,18 @@ def _profile_map_names():
 
 
 @app.get("/api/profiles/population")
+def profile_population_response():
+    scope = access.current()
+    if not scope or scope.page_key != "profiles":
+        access.deny("profiles")
+    # Match the SQL filter exactly so accounts with identical grants can share
+    # the encoded payload. The middleware checks the current grants on every hit.
+    names = sorted(access.normalized(name) for name in scope.provinces) if scope.selected else None
+    key = "profile-population:" + json.dumps(names)
+    body = get_cache().get(key, lambda: _json_bytes(population_profiles()), ttl_seconds=300)
+    return Response(content=body, media_type=JSON_MEDIA, headers=access.NO_STORE)
+
+
 def population_profiles():
     """Population in persons and five-year age bands in thousands, within the viewer's scope."""
     scope = access.current()

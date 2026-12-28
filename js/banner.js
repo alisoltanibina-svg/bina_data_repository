@@ -8,7 +8,7 @@
     const products = [
         { key:'explorer', title:'مجموعه داده ها', icon:'stats.webp', description:'کاوش در نماگرها و آمارنامه‌های کشور و استان‌ها', path:'explorer.html?source=start' },
         { key:'surveys', title:'پیمایش‌های ملی', icon:'surveys.webp', description:'بررسی پرسش‌ها و توزیع پاسخ‌ها در پیمایش‌های ملی' },
-        { key:'locations', title:'ظرفیت‌ها و امکانات', icon:'poi.webp', description:'مشاهده پراکندگی مراکز فرهنگی و اجتماعی روی نقشه' },
+        { key:'locations', title:'ظرفیت‌ها و امکانات', icon:'poi.webp', description:'مشاهده پراکندگی مراکز فرهنگی و اجتماعی روی نقشه', path:'locations.html' },
         { key:'actors', title:'کنشگران و ذی‌نفعان', icon:'actors.webp', description:'آشنایی با افراد و نهادهای فعال در حوزه فرهنگ و جامعه', soon:true }
     ];
     function productLinks(cards) {

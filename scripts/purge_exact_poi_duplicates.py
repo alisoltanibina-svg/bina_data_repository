@@ -334,7 +334,7 @@ def apply_group(session,member_ids):
         identity.remember_token(session,place.provider,place.provider_id,storage)
     for alias in aliases:alias.place_id=storage
     for event in events:event.canonical_id=root
-    for source,category in categories:
+    for _,category in categories:
         session.execute(insert(PoiPlaceCategory).values(place_id=keeper,category=category).on_conflict_do_nothing())
     by_job={task.job_id:task for task in keeper_tasks}
     for task in tasks:

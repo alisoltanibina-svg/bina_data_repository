@@ -4,8 +4,10 @@ Optional city/village inputs must be actual Polygon/MultiPolygon features with
 code, name, and (where available) province/county/district code/name properties.
 City and village locations remain points. The rural-district boundaries are a
 separate administrative level and are never substituted for settlement borders.
-Usage: python -m scripts.build_statistics_boundaries --world tmp/statistics-world-countries.geojson
+Usage: python -m scripts.build_statistics_boundaries [--world tmp/statistics-world-countries.geojson]
        [--cities path/to/cities.geojson] [--villages path/to/villages.geojson]
+Without --world, reuse the existing context layer. The frontend build emits
+the public GeoJSON from the private administrative sources and layer metadata.
 """
 import argparse
 import hashlib
@@ -14,9 +16,13 @@ from pathlib import Path
 from shapely.geometry import shape, mapping, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
+if __package__:
+    from . import statistics_layers
+else:
+    import statistics_layers
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / 'assets/maps/statistics'
+OUTPUT = ROOT / statistics_layers.PUBLIC
 
 
 def code(value, width=0):
@@ -93,12 +99,13 @@ def point_features(path, kind, output):
 
 def build(world, cities=None, villages=None, city_points=None, village_points=None, administrative=None):
     administrative=Path(administrative or ROOT/'data/administrative').resolve()
-    city_points=city_points or administrative/'City1404.geojson'
-    village_points=village_points or administrative/'Village1404.geojson'
+    city_file,village_file=statistics_layers.SOURCES['settlement']
+    city_points=city_points or administrative/city_file
+    village_points=village_points or administrative/village_file
     OUTPUT.mkdir(parents=True, exist_ok=True)
     output, source = {}, {}
     def origin(path):return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
-    province_source=administrative/'Province1404.geojson'
+    province_source=administrative/statistics_layers.SOURCES['province'][0]
     raw_provinces=read(province_source)
     provinces=[]
     for item in raw_provinces:
@@ -108,11 +115,11 @@ def build(world, cities=None, villages=None, city_points=None, village_points=No
     national=unary_union([shape(item['geometry']) for item in raw_provinces])
     output['national']=collection([feature(national,dict(id='national:IR',code='IR',name='ایران',kind='national'))])
     source['national']='Union of '+origin(province_source)+'; no internal borders'
-    for level,filename,name_key,code_key,width,province_key in [
-        ('county','County1404.geojson','Cname','cCode',4,'pname'),
-        ('district','District1404.geojson','Dname','dCode',6,'pname'),
-        ('rural_district','Rural_district1404.geojson','Rname','rCode',8,'Pname')]:
-        path=administrative/filename;features=[]
+    for level,name_key,code_key,width,province_key in [
+        ('county','Cname','cCode',4,'pname'),
+        ('district','Dname','dCode',6,'pname'),
+        ('rural_district','Rname','rCode',8,'Pname')]:
+        path=administrative/statistics_layers.SOURCES[level][0];features=[]
         for item in read(path):
             p=item['properties'];c=code(p[code_key],width) if p[code_key] else ''
             identity=json.dumps([p[name_key],p.get('pCode'),p.get('cCode'),p.get('dCode')],ensure_ascii=False,separators=(',',':'))
@@ -149,11 +156,11 @@ def build(world, cities=None, villages=None, city_points=None, village_points=No
             c=code(p['code']);props.update(id=kind+':'+c,code=c,name=p['name'],kind=kind)
             settlements.append(feature(shape(item['geometry']),props))
     output['settlement']=collection(settlements);source['settlement']=' + '.join(settlement_sources)
-    neighbors=[]
+    neighbors=[] if world else read(OUTPUT/'context.geojson')
     translations={'Afghanistan':'افغانستان','Pakistan':'پاکستان','Turkmenistan':'ترکمنستان','Azerbaijan':'جمهوری آذربایجان',
         'Armenia':'ارمنستان','Turkey':'ترکیه','Türkiye':'ترکیه','Iraq':'عراق','Kuwait':'کویت','Saudi Arabia':'عربستان',
         'United Arab Emirates':'امارات','Oman':'عمان','Qatar':'قطر','Bahrain':'بحرین','Georgia':'گرجستان','Syria':'سوریه'}
-    for item in read(world):
+    for item in read(world) if world else ():
         p=item['properties'];g=shape(item['geometry']); name=p.get('NAME_EN') or p.get('ADMIN')
         if name=='Iran' or not g.intersects(box(36,20,71,45)): continue
         iso=p.get('ADM0_A3') or name
@@ -166,7 +173,13 @@ def build(world, cities=None, villages=None, city_points=None, village_points=No
         ids=[f['id'] for f in data['features']]
         if len(set(ids))!=len(ids):raise ValueError('Duplicate boundary codes at '+level)
         filename=level+'.geojson'
-        (OUTPUT/filename).write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+        # Custom inputs can be outside the repository. Keep those exports standalone.
+        if (OUTPUT == ROOT / statistics_layers.PUBLIC and level in statistics_layers.SOURCES
+                and source[level] == ' + '.join('data/administrative/' + f for f in statistics_layers.SOURCES[level])):
+            statistics_layers.write_metadata(ROOT, level, data['features'])
+            (OUTPUT/filename).unlink(missing_ok=True)
+        else:
+            (OUTPUT/filename).write_bytes(statistics_layers.encode(data))
         kinds={item['geometry']['type'] for item in data['features']}
         manifest[level]=dict(file=filename,count=len(ids),source=source[level],
             geometry_type='Point' if kinds=={'Point'} else 'Polygon' if kinds<={'Polygon','MultiPolygon'} else 'Mixed',
@@ -178,7 +191,7 @@ def build(world, cities=None, villages=None, city_points=None, village_points=No
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--world',type=Path,required=True)
+    parser.add_argument('--world',type=Path)
     parser.add_argument('--cities',type=Path)
     parser.add_argument('--villages',type=Path)
     parser.add_argument('--city-points',type=Path)

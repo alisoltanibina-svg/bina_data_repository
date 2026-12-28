@@ -17,7 +17,6 @@
 .account-page-body, .account-page-body *, .account-page-body *::before, .account-page-body *::after { box-sizing: border-box; }
 .account-page-body [hidden] { display: none !important; }
 .account-page-body .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.account-page-body #top-banner .banner-seg, .account-page-body #top-banner .top-nav { display: none !important; }
 .account-page-shell { width: min(1280px, 100%); margin: clamp(140px, 22.06vh, 186px) auto 64px; padding: 0 24px; }
 .account-page-desk { min-width: 0; padding: 20px; border: 1px solid var(--ui-border); border-radius: 20px; background: var(--ui-surface); box-shadow: var(--account-shadow); }
 .account-page-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }

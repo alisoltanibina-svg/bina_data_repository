@@ -75,7 +75,7 @@
         async function fetchPart(query) {
             const url = (window.API_BASE_URL || '') + '/api/profiles/' + endpoint + '?' +
                 new URLSearchParams({province:selected().name,...query});
-            const response = await dashboardFetch(url,{credentials:'include',cache:'no-store',signal});
+            const response = await apiFetch(url,{credentials:'include',cache:'no-store',signal});
             if (!response.ok) throw Error(response.status);
             return response.json();
         }
@@ -419,11 +419,16 @@
         highlight();
     }
 
+    // This protected endpoint always checks the session and returns no-store.
+    // Start alongside the banner session check, but wait for auth before rendering.
+    const population = apiFetch((window.API_BASE_URL || '') + '/api/profiles/population',
+        {credentials:'include',cache:'no-store'}).catch(() => null);
+
     async function init() {
         const status = byId('status');
         try {
-            const response = await dashboardFetch((window.API_BASE_URL || '') + '/api/profiles/population',
-                {credentials:'include',cache:'no-store'});
+            const response = await population;
+            if (!response) throw Error('Population request failed');
             if (response.status === 403) {
                 status.textContent = 'دسترسی به نمایه برای این حساب فعال نیست.';
                 return;

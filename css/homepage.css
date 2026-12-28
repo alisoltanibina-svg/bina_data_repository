@@ -4,7 +4,7 @@ html.curtain-auth .home,
 html:not(.curtain-auth) #entry-view-curtain::before { display:none !important }
 html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
     inset:var(--site-header-height) 0 0; overflow:auto; background:var(--brand-paper); scrollbar-color:var(--brand-sage) var(--brand-paper);
-    transition:none; touch-action:pan-y pinch-zoom;
+    transition:none; touch-action:auto;
 }
 #entry-view-curtain { --curtain-dock-h:0px }
 #entry-launch-home > main,

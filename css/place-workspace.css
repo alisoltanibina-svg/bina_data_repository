@@ -16,13 +16,9 @@
 .place-form h2,.place-review-card h2 { font-size:1.05rem; margin:0 0 18px; }
 .place-form-section+.place-form-section { border-top:1px solid var(--ui-border); padding-top:24px; margin-top:24px; }
 .place-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px; }
-.place-field-wide { grid-column:1/-1; }
 .place-form label { display:flex; flex-direction:column; gap:6px; font-size:.85rem; color:var(--ui-muted); }
 .place-form input,.place-form select,.place-form textarea,.place-review-card textarea { width:100%; min-width:0; padding:11px 14px; font:inherit; color:var(--ui-primary); border:1px solid var(--ui-border); border-radius:12px; background:var(--ui-surface-muted); resize:vertical; }
-.place-form-footer { margin-top:28px; border-top:1px solid var(--ui-border); padding-top:18px; }
-.place-form-footer p,.place-success p { color:var(--ui-muted); font-size:.85rem; }
-.place-form-footer>div { display:flex; flex-wrap:wrap; gap:18px; align-items:center; }
-.place-form-footer a { font-size:.85rem; color:var(--ui-muted); }
+.place-success p { color:var(--ui-muted); font-size:.85rem; }
 .place-primary { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--ui-primary); border-radius:999px; padding:10px 20px; font:inherit; font-size:.85rem; color:var(--ui-surface); background:var(--ui-primary); text-decoration:none; cursor:pointer; }
 .place-primary:hover:not(:disabled) { background:var(--ui-primary-hover); }
 .place-primary:disabled { opacity:.45; cursor:default; }

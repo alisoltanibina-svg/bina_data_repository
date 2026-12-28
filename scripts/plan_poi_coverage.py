@@ -73,7 +73,7 @@ def main():
     from backend import database,poi
     from backend.poi_coverage_state import create_plan,Builder,finalize_plan
     from backend.poi_models import PoiCoveragePlan as Plan,PoiCoverageTile as Tile,PoiCoverageCircle as Search,PoiRequest,PoiControl,PoiJob
-    from sqlalchemy import select,text,func
+    from sqlalchemy import select, text
     from sqlalchemy.orm import Session
     if args.command=='create':
         with database.db_session() as session:

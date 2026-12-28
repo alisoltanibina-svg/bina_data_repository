@@ -73,16 +73,6 @@ Purpose: Photo picker on the signed-in profile page.
     color: var(--rg-muted);
 }
 
-#profile-admin-link[hidden] {
-    display: none;
-}
-
-#profile-admin-link {
-    background: var(--ui-surface);
-    color: var(--rg-submit);
-    border: 1px solid var(--rg-line);
-}
-
 .avatar-crop-root {
     position: fixed;
     inset: 0;
@@ -267,11 +257,6 @@ body.profile-body .register-card {
     border: 1px solid var(--ui-border);
     border-radius: 28px;
     box-shadow: 0 12px 32px color-mix(in srgb, var(--ui-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ui-surface) 42%, transparent);
-}
-
-body.profile-body #top-banner .banner-seg,
-body.profile-body #top-banner .top-nav {
-    display: none !important;
 }
 
 body.profile-body #profile-main {
@@ -517,12 +502,6 @@ body.profile-body .otp-spinner {
 }
 @keyframes otp-spin {
     to { transform: rotate(360deg); }
-}
-
-body.profile-body #profile-admin-link {
-    background: var(--ui-surface);
-    color: var(--ui-primary);
-    border: 0;
 }
 
 body.profile-body .register-field.is-picking {

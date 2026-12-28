@@ -1004,8 +1004,6 @@ function applyDimensionFilters(refresh = true) {
     if (refresh) refreshActiveChart();
 }
 
-let scatterPointsCache = [];
-
 function getComparisonYear() {
     if (!currentChartYears.length) return latestYearGlob;
     explorerCompareYearIndex = Math.min(Math.max(explorerCompareYearIndex, 0), currentChartYears.length - 1);
@@ -1078,7 +1076,6 @@ function drawScatterProvince() {
     if (!canvas) return;
     updateComparisonTimeline();
     const points = getComparisonPoints();
-    scatterPointsCache = points;
     const bubbleR = window.matchMedia('(max-width: 767px)').matches ? 8 : 24;
     // Keep an entire bubble-width inside the chart at both horizontal edges.
     const scatterXMin = -1;
@@ -1728,84 +1725,50 @@ function drawChart() {
     const trendYears = indicatorYears.length ? indicatorYears : currentChartYears;
     
     const trendProvs = activeDatasets.filter(name => name !== 'کل کشور');
-    let desiredLabels = trendProvs.slice();
-    let countrySeries = getChartSeries('کل کشور', trendYears);
-    let hasCountry = countrySeries.some(v => v !== null);
-    
-    if(hasCountry) {
-        desiredLabels.unshift('میانگین کل کشور');
+    const nationalLabel = 'میانگین کل کشور';
+    const countrySeries = getChartSeries('کل کشور', trendYears);
+    const hasCountry = countrySeries.some(value => value !== null);
+    const desiredLabels = new Set(trendProvs);
+    if (hasCountry) desiredLabels.add(nationalLabel);
+
+    // Keep existing Chart.js datasets so selections retain their animation state.
+    const datasets = chartInstance ? chartInstance.data.datasets : [];
+    for (let i = datasets.length - 1; i >= 0; i--) {
+        if (!desiredLabels.has(datasets[i].label)) datasets.splice(i, 1);
+    }
+    const existing = new Set();
+    for (const dataset of datasets) {
+        existing.add(dataset.label);
+        dataset.data = dataset.label === nationalLabel ? countrySeries : getChartSeries(dataset.label, trendYears);
+    }
+    if (hasCountry && !existing.has(nationalLabel)) {
+        datasets.unshift({
+            label: nationalLabel, data: countrySeries,
+            borderColor: '#1e293b', backgroundColor: 'rgba(30, 41, 59, 0.05)',
+            borderWidth: 4, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0.4, fill: true, order: 1,
+            borderDash: [8, 4], hidden: hiddenDatasets[nationalLabel] === true,
+            animation: false, sweepProgress: 0
+        });
+    }
+    for (const prov of trendProvs) {
+        if (existing.has(prov)) continue;
+        datasets.push({
+            label: prov, data: getChartSeries(prov, trendYears),
+            borderColor: provinceColors[prov], borderWidth: 2.5, borderJoinStyle: 'round', borderCapStyle: 'round',
+            tension: 0.4, fill: false, pointBackgroundColor: 'white', pointBorderColor: provinceColors[prov], pointBorderWidth: 2, order: 2,
+            animation: false, sweepProgress: 0
+        });
     }
 
     if (!chartInstance) {
-        const datasets = [];
-        if(hasCountry) {
-            datasets.push({
-                label: 'میانگین کل کشور', data: countrySeries,
-                borderColor: '#1e293b', backgroundColor: 'rgba(30, 41, 59, 0.05)',
-                borderWidth: 4, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0.4, fill: true, order: 1,
-                borderDash: [8, 4],
-                hidden: hiddenDatasets['میانگین کل کشور'] === true,
-                animation: false,
-                sweepProgress: 0 
-            });
-        }
-        
-        trendProvs.forEach((prov) => {
-            datasets.push({
-                label: prov, data: getChartSeries(prov, trendYears),
-                borderColor: provinceColors[prov], borderWidth: 2.5, borderJoinStyle: 'round', borderCapStyle: 'round',
-                tension: 0.4, fill: false, pointBackgroundColor: 'white', pointBorderColor: provinceColors[prov], pointBorderWidth: 2, order: 2,
-                animation: false,
-                sweepProgress: 0
-            });
-        });
-
         chartInstance = new Chart(ctx, {
             type: 'line',
-            data: { labels: trendYears.map(toFa), datasets: datasets },
-            options: getChartOptions() 
+            data: { labels: trendYears.map(toFa), datasets },
+            options: getChartOptions()
         });
 
         startSweep(chartInstance);
     } else {
-        let existingDatasets = chartInstance.data.datasets;
-        
-        for (let i = existingDatasets.length - 1; i >= 0; i--) {
-            if (!desiredLabels.includes(existingDatasets[i].label)) {
-                existingDatasets.splice(i, 1);
-            }
-        }
-        
-        existingDatasets.forEach(ds => {
-            ds.data = ds.label === 'میانگین کل کشور' ? countrySeries : getChartSeries(ds.label, trendYears);
-        });
-        
-        let existingLabels = existingDatasets.map(d => d.label);
-
-        if (hasCountry && !existingLabels.includes('میانگین کل کشور')) {
-            existingDatasets.unshift({
-                label: 'میانگین کل کشور', data: countrySeries,
-                borderColor: '#1e293b', backgroundColor: 'rgba(30, 41, 59, 0.05)',
-                borderWidth: 4, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0.4, fill: true, order: 1,
-                borderDash: [8, 4],
-                hidden: hiddenDatasets['میانگین کل کشور'] === true,
-                animation: false,
-                sweepProgress: 0
-            });
-        }
-
-        trendProvs.forEach((prov) => {
-            if (!existingLabels.includes(prov)) {
-                existingDatasets.push({
-                    label: prov, data: getChartSeries(prov, trendYears),
-                    borderColor: provinceColors[prov], borderWidth: 2.5, borderJoinStyle: 'round', borderCapStyle: 'round',
-                    tension: 0.4, fill: false, pointBackgroundColor: 'white', pointBorderColor: provinceColors[prov], pointBorderWidth: 2, order: 2,
-                    animation: false,
-                    sweepProgress: 0 
-                });
-            }
-        });
-
         chartInstance.data.labels = trendYears.map(toFa);
         Object.assign(chartInstance.options.scales.y, getIndicatorScaleBounds(0.04));
         chartInstance.update('none'); 

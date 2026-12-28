@@ -15,8 +15,10 @@ from urllib.parse import urlsplit, urlunsplit
 
 if __package__:
     from .maintenance_page import standalone_maintenance_html
+    from . import statistics_layers
 else:
     from maintenance_page import standalone_maintenance_html
+    import statistics_layers
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TOP_LEVEL_FILES = ("index.html", "maintenance.html", "webmanifest.json")
@@ -319,6 +321,14 @@ def public_files(source_root: Path) -> list[Path]:
     return sorted(set(files), key=lambda path: path.relative_to(source_root).as_posix())
 
 
+def generated_layers(source_root: Path):
+    if not (source_root / statistics_layers.PUBLIC / "manifest.json").is_file():
+        return
+    for relative, level in statistics_layers.PUBLIC_LAYERS.items():
+        if not (source_root / relative).is_file():
+            yield relative, level
+
+
 def content_version(source_root: Path) -> str:
     digest = hashlib.sha256()
     digest.update(BUILD_FORMAT_VERSION)
@@ -327,6 +337,10 @@ def content_version(source_root: Path) -> str:
         digest.update(len(relative).to_bytes(4, "big"))
         digest.update(relative)
         digest.update(path.read_bytes())
+    for relative, level in generated_layers(source_root):
+        digest.update(relative.encode())
+        for path in statistics_layers.inputs(source_root, level):
+            digest.update(path.read_bytes())
     return digest.hexdigest()[:12]
 
 
@@ -400,6 +414,9 @@ def build(source_root: Path, output: Path, requested_version: str | None = None)
             destination = staging / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
+
+        for relative, level in generated_layers(source_root):
+            (staging / relative).write_bytes(statistics_layers.layer_bytes(source_root, level))
 
         # User avatars are mutable runtime data and must remain outside immutable build artifacts.
         (staging / "assets" / "images" / "avatars").mkdir(parents=True, exist_ok=True)

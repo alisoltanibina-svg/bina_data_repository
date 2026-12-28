@@ -116,8 +116,8 @@ def check_historical_collisions(place_id,regions):
     for region in regions:region.update(stored_records_checked=0,stored_region_collisions=0,stored_records_unusable=0)
     with database.db_session() as session:
         session.execute(text('SET TRANSACTION READ ONLY'))
-        rows=session.execute(select(PoiPlace.id,PoiPlace.provider_id).where(PoiPlace.provider=='neshan',PoiPlace.id!=place_id).execution_options(yield_per=1000))
-        for identity,token in rows:
+        rows=session.execute(select(PoiPlace.provider_id).where(PoiPlace.provider=='neshan',PoiPlace.id!=place_id).execution_options(yield_per=1000))
+        for (token,) in rows:
             try:decoded=decode_token(token)
             except ValueError:
                 for region in regions:region['stored_records_unusable']+=1

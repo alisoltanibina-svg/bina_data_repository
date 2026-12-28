@@ -415,67 +415,6 @@ def delete_session_token(token: str) -> None:
             session.delete(row)
 
 
-def submit_registration(
-    first_name: str,
-    last_name: str,
-    phone: str,
-    role_title: str,
-    organization: str,
-    password: str,
-) -> dict:
-    first_name = assert_plain_text(first_name, "first_name", "نام")
-    last_name = assert_plain_text(last_name, "last_name", "نام خانوادگی")
-    role_title = assert_plain_text(role_title, "role", "سمت")
-    organization = assert_plain_text(organization, "role", "سازمان")
-    phone = normalize_phone(phone)
-    if len(first_name) < 2:
-        raise MembershipError("first_name", "نام را وارد کنید.")
-    if len(last_name) < 2:
-        raise MembershipError("last_name", "نام خانوادگی را وارد کنید.")
-    if not is_mobile_phone(phone):
-        raise MembershipError("phone", "شماره موبایل نامعتبر است.")
-    if not role_title:
-        raise MembershipError("role", "سمت را وارد کنید.")
-    password = normalize_secret(password)
-    if len(password) < 8:
-        raise MembershipError("password", "رمز عبور حداقل ۸ نویسه باشد.")
-    if not registration_is_open():
-        raise MembershipError("closed", "ثبت‌نام موقتاً بسته است.")
-
-    with db_session() as session:
-        user = session.execute(select(User).where(User.phone == phone)).scalar_one_or_none()
-        if user is not None:
-            raise MembershipError("exists", "برای این شماره قبلاً حساب پذیرفته شده است.")
-        pending = session.execute(
-            select(RegistrationRequest).where(
-                RegistrationRequest.phone == phone,
-                RegistrationRequest.status == "pending",
-            )
-        ).scalar_one_or_none()
-        if pending is not None:
-            raise MembershipError("pending", "برای این شماره یک درخواست در انتظار بررسی است.")
-        row = RegistrationRequest(
-            phone=phone,
-            first_name=first_name,
-            last_name=last_name,
-            role_title=role_title,
-            organization=organization or None,
-            password_hash=hash_password(password),
-            status="pending",
-        )
-        session.add(row)
-        try:
-            session.flush()
-        except IntegrityError:
-            raise MembershipError("pending", "برای این شماره یک درخواست در انتظار بررسی است.") from None
-        session.refresh(row)
-        payload = serialize_request(row)
-        filed_phone = phone
-    from backend.otp import notify_registration_filed
-    notify_registration_filed(filed_phone)
-    return payload
-
-
 def register_after_otp(
     first_name: str,
     last_name: str,

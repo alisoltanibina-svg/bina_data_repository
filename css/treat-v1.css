@@ -22,9 +22,7 @@ html.treat-v1 .map-dock-btn,
 html.treat-v1 .panel-title {
     font-weight: 600;
 }
-html.treat-v1 .legend-labels,
-html.treat-v1 .entry-contact p,
-html.treat-v1 .entry-contact a {
+html.treat-v1 .legend-labels {
     font-weight: 400;
 }
 
@@ -49,18 +47,8 @@ html.treat-v1 .search-icon {
 /* Curtain boxes: rooms (14px) and instruments (pills)                 */
 /* ------------------------------------------------------------------ */
 
-html.treat-v1 .entry-dock-item {
-    font-weight: 600;
-}
-
 html.treat-v1 .entry-launch {
     border-radius: 28px;
-}
-
-html.treat-v1 .entry-login-btn,
-html.treat-v1 .entry-ghost-btn {
-    border-radius: var(--treat-radius-pill);
-    box-shadow: none;
 }
 
 /* Curtain scroller: starts below the banner; thumb is a hang-btn pill on a light-line */
@@ -120,20 +108,6 @@ html.treat-v1 .entry-scroll::-webkit-scrollbar-thumb:hover {
 
 html.treat-v1 #top-banner .project-main {
     font-weight: 600;
-}
-
-html.treat-v1 #top-banner .banner-seg {
-    border-radius: 0;
-}
-
-html.treat-v1 #top-banner .banner-seg-btn {
-    border-radius: 5px;
-    font-weight: 600;
-}
-
-html.treat-v1 #top-banner .banner-seg-btn.is-current {
-    background-color: var(--ui-primary);
-    color: var(--ui-surface);
 }
 
 html.treat-v1 #top-banner .user-menu-dropdown {
@@ -399,14 +373,6 @@ html.treat-v1 .map-dock-btn {
 /* Mobile                                                             */
 /* ------------------------------------------------------------------ */
 
-@media (max-width: 767px) {
-    html.treat-v1 #top-banner .banner-seg-btn {
-        height: 28px;
-        padding: 0 10px 1px;
-    }
-
-}
-
 @media (max-width: 1023px) {
     html.treat-v1 .index-list {
         gap: 8px;
@@ -529,9 +495,4 @@ html.treat-v1 .map-dock-btn {
         flex: 1 1 auto;
         overflow: auto;
     }
-}
-
-html.treat-v1 .entry-login-btn:focus-visible{
-    outline: 2px solid var(--ui-text);
-    outline-offset: 2px;
 }

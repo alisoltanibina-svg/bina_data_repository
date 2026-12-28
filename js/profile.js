@@ -315,22 +315,8 @@ function exportCrop(done) {
     }, 'image/webp', 0.9);
 }
 
-async function apiJson(path, options) {
-    const response = await (typeof apiFetch === 'function' ? apiFetch : fetch)(`${API_BASE_URL}${path}`, Object.assign({ credentials: 'include' }, options || {}));
-    if (response.status === 401 || response.status === 403) {
-        window.location.href = SITE.page('index.html') + '#auth';
-        throw new Error('auth');
-    }
-    let data = null;
-    try { data = await response.json(); } catch (e) { data = null; }
-    if (!response.ok) {
-        const detail = data && data.detail;
-        const message = (detail && detail.message) || (typeof detail === 'string' ? detail : 'انجام این اقدام ممکن نشد.');
-        const err = new Error(message);
-        err.code = detail && detail.code;
-        throw err;
-    }
-    return data;
+function apiJson(path, options) {
+    return accountRequest(path, options, authLoginUrl());
 }
 
 function applySavedProfile(profile) {

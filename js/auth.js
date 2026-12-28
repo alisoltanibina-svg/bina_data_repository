@@ -387,6 +387,19 @@
     }
 
     function bindGatedNav() {
+        document.querySelectorAll('a[data-product="locations"]').forEach(link => {
+            link.addEventListener('click', event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+                event.preventDefault();
+                window.binaWhenAuthReady(async ok => {
+                    if (!ok) return sendToLogin({page:'locations'});
+                    if (window.BinaAccess && !(await window.BinaAccess.canAccess('locations'))) {
+                        return window.BinaAccess.showDenied('locations');
+                    }
+                    window.location.assign(link.href);
+                });
+            });
+        });
         function explorerSearch(href) {
             try {
                 return new URL(href, window.location.href).search || '';

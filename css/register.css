@@ -116,8 +116,7 @@ body.register-body {
 }
 
 .register-field input:focus-visible,
-.register-submit:focus-visible,
-.register-link:focus-visible {
+.register-submit:focus-visible {
     outline: 2px solid var(--ui-focus);
     outline-offset: 2px;
 }
@@ -240,11 +239,6 @@ body.register-body {
 .register-submit:disabled {
     opacity: 0.55;
     cursor: not-allowed;
-}
-
-.register-link {
-    margin-top: 20px;
-    width: 100%;
 }
 
 .register-done[hidden],

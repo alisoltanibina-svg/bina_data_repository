@@ -390,10 +390,6 @@ function authLoginUrl() {
     return SITE.page('index.html') + '#auth';
 }
 
-function isCompactViewport() {
-    return window.matchMedia('(max-width: 767px)').matches;
-}
-
 function hrefForAuthNext(next) {
     if (!next) return '';
     if (next.page === 'tickets') return SITE.page('tickets.html');
@@ -436,4 +432,19 @@ function apiFetch(input, options = {}) {
         headers.set('X-CSRF-Protection', '1');
     }
     return fetch(input, Object.assign({}, options, {headers})).then(async response=>{await window.BinaAccess?.handleResponse(response);return response;});
+}
+
+async function accountRequest(path, options, loginUrl) {
+    const response = await apiFetch(API_BASE_URL + path, {credentials: 'include', ...options});
+    if (response.status === 401 || response.status === 403) {
+        window.location.href = loginUrl;
+        throw new Error('auth');
+    }
+    const data = await response.json().catch(() => null);
+    if (response.ok) return data;
+    const detail = data && data.detail;
+    const error = new Error(detail?.message || (typeof detail === 'string' ? detail : 'انجام این اقدام ممکن نشد.'));
+    error.detail = detail;
+    error.code = detail && detail.code;
+    throw error;
 }

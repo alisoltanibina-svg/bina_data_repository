@@ -7,7 +7,6 @@ import json
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -174,13 +173,12 @@ def _geographic_index(level,modified):
 def statistics_geography(conn,definitions,levels):
     """Resolve dimension codes to possible provinces for the requested boundary levels."""
     from backend.statistics import GEO_KEYS,CITY_KEYS
-    from backend.statistics_map import ASSETS,clean_name,canonical_code
+    from backend.statistics_map import boundary_version,clean_name,canonical_code
     provinces={normalized(p['province_name']):str(p['province_id']) for p in province_catalog(conn)}
     mapping={key:{} for level in levels for key in GEO_KEYS[level]}
     for level in levels:
         keys=GEO_KEYS[level]
-        path=ASSETS/(level+'.geojson')
-        by_code,by_name=_geographic_index(level,path.stat().st_mtime_ns)
+        by_code,by_name=_geographic_index(level,boundary_version(level))
         for definition in definitions:
             key=definition['dimension_name']
             if key not in keys:continue
