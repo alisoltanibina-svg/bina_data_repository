@@ -12,7 +12,6 @@ html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-head
 .survey-workspace a:focus-visible, .survey-workspace input:focus-visible { outline:3px solid var(--ui-focus); outline-offset:2px }
 .survey-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 16px }
 .survey-heading h1 { font-size:clamp(21px,2vw,28px); line-height:1.55; outline:0 }
-.demo-notice { color:var(--ui-accent-strong); font-size:13px }
 #survey-menu .workspace-return {
     width:100%; min-height:44px; justify-content:center; padding:8px;
     background:var(--ui-surface); border:var(--workspace-outline); font-size:15px;
@@ -75,9 +74,6 @@ html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-head
 #book[aria-busy]:not(:empty) + #feedback {
     position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
 }
-#book[aria-busy]:not(:empty)::after {
-    content:""; position:absolute; inset:0 0 auto; height:3px; background:var(--brand-copper); pointer-events:none;
-}
 #book[aria-busy] ~ #cross #matrix { visibility:hidden }
 .leaf {
     display:flex; flex-direction:column; padding:30px clamp(22px,3vw,48px); min-width:0; min-height:560px;
@@ -104,7 +100,7 @@ html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-head
 .running { padding-bottom:9px; border-bottom:var(--workspace-outline); margin-bottom:16px }
 .leaf footer { margin-top:auto; padding-top:9px; border-top:var(--workspace-outline); color:var(--ui-muted) }
 .leaf.left footer { flex-direction:row-reverse }
-.leaf h2, .leaf h3 { font-size:clamp(19px,1.55vw,24px); line-height:1.6; margin-bottom:14px }
+.leaf h2 { font-size:clamp(19px,1.55vw,24px); line-height:1.6; margin-bottom:14px }
 .bars { display:grid; gap:10px; margin-block:auto; padding-bottom:12px }
 .track { height:10px; border-radius:12px; background:var(--ui-surface-muted); margin-top:5px }
 .track div { height:100%; background:linear-gradient(to left,var(--brand-forest),var(--brand-sage)); border-radius:inherit }
@@ -161,6 +157,4 @@ html:has(.surveys-page) { direction:ltr; scroll-padding-top:calc(var(--site-head
     .survey-main .table-wrap td, .survey-main .table-wrap th { min-width:56px; padding-inline:3px; font-size:13px }
     .survey-main .shelf { grid-template-columns:100% }
     .survey-cover .cover-art { min-height:235px; padding:20px 24px }
-    .survey-heading { gap:2px }
-    .demo-notice { font-size:12px }
 }

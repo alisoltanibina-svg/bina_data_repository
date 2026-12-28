@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.models import SupportMessage, SupportStatusEvent, SupportTicket, SupportAttachment
 from backend import ticket_attachments as attachments
 from backend.input_security import safe_text
+from backend.otp import notify_ticket_replied
 
 CATEGORIES = frozenset({"login", "register", "reset", "otp", "account", "atlas", "explorer", "profile", "access_request", "other"})
 STATUSES = frozenset({"open", "in_progress", "awaiting_user", "closed"})
@@ -175,6 +176,7 @@ def admin_ticket(reference):
 
 
 def update_ticket(reference, actor_id, status, message="", attachment_ids=()):
+    reply_phone = None
     if status not in STATUSES:
         raise MembershipError("support-input", "\u0648\u0636\u0639\u06cc\u062a \u0645\u0639\u062a\u0628\u0631 \u0646\u06cc\u0633\u062a.")
     with db_session() as session:
@@ -185,13 +187,17 @@ def update_ticket(reference, actor_id, status, message="", attachment_ids=()):
             raise MembershipError("ticket-closed", "برای افزودن پیوست ابتدا تیکت را باز کنید.")
         if attachment_ids and not message.strip():
             raise MembershipError("support-input", "همراه پیوست، متن پاسخ را وارد کنید.")
-        if message.strip():
-            if not attachments.already_sent(session, ticket, attachment_ids, actor_id, message):
-                reply = _add_message(session, ticket, message, "support", actor_id)
-                attachments.claim(session, ticket, reply, attachment_ids, actor_id)
+        if message.strip() and not attachments.already_sent(session, ticket, attachment_ids, actor_id, message):
+            reply = _add_message(session, ticket, message, "support", actor_id)
+            attachments.claim(session, ticket, reply, attachment_ids, actor_id)
+            reply_phone = ticket.phone
         _set_status(session, ticket, status, actor_id)
         session.flush()
-        return _conversation(session, ticket, True)
+        result = _conversation(session, ticket, True)
+
+    if reply_phone:
+        notify_ticket_replied(reply_phone)
+    return result
 
 
 def _history_cursor(ticket):

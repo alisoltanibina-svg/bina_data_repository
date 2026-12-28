@@ -207,11 +207,10 @@ function spread(d,valid) {
             <div class="track"><div style="width:${valid?100*x.n/valid:0}%"></div></div>
         </div>`).join('')}</div>
         ${pieChart(d.distribution,valid)}
-        <footer>توزیع پاسخ‌ها · <bdi>${esc(q.code)}</bdi> <span>${num(number*2-1)}</span></footer>
+        <footer>توزیع پاسخ‌ها <span>${num(number*2-1)}</span></footer>
     </section>
     <section class="leaf left">
         <div class="running">خلاصه پاسخ‌ها <span>${years(study().year)}</span></div>
-        <h3>${num(d.sample)} پاسخ‌دهنده</h3>
         <table><thead><tr><th>پاسخ</th><th>تعداد</th><th>درصد</th></tr></thead>
         <tbody>${d.distribution.map(x=>`<tr><td>${esc(x.label)}</td><td>${num(x.n)}</td><td>${pct(x.n,valid)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><th>پاسخ معتبر</th><td>${num(valid)}</td><td>${pct(valid,valid)}</td></tr></tfoot></table>

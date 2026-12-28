@@ -38,7 +38,7 @@ html:not(.curtain-auth) #entry-view-curtain .entry-scroll {
 .home .home-overview { border-radius:clamp(36px,7vw,118px) 24px clamp(36px,7vw,118px) 24px }
 .home-overview { display:grid; align-items:center; grid-template-columns:1fr 1.65fr 1fr; padding:16px 4%; gap:22px; min-height:285px }
 .home-overview select { margin-top:8px; font-size:15px }
-#home-detail { display:flex; text-align:center; line-height:1.55; margin:15px auto 18px; max-width:420px; font-size:14px }
+#home-detail { display:flex; text-align:center; line-height:1.55; margin:15px auto 0; max-width:420px; font-size:14px }
 #home-detail span { flex:1 }
 #home-detail span+span { border-inline-start:1px solid var(--brand-stone) }
 #home-detail strong { display:block; font-size:21px; color:var(--olive) }

@@ -142,6 +142,7 @@ def _send_kavenegar_lookup(phone: str, code: str) -> None:
         raise MembershipError("otp", "ارسال پیامک ممکن نشد.")
 
 
+SMS_TICKET_REPLIED = "پاسخ تیکت شما ثبت شد. سامانه دیده‌بان فرهنگ."
 SMS_REQUEST_FILED = (
     "سامانه دیده‌بان فرهنگ\n"
     "درخواست شما با موفقیت ثبت شد. نتیجه آن از طریق پیامک به شما اعلام خواهد شد."
@@ -212,6 +213,10 @@ def send_plain_sms(phone: str, text: str) -> None:
             log.warning("plain sms not delivered phone=%s", _mask_phone(phone))
 
     threading.Thread(target=_run, daemon=True, name="kavenegar-sms").start()
+
+
+def notify_ticket_replied(phone: str) -> None:
+    send_plain_sms(phone, SMS_TICKET_REPLIED)
 
 
 def notify_registration_filed(phone: str) -> None:

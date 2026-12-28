@@ -32,11 +32,13 @@ function formatStatValue(value) {
         $('stat-layers-toggle').setAttribute('aria-expanded',String(open));
         if(focus)(open?mapTab==='settings'?$('stat-settings-panel').querySelector('input'):$('stat-levels').querySelector('[aria-pressed="true"]'):$('stat-layers-toggle'))?.focus();
     }
-    function status(text) {$('stat-status-text').textContent=text;}
+    function status(text) {
+        $('stat-status-text').textContent=text;
+        $('stat-map-status').hidden=!text && $('stat-basemap-note').hidden;
+    }
     function clear() {
         state.data=null;viewer?.clear();$('stat-legend').hidden=true;$('stat-feature').hidden=true;
         $('stat-context-count').hidden=true;
-        $('stat-data-note').textContent='';$('stat-data-note').hidden=true;
     }
     document.addEventListener('bina-access-denied',event=>{
         if(event.detail.page_key!=='statistics')return;
@@ -194,20 +196,14 @@ function formatStatValue(value) {
             const pointLayer=state.config.layers[state.level]?.geometry_type==='Point';
             $('stat-context-count').hidden=!data.matched;
             $('stat-context-count').textContent=`${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'}`;
-            const messages=[];
-            if(data.ambiguous)messages.push(`${toFa(data.ambiguous)} ناحیه چند مقدار دارد و مقدار یکتایی برای نمایش وجود ندارد. هیچ مقداری با هم جمع نشده است.`);
-            if(data.unmatched && data.boundaries_available)messages.push(`${toFa(data.unmatched)} مشاهده با ${pointLayer?'موقعیت‌ها':'مرزها'} تطبیق داده نشد.`);
-            if(!data.boundaries_available)messages.push('لایه موقعیت شهرها و روستاها هنوز آماده نشده است.');
-            $('stat-data-note').textContent=messages.join(' ');$('stat-data-note').hidden=!messages.length;
-            status(!data.boundaries_available?'لایه موقعیت این سطح هنوز آماده نشده است.':data.ambiguous?'برای این انتخاب، مقدار یکتایی در دسترس نیست.':data.matched?`${labels[state.level]} · سال ${toFa(state.year)} · ${toFa(data.matched)} ${pointLayer?'نقطه':'ناحیه'}`:pointLayer?`${toFa(state.config.layers[state.level].count)} نقطه شهر و روستا · بدون داده برای این انتخاب`:'برای این سال و سطح، داده قابل نمایش وجود ندارد.');
+            status(data.boundaries_available ? '' : 'لایه موقعیت این سطح هنوز آماده نشده است.');
         }catch(err){if(generation===dataGeneration)error(err,()=>selectStat(state.selected,new URLSearchParams(location.search)));}
         finally{if(generation===dataGeneration)$('stat-map').setAttribute('aria-busy','false');}
     }
     function selectFeature(props,result) {
         $('stat-feature-name').textContent=props.name;$('stat-feature-level').textContent=props.kind==='city'?'شهر':props.kind==='village'?'روستا':labels[state.level];
         $('stat-feature-value').textContent=result?.status==='ambiguous'?'چند مقدار':formatStatValue(result?.value);
-        $('stat-feature-detail').textContent=result?.status==='ambiguous'?'برای این ناحیه چند مقدار ثبت شده است و مقدار یکتایی برای نمایش وجود ندارد.':`${state.selected?.stat_name || 'داده‌ای انتخاب نشده است'}${state.year?' · '+toFa(state.year):''}`;
-        $('stat-feature-note').textContent=result?.status==='ambiguous'?'مقادیر این ناحیه با هم جمع نشده‌اند.':result?.value==null?'برای این ناحیه در سال و آمار انتخاب‌شده مقداری ثبت نشده است.':'مقدار ثبت‌شده برای ناحیه انتخابی، بر اساس آمار و سال فعال روی نقشه.';
+        $('stat-feature-detail').textContent=`${state.selected?.stat_name || 'داده‌ای انتخاب نشده است'}${state.year?' · '+toFa(state.year):''}`;
         $('stat-feature').hidden=false;
     }
     async function loadBasemap() {
@@ -228,6 +224,7 @@ function formatStatValue(value) {
         } catch (err) {
             console.warn('Statistics basemap unavailable:',err.message);
             $('stat-basemap-note').hidden=false;
+            $('stat-map-status').hidden=false;
         }
     }
 

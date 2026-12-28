@@ -15,6 +15,7 @@
 #stat-map .leaflet-control-attribution { font-size:9px; background:color-mix(in srgb, var(--ui-surface) 78.82%, transparent); }
 .stat-panel { min-width:0; background:var(--ui-surface); border:1px solid var(--ui-surface); border-radius:26px; overflow:hidden; flex:0 0 auto; }
 .stat-panel-scroll { padding:24px; }
+.stat-panel-scroll > .workspace-return { width:100%; }
 .stat-search-row { display:flex; align-items:center; gap:8px; }
 .stat-search-box { display:flex; align-items:center; gap:9px; flex:1; min-width:0; min-height:46px; padding:0 12px; border:1px solid var(--ui-border); border-radius:13px; background:var(--ui-surface); color:var(--ui-muted); transition:border-color .15s,box-shadow .15s; }
 .stat-search-box:focus-within { border-color:var(--ui-focus); box-shadow:0 0 0 3px color-mix(in srgb, var(--ui-primary) 9.02%, transparent); }
@@ -122,7 +123,6 @@
 .stat-feature-heading { display:flex; align-items:baseline; gap:12px; padding-left:22px; }
 .stat-feature-measure { display:flex; flex-wrap:wrap; align-items:baseline; gap:10px; margin-block:22px; }
 .stat-feature-measure p { flex:1; min-width:100px; }
-.stat-feature .stat-feature-note { padding-top:18px; border-top:2px solid var(--ui-primary); }
 .stat-feature-empty { flex:1 0 auto; min-height:190px; padding:28px 24px; border:1px solid var(--ui-surface); border-radius:26px; background:var(--ui-surface); color:var(--ui-muted); text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .stat-feature-empty > span { font-size:1.8rem; color:var(--ui-border-strong); }
 .stat-feature-empty h2 { font-size:1rem; color:var(--ui-primary); margin:8px 0; }
