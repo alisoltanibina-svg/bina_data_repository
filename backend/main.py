@@ -511,6 +511,12 @@ def get_reports(response: Response):
     return {"reports": reports}
 
 
+def _profile_map_names():
+    geo = json.loads((_PROJECT_ROOT / "data/iran.geojson").read_bytes())
+    names = (feature["properties"]["ProvincNam"] for feature in geo["features"])
+    return {access.normalized(name): name for name in names}
+
+
 @app.get("/api/profiles/population")
 def population_profiles():
     """Population in persons and five-year age bands in thousands, within the viewer's scope."""
@@ -546,7 +552,9 @@ def population_profiles():
         years.setdefault(row["year"], []).append([
             row["age"], row["male"], row["female"], row["urban"], row["rural"]
         ])
+    names = get_cache().get("profile-map-names", _profile_map_names)
     return {
+        "map_names": {key: names[key] for key in regions if key in names},
         "national": NATIONAL_NAME,
         "province_scope": scope.mode,
         "regions": regions,

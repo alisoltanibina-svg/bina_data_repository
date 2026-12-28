@@ -234,7 +234,11 @@
             $('category').value='access_request';pageSelect.value=requested;
             if(!$('subject').value)$('subject').value='درخواست دسترسی به '+data.pages.find(p=>p.page_key===requested).title;
             if(!$('message').value)$('message').value='لطفاً درخواست دسترسی من به این بخش را بررسی کنید.';
-            if(accessContext?.province){for(const province of data.provinces || [])if(province.province_name===accessContext.province)$('access-provinces').querySelector('input[value="'+province.province_id+'"]').checked=true;}
+            if(accessContext?.page_key===requested && accessContext.province){
+                const normalize=name=>name.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]/g,'');
+                const province=(data.provinces || []).find(p=>normalize(p.province_name)===normalize(accessContext.province));
+                if(province)$('access-provinces').querySelector('input[value="'+province.province_id+'"]').checked=true;
+            }
         }
         toggle();
     }

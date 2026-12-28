@@ -7,7 +7,7 @@
     const normalize = name => name.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]/g,'');
     const compareName = (a,b) => a.name.localeCompare(b.name, 'fa');
     const country = byId('country');
-    let regions, chart, pair = 1;
+    let regions, mapNames, chart, pair = 1;
     const shapes = new Map();
     const selected = () => regions[region.value];
 
@@ -23,10 +23,10 @@
         closeCounties();
         region.value = key;
         const item = selected();
-        const title = shapes.has(key) ? 'استان ' + item.name : item.name;
+        const title = Object.hasOwn(mapNames,key) ? 'استان ' + item.name : item.name;
         byId('province-title').textContent = title;
         byId('active-place').textContent = title;
-        document.title = 'نمایه جمعیتی ' + title + ' | دیده‌بان فرهنگ';
+        document.title = 'نمایه جغرافیایی ' + title + ' | دیده‌بان فرهنگ';
         document.querySelectorAll('.area').forEach(el => el.textContent = item.name);
         setYears(year, item.population, year.value);
         setYears(ageYear, item.pyramid, year.value);
@@ -34,13 +34,14 @@
         byId('age-link').hidden = !ageYear.value;
         byId('history-link').hidden = !year.value;
         byId('history').hidden = !year.value;
+        if (Object.hasOwn(mapNames,key)) openCounties();
         update();
-        if (shapes.has(key)) openCounties();
     }
 
     const countyMap = byId('county-map');
     const stat = byId('county-stat'), breakdown = byId('county-filter'), statYear = byId('county-year');
     const countyPanel = byId('county-panel'), countyStatus = byId('county-status');
+    const requestAccess = byId('county-request');
     const countyRows = byId('county-rows'), readout = byId('county-readout');
     let request, metrics, areas, pinned;
     const precise = new Intl.NumberFormat('fa-IR', {maximumSignificantDigits:21});
@@ -57,6 +58,7 @@
 
     function closeCounties() {
         request?.abort();
+        requestAccess.hidden = true;
         countyPanel.hidden = byId('county-layer').hidden = byId('county-details').hidden = true;
         byId('county-details').open = false;
         countyMap.replaceChildren();
@@ -70,27 +72,39 @@
         const {signal} = request;
         countyStatus.textContent = 'در حال دریافت اطلاعات شهرستان‌ها…';
         byId('county-retry').hidden = true;
-        try {
+        async function fetchPart(query) {
             const url = (window.API_BASE_URL || '') + '/api/profiles/' + endpoint + '?' +
-                new URLSearchParams({province:selected().name,...params});
+                new URLSearchParams({province:selected().name,...query});
             const response = await dashboardFetch(url,{credentials:'include',cache:'no-store',signal});
-            if (signal.aborted) return;
-            if (response.status === 403) {
-                countyStatus.textContent = 'دسترسی به آمار این استان فعال نیست.';
-                return;
-            }
             if (!response.ok) throw Error(response.status);
-            const data = await response.json();
-            if (!signal.aborted) receive(data);
+            return response.json();
+        }
+        try {
+            if (endpoint === 'counties') {
+                const map = fetchPart({part:'map'}).then(data=>{
+                    if (!signal.aborted) drawCounties(data);
+                });
+                const [,catalog] = await Promise.all([map,fetchPart({part:'series'})]);
+                if (!signal.aborted) receive(catalog);
+            } else {
+                const data = await fetchPart(params);
+                if (!signal.aborted) receive(data);
+            }
         } catch (error) {
             if (signal.aborted) return;
+            request.abort();
+            if (error.message === '403' && endpoint === 'county-values') {
+                lockStatistics();
+                return;
+            }
             countyStatus.textContent = 'دریافت اطلاعات شهرستان‌ها ممکن نشد.';
             byId('county-retry').hidden = false;
         }
     }
 
     function showCounty(area) {
-        readout.textContent = area ? area.text : 'برای مشاهده مقدار، شهرستان را انتخاب کنید.';
+        readout.textContent = !requestAccess.hidden ? (area?.name || 'آمار شهرستان‌ها قفل است') :
+            area ? area.text : 'برای مشاهده مقدار، شهرستان را انتخاب کنید.';
         for (const entry of areas) {
             entry.path.setAttribute('aria-pressed',String(entry === pinned));
             entry.row.classList.toggle('current',entry === pinned);
@@ -173,10 +187,23 @@
             return area;
         });
         fitMap(countyMap);
+        colorCounties({},'');
+    }
+
+    function lockStatistics() {
+        byId('county-controls').hidden = byId('county-details').hidden = true;
+        requestAccess.hidden = false;
+        countyStatus.textContent = 'شما به آمار شهرستان‌های استان ' + selected().name +
+            ' دسترسی ندارید. برای مشاهده این اطلاعات، درخواست دسترسی به آمارنامه‌های این استان را ثبت کنید.';
+        showCounty(pinned);
+    }
+
+    requestAccess.onclick = () => window.BinaAccess.showDenied('statistics',selected().name,countyStatus.textContent);
+
+    function showSeries(data) {
+        if (!data.allowed) return lockStatistics();
         if (!data.series.length) {
-            colorCounties({},'');
-            countyStatus.textContent = data.allowed ? 'آمار شهرستانی برای این استان ثبت نشده است.' :
-                'برای مشاهده مقادیر، دسترسی به آمارنامه‌های این استان لازم است.';
+            countyStatus.textContent = 'آمار شهرستانی برای این استان ثبت نشده است.';
             return;
         }
         const groups = new Map();
@@ -194,9 +221,9 @@
     function openCounties() {
         countyPanel.hidden = false;
         byId('county-controls').hidden = true;
-        countyRequest('counties',{},drawCounties);
+        countyRequest('counties',{},showSeries);
     }
-    byId('county-retry').onclick = openCounties;
+    byId('county-retry').onclick = () => { closeCounties(); openCounties(); };
     stat.onchange = selectMetric;
     breakdown.onchange = selectBreakdown;
     statYear.onchange = loadValues;
@@ -239,13 +266,26 @@
         byId('map-caption').textContent = 'برای مشاهده نمایه، استان را روی نقشه انتخاب کنید.';
     }
 
-    function renderMap() {
-        const provincial = shapes.has(region.value);
-        country.parentElement.hidden = !shapes.size;
+    let nationalMap;
+    async function renderMap() {
+        const provincial = Object.hasOwn(mapNames,region.value);
+        country.parentElement.hidden = !Object.keys(mapNames).length;
         country.toggleAttribute('hidden',provincial);
         byId('map-caption').hidden = provincial;
         byId('map-scale').hidden = provincial || !year.value;
-        if (provincial || !shapes.size) return;
+        if (provincial || country.parentElement.hidden) return;
+        if (!shapes.size) {
+            try {
+                nationalMap ||= fetch(SITE.staticFile('data/iran.geojson')).then(r=>r.json());
+                const map = await nationalMap;
+                if (!shapes.size) drawMap(map.features);
+                if (country.hasAttribute('hidden')) return;
+            } catch {
+                nationalMap = null;
+                byId('map-caption').textContent = 'دریافت نقشه ممکن نشد.';
+                return;
+            }
+        }
         const max = Math.max(1,...Array.from(shapes.keys(),key => regions[key].population[year.value] || 0));
         for (const [key,path] of shapes) {
             const ratio = Math.sqrt((regions[key].population[year.value] || 0)/max);
@@ -274,6 +314,10 @@
         });
         chart?.destroy();
         if (!years.length) return;
+        if (!window.Chart) {
+            byId('profile-chart').onload = historyChart;
+            return;
+        }
         const styles = getComputedStyle(document.documentElement);
         const color = key => styles.getPropertyValue('--brand-' + key).trim();
         const font = {family:'PeydaFaNumWeb',size:13};
@@ -378,10 +422,8 @@
     async function init() {
         const status = byId('status');
         try {
-            const [response, map] = await Promise.all([
-                dashboardFetch((window.API_BASE_URL || '') + '/api/profiles/population', {credentials:'include',cache:'no-store'}),
-                fetch(SITE.staticFile('data/iran.geojson')).then(r => r.json())
-            ]);
+            const response = await dashboardFetch((window.API_BASE_URL || '') + '/api/profiles/population',
+                {credentials:'include',cache:'no-store'});
             if (response.status === 403) {
                 status.textContent = 'دسترسی به نمایه برای این حساب فعال نیست.';
                 return;
@@ -391,7 +433,13 @@
             regions = data.regions;
             const national = normalize(data.national);
             if (data.province_scope === 'selected') delete regions[national];
-            drawMap(map.features);
+            mapNames = data.map_names;
+            if (!mapNames) {
+                const map = await fetch(SITE.staticFile('data/iran.geojson')).then(r=>r.json());
+                drawMap(map.features);
+                mapNames = Object.fromEntries([...shapes.keys()].map(key=>[key,regions[key].name]));
+            }
+            for (const [key,name] of Object.entries(mapNames)) regions[key].name = name;
             const provinces = Object.entries(regions).filter(([key]) => key !== national).map(([key,item]) => {
                 item.key = key;
                 return item;
@@ -400,7 +448,7 @@
             historical.label = 'تقسیمات پیشین';
             for (const item of provinces) {
                 const option = new Option(item.name,item.key);
-                if (shapes.has(item.key)) region.add(option);
+                if (Object.hasOwn(mapNames,item.key)) region.add(option);
                 else historical.append(option);
             }
             if (regions[national]) region.add(new Option(data.national,national));

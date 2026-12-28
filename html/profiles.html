@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>نمایه جمعیتی | دیده‌بان فرهنگ</title>
+    <title>نمایه جغرافیایی | دیده‌بان فرهنگ</title>
     <link rel="icon" href="../assets/images/culture-mark.svg">
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../assets/fonts/peyda.css">
@@ -16,13 +16,13 @@
     <script src="../js/access.js"></script>
     <script defer src="../js/banner.js"></script>
     <script defer src="../js/auth.js"></script>
-    <script defer src="../assets/vendor/chart.js/chart.umd.min.js"></script>
+    <script async id="profile-chart" src="../assets/vendor/chart.js/chart.umd.min.js"></script>
     <script defer src="../js/profiles.js"></script>
 </head>
 <body>
 <header id="top-banner" data-page="profiles"></header>
 <main id="demography">
-    <div id="status" role="status">در حال دریافت نمایه جمعیتی…</div>
+    <div id="status" role="status">در حال دریافت نمایه جغرافیایی…</div>
     <nav id="profile-sections" aria-label="بخش‌های نمایه">
         <strong id="active-place">بخش‌های نمایه</strong>
         <a href="#overview" aria-current="location">
@@ -41,7 +41,7 @@
     <article hidden>
         <section class="intro" id="overview">
             <div>
-                <span id="profile-context">نمایه جمعیتی</span>
+                <span id="profile-context">نمایه جغرافیایی</span>
                 <h1 tabindex="-1" id="province-title"></h1>
                 <div class="controls">
                     <label id="region-control">انتخاب استان<select id="region"></select></label>
@@ -66,6 +66,9 @@
                         <small id="county-source"></small>
                     </div>
                     <div id="county-status" role="status"></div>
+                    <button id="county-request" type="button" aria-haspopup="dialog" hidden>
+                        درخواست دسترسی <span class="access-lock" aria-hidden="true">🔒</span>
+                    </button>
                     <button id="county-retry" type="button" hidden>تلاش دوباره</button>
                 </div>
             </div>

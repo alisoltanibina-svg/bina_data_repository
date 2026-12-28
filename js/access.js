@@ -18,11 +18,11 @@
         return pending;
     }
     async function canAccess(key){const data=await ready();return data.pages.some(page=>page.page_key===key && page.allowed);}
-    function showDenied(key,province) {
+    function showDenied(key,province,message) {
         if(!dialog) {
             dialog=document.createElement('dialog');dialog.className='access-denied-dialog';
             const title=document.createElement('h2');title.textContent='دسترسی محدود است';
-            const text=document.createElement('p');text.textContent='شما به این صفحه دسترسی ندارید. برای درخواست دسترسی، لطفاً یک تیکت پشتیبانی ثبت کنید.';
+            const text=document.createElement('p');
             const actions=document.createElement('div'),request=document.createElement('button'),close=document.createElement('button');
             request.type=close.type='button';request.textContent='درخواست دسترسی';close.textContent='بستن';
             close.onclick=()=>dialog.close();request.onclick=()=>{
@@ -34,6 +34,7 @@
             dialog.setAttribute('aria-label','درخواست دسترسی');actions.append(request,close);dialog.append(title,text,actions);document.body.append(dialog);
         }
         dialog.dataset.page=key || '';dialog.dataset.province=province || '';
+        dialog.querySelector('p').textContent=message || 'شما به این صفحه دسترسی ندارید. برای درخواست دسترسی، لطفاً یک تیکت پشتیبانی ثبت کنید.';
         if(!dialog.open)dialog.showModal();
     }
     async function handleResponse(response) {

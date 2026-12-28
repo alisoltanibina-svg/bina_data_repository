@@ -49,10 +49,11 @@ body { direction:rtl; margin:0; color:var(--brand-ink) }
 #country path { fill:var(--brand-paper); stroke:var(--brand-sage); stroke-width:.55; stroke-linejoin:round }
 #country [data-key] { cursor:pointer; fill:color-mix(in srgb,var(--brand-forest) var(--density),#f6f4ea) }
 #country [data-key]:is(:focus-visible,:hover) { fill:var(--brand-copper); stroke:var(--brand-ink); stroke-width:1 }
-#demography #county-retry {
+#demography #county-request, #demography #county-retry {
     border:1px solid var(--ui-border-strong); background:var(--ui-surface); border-radius:24px;
     padding:6px 20px; margin-top:10px; font-size:15px; min-height:44px;
 }
+#demography #county-request { background:var(--ui-primary); color:var(--ui-on-primary) }
 #county-panel { margin-top:20px; padding-top:16px; border-top:var(--line) }
 #county-controls { display:grid; gap:10px; grid-template-columns:minmax(0,1fr) auto }
 #county-controls label { min-width:0 }

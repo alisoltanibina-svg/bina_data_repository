@@ -1,5 +1,6 @@
 """On-demand county layers for the provincial profile."""
 import json
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -12,7 +13,7 @@ from backend.statistics_routes import MAX_MAP_OBSERVATIONS
 router = APIRouter(prefix="/api/profiles", tags=["profiles"])
 
 
-def _province(name):
+def _features(name):
     profile = access.current()
     if not profile or profile.page_key != "profiles":
         access.deny("profiles")
@@ -22,14 +23,18 @@ def _province(name):
                 if access.normalized(f["properties"]["province_name"]) == key]
     if not features:
         raise HTTPException(404, "مرز شهرستان‌های این استان در دسترس نیست.")
-    # A profile grant can show the outline, but cannot confer yearbook access.
+    return features
+
+
+def _statistics_allowed(name):
+    profile = access.current()
     try:
         statistics = access.scope_for({"id": profile.user_id}, "statistics")
     except HTTPException as error:
         if error.status_code != 403:
             raise
-        return features, False
-    return features, statistics.allows(name)
+        return False
+    return statistics.allows(name)
 
 
 def _selection(conn, province, params):
@@ -60,10 +65,22 @@ def _selection(conn, province, params):
 
 
 @router.get("/counties")
-def counties(province: str = Query(min_length=1, max_length=100)):
-    features, allowed = _province(province)
-    if not allowed:
+def counties(province: str = Query(min_length=1, max_length=100),
+             part: Literal["all", "map", "series"] = "all"):
+    features = _features(province)
+    if part == "map":
+        return {"features": features}
+    if part == "series":
+        features = []
+    if not _statistics_allowed(province):
         return {"features": features, "series": [], "allowed": False}
+    # Recheck both grants on each request. Only the province's catalog is shared.
+    series = database.get_cache().get("county-series:" + access.normalized(province),
+                                      lambda: _series(province), ttl_seconds=300)
+    return {"features": features, "series": series, "allowed": True}
+
+
+def _series(province):
     params = {}
     with database.db_connection() as conn:
         where, _ = _selection(conn, province, params)
@@ -86,7 +103,7 @@ def counties(province: str = Query(min_length=1, max_length=100)):
                   """, {"keys": keys})} if keys else {}
     for row in series:
         row["label"] = " / ".join(str(labels.get((k, str(v)), v)) for k, v in sorted(row["filters"].items()))
-    return {"features": features, "series": series, "allowed": True}
+    return series
 
 
 @router.get("/county-values")
@@ -95,8 +112,8 @@ def county_values(province: str = Query(min_length=1, max_length=100),
                   table: str = Query(min_length=1, max_length=500),
                   stat_name: str = Query(min_length=1, max_length=500),
                   year: int = Query(ge=1, le=9999), filters: str = Query(default="{}", max_length=8000)):
-    features, allowed = _province(province)
-    if not allowed:
+    features = _features(province)
+    if not _statistics_allowed(province):
         access.deny("statistics", province)
     try:
         selected = parse_filters(filters)
