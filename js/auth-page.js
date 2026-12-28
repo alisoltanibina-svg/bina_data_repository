@@ -585,8 +585,10 @@ onReady(() => {
         } catch (err) { showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.'); }
     });
 
+    const registerSubmit = document.getElementById('register-submit');
     document.getElementById('register-form').addEventListener('submit', async event => {
         event.preventDefault();
+        if (registerSubmit.disabled || authStage !== 'auth-register') return;
         REGISTER_FIELDS.forEach(name => setError(name, ''));
         setError('register-captcha-answer', '');
         const form = event.currentTarget;
@@ -600,8 +602,7 @@ onReady(() => {
         }
         const captcha = readCaptcha('register');
         if (!captcha.valid) { setError('register-captcha-answer', 'کد امنیتی پنج‌نویسه را وارد کنید.'); document.getElementById('register-captcha-answer').focus(); return; }
-        const submit = document.getElementById('register-submit');
-        submit.disabled = true;
+        registerSubmit.disabled = true;
         try {
             setPendingRegister(values);
             if (otpVerification && otpVerification.phone === currentPhone && otpVerification.purpose === 'register') {
@@ -622,9 +623,11 @@ onReady(() => {
             if (mapped.field) setError(mapped.field, mapped.text);
             else showAuthNotice(mapped.text);
         } finally {
-            submit.disabled = false;
+            registerSubmit.disabled = false;
         }
     });
+    document.getElementById('register-unavailable')?.remove();
+    registerSubmit.disabled = false;
 });
 
 // Persistent guidance remains visible until the next submission or explicit dismissal.

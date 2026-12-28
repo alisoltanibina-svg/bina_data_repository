@@ -49,7 +49,7 @@
     <script src="js/banner.js" defer></script>
     <script src="js/curtain-motion.js" defer></script>
     <script src="js/index.js?v=contact-panel-5" defer></script>
-    <script src="js/auth-page.js?v=auth-mobile-2" defer></script>
+    <script src="js/auth-page.js?v=otp-register-3" defer></script>
     <script src="js/auth.js" defer></script>
     <script src="js/landing.js" defer></script>
     <script src="js/petal-atlas.js" defer></script>
@@ -439,7 +439,7 @@
                             </button>
                             <p class="register-kicker">عضویت</p>
                             <h1>درخواست عضویت</h1>
-                            <form id="register-form" novalidate autocomplete="off">
+                            <form id="register-form" method="dialog" novalidate autocomplete="off">
                                 <div class="register-pair">
                                     <label class="register-field">
                                         <input type="text" id="first_name" name="first_name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required maxlength="40" placeholder=" ">
@@ -476,7 +476,8 @@
                                     </div>
                                     <em class="register-error" id="err-register-captcha-answer" hidden></em>
                                 </div>
-                                <button type="submit" class="register-submit" id="register-submit">ادامه و تأیید شماره موبایل</button>
+                                <button type="submit" class="register-submit" id="register-submit" disabled>ادامه و تأیید شماره موبایل</button>
+                                <p id="register-unavailable" role="alert">فرم عضویت بارگذاری نشد. لطفاً صفحه را دوباره بارگذاری کنید.</p>
                             </form>
                         <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
                         <section class="register-card" id="auth-status" hidden>
