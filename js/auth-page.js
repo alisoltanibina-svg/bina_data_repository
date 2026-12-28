@@ -1,8 +1,8 @@
 // File: auth-page.js
-// Purpose: Phone gate, password login, OTP for register/reset, then session cookie.
+// Phone gate and SMS verification for login and registration.
 
-const REGISTER_FIELDS = ['first_name', 'last_name', 'role_title', 'organization', 'password', 'password_confirm'];
-const PANELS = ['auth-gate', 'auth-login', 'auth-reset-captcha', 'auth-otp', 'auth-reset', 'auth-register', 'auth-status', 'auth-done'];
+const REGISTER_FIELDS = ['first_name', 'last_name', 'role_title', 'organization'];
+const PANELS = ['auth-gate', 'auth-login', 'auth-otp', 'auth-register', 'auth-status', 'auth-done'];
 
 let authStage = 'auth-gate';
 let authError = {code:'',reference:''};
@@ -16,7 +16,6 @@ let otpFlowVersion = 0;
 const captchaSlots = {
     login: { purpose: 'login', id: '', box: 'login-captcha', image: 'login-captcha-image', answer: 'login-captcha-answer' },
     register: { purpose: 'register', id: '', box: 'register-captcha', image: 'register-captcha-image', answer: 'register-captcha-answer' },
-    reset: { purpose: 'reset', id: '', box: 'reset-captcha', image: 'reset-captcha-image', answer: 'reset-captcha-answer' }
 };
 
 function captchaSlot(name) { return captchaSlots[name]; }
@@ -34,12 +33,13 @@ async function refreshCaptcha(name, phone) {
     if (!slot || !box || !image || !answer) return;
     clearCaptcha(name);
     answer.value = '';
+    box.hidden = false;
     setError(slot.answer, '');
     const challenge = await apiJson('/api/auth/captcha', { phone: phone, purpose: slot.purpose });
+    if (phone !== currentPhone) return;
     if (!challenge || !/^[A-Za-z0-9_-]{43}$/.test(challenge.captcha_id || '')) throw new Error('دریافت کد امنیتی ممکن نشد.');
     slot.id = challenge.captcha_id;
     image.src = `${API_BASE_URL}/api/auth/captcha/${encodeURIComponent(slot.id)}/image?challenge=${encodeURIComponent(slot.id)}`;
-    box.hidden = false;
 }
 function readCaptcha(name) {
     const slot = captchaSlot(name);
@@ -68,12 +68,12 @@ function setPendingRegister(values) {
 }
 
 function getPendingRegister() {
-    if (pendingRegister && pendingRegister.first_name && pendingRegister.password) return pendingRegister;
+    if (pendingRegister && pendingRegister.first_name) return pendingRegister;
     try { sessionStorage.removeItem(PENDING_REGISTER_KEY); } catch (e) {}
     const form = document.getElementById('register-form');
     if (form) {
         const fromForm = readRegisterForm(form);
-        if (fromForm.first_name && fromForm.password) {
+        if (fromForm.first_name) {
             pendingRegister = fromForm;
             return fromForm;
         }
@@ -222,8 +222,6 @@ function readRegisterForm(form) {
         phone: currentPhone,
         role_title: String(data.role_title || '').trim(),
         organization: String(data.organization || '').trim(),
-        password: String(data.password || ''),
-        password_confirm: String(data.password_confirm || '')
     };
 }
 
@@ -236,8 +234,6 @@ function validateRegister(values) {
     if (!values.role_title) errors.role_title = 'سمت را وارد کنید';
     else if (plainTextError(values.role_title)) errors.role_title = plainTextError(values.role_title);
     if (plainTextError(values.organization)) errors.organization = plainTextError(values.organization);
-    if (values.password.length < 8) errors.password = 'رمز عبور حداقل ۸ نویسه باشد';
-    if (values.password_confirm !== values.password) errors.password_confirm = 'تکرار رمز با رمز عبور یکی نیست';
     return errors;
 }
 
@@ -252,7 +248,6 @@ function errorFromRegister(data) {
     if (code === 'phone') return { field: '', text: message || 'شماره موبایل نامعتبر است' };
     if (code === 'first_name' || code === 'last_name') return { field: code, text: message || 'این فیلد را کامل کنید' };
     if (code === 'role') return { field: 'role_title', text: message || 'سمت را وارد کنید' };
-    if (code === 'password') return { field: 'password', text: message || 'رمز عبور نامعتبر است' };
     if (typeof detail === 'string') return { field: '', text: detail };
     return { field: '', text: 'ارسال درخواست ممکن نشد.' };
 }
@@ -265,7 +260,6 @@ function applyPhone(phone) {
         'login-phone-label': phone,
         'register-phone': phone,
         'otp-phone-label': phone,
-        'reset-phone-label': phone
     };
     Object.keys(nodes).forEach(id => {
         const el = document.getElementById(id);
@@ -365,12 +359,6 @@ async function lookupPhone(phone) {
     return data && data.status;
 }
 
-async function sendOtp(purpose, captcha) {
-    clearOtpVerification();
-    const body = { phone: currentPhone, purpose: purpose };
-    if (captcha) { body.captcha_id = captcha.id; body.captcha_answer = captcha.answer; }
-    return apiJson('/api/auth/otp/send', body);
-}
 async function completeRegistration(pending) {
     await apiJson('/api/auth/register', {
         first_name: pending.first_name,
@@ -378,7 +366,6 @@ async function completeRegistration(pending) {
         phone: currentPhone,
         role_title: pending.role_title,
         organization: pending.organization,
-        password: pending.password,
         verification_token: verificationToken('register')
     });
     clearOtpVerification();
@@ -387,35 +374,27 @@ async function completeRegistration(pending) {
 }
 
 async function startOtp(purpose, captcha) {
+    clearOtpVerification();
+    const flowVersion = otpFlowVersion;
     otpPurpose = purpose;
     setOtpValue(document.getElementById('otp-code'), '');
     setError('otp-code', '');
     showPanel('auth-otp');
     setOtpSending(true);
     try {
-        const data = await sendOtp(purpose, captcha);
+        const data = await apiJson('/api/auth/otp/send', {
+            phone: currentPhone, purpose, captcha_id: captcha.id, captcha_answer: captcha.answer
+        });
+        if (flowVersion !== otpFlowVersion) return;
         setOtpSending(false);
         startResendTimer((data && data.resend_seconds) || 60);
         focusOtpInput(document.getElementById('otp-code'));
     } catch (err) {
+        if (flowVersion !== otpFlowVersion) return;
         setOtpSending(false);
         throw err;
     }
 }
-function initPasswordToggles() {
-    document.querySelectorAll('[data-password-toggle]').forEach(button => {
-        const input = document.getElementById(button.getAttribute('data-password-toggle'));
-        if (!input) return;
-        button.addEventListener('click', () => {
-            const visible = input.type === 'password';
-            input.type = visible ? 'text' : 'password';
-            button.setAttribute('aria-pressed', String(visible));
-            button.setAttribute('aria-label', visible ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور');
-            input.focus({ preventScroll: true });
-        });
-    });
-}
-
 function revealFocusedAuthField(input) {
     if (!window.matchMedia('(max-width: 767px)').matches) return;
     const stage = document.getElementById('entry-auth-stage');
@@ -461,7 +440,6 @@ onReady(() => {
     const gatePhone = document.getElementById('gate-phone');
     if (!gateForm || !gatePhone) return;
     initAuthSupport();
-    initPasswordToggles();
     initAuthMobileFieldVisibility();
     document.querySelectorAll('[data-captcha-refresh]').forEach(button => {
         button.addEventListener('click', async () => {
@@ -474,9 +452,10 @@ onReady(() => {
     if (loginRefresh) loginRefresh.addEventListener('click', async () => {
         try { await refreshCaptcha('login', currentPhone); }
         catch (err) { showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.'); }
-    });    bindPhoneInput(gatePhone);
+    });
+    bindPhoneInput(gatePhone);
     bindOtpInput(document.getElementById('otp-code'));
-    ['login-password', 'first_name', 'last_name', 'role_title', 'organization', 'password', 'password_confirm', 'reset-password', 'reset-password-confirm'].forEach(id => {
+    REGISTER_FIELDS.forEach(id => {
         quietMobileField(document.getElementById(id));
     });
 
@@ -510,7 +489,12 @@ onReady(() => {
         try {
             const status = await lookupPhone(phone);
             applyPhone(phone);
-            if (status === 'login') { showPanel('auth-login'); void refreshCaptcha('login', phone).catch(err => showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.')); document.getElementById('login-password').focus(); return; }
+            if (status === 'login') {
+                showPanel('auth-login');
+                await refreshCaptcha('login', phone);
+                document.getElementById('login-captcha-answer').focus();
+                return;
+            }
             if (status === 'register') { setPendingRegister(null); showPanel('auth-register'); void refreshCaptcha('register', phone).catch(err => showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.')); document.getElementById('first_name').focus(); return; }
             if (status === 'inactive') { authError = {code:'inactive',reference:''}; showStatus('حساب غیرفعال است', 'این حساب وجود دارد اما غیرفعال است. برای بررسی وضعیت و درخواست فعال‌سازی، تیکت پشتیبانی ثبت کنید.'); return; }
             if (status === 'support-required') { authError = {code:'account-review',reference:''}; showStatus('نیاز به بررسی حساب', 'درخواست شما پذیرفته شده اما حساب قابل ورود پیدا نشد. تیکت ثبت کنید تا وضعیت بررسی شود.'); return; }
@@ -523,29 +507,20 @@ onReady(() => {
         } finally { gateSubmit.disabled = false; }
     });
     document.getElementById('login-form').addEventListener('submit', async event => {
-        event.preventDefault(); setError('login-password', '');
-        const password = document.getElementById('login-password').value;
-        if (!password) { setError('login-password', 'رمز عبور را وارد کنید.'); document.getElementById('login-password').focus(); return; }
+        event.preventDefault();
         const captcha = readCaptcha('login');
         if (!captcha.valid) { setError('login-captcha-answer', 'کد امنیتی پنج‌نویسه را وارد کنید.'); document.getElementById('login-captcha-answer').focus(); return; }
         const submit = document.getElementById('login-submit'); submit.disabled = true;
-        try { const profile = await apiJson('/api/auth/login', { phone: currentPhone, password: password, captcha_id: captcha.id, captcha_answer: captcha.answer }); finishSignedIn(profile); }
-        catch (err) { showAuthNotice(err.message || 'ورود ناموفق بود.'); try { await refreshCaptcha('login', currentPhone); } catch (refreshError) {} }
-        finally { submit.disabled = false; }
-    });
-    document.getElementById('forgot-password').addEventListener('click', async () => {
-        showPanel('auth-reset-captcha');
-        try { await refreshCaptcha('reset', currentPhone); }
-        catch (err) { showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.'); }
-    });
-
-    document.getElementById('reset-captcha-form').addEventListener('submit', async event => {
-        event.preventDefault();
-        const captcha = readCaptcha('reset');
-        if (!captcha.valid) { setError('reset-captcha-answer', 'کد امنیتی پنج‌نویسه را وارد کنید.'); return; }
-        const submit = document.getElementById('reset-captcha-submit'); submit.disabled = true;
-        try { await startOtp('reset', captcha); clearCaptcha('reset'); }
-        catch (err) { showAuthNotice(err.message || 'کد امنیتی نامعتبر یا منقضی است.'); showPanel('auth-reset-captcha'); try { await refreshCaptcha('reset', currentPhone); } catch (refreshError) {} }
+        try {
+            await startOtp('login', captcha);
+            clearCaptcha('login');
+        } catch (err) {
+            if (otpPurpose !== 'login') return;
+            showPanel('auth-login');
+            showAuthNotice(err.message || 'ارسال کد ورود ممکن نشد.');
+            try { await refreshCaptcha('login', currentPhone); }
+            catch (refreshError) { showAuthNotice(refreshError.message); }
+        }
         finally { submit.disabled = false; }
     });
     document.getElementById('otp-form').addEventListener('submit', async event => {
@@ -577,7 +552,7 @@ onReady(() => {
             }
             if (otpPurpose === 'register') {
                 const pending = getPendingRegister();
-                if (!pending || !pending.first_name || !pending.password) {
+                if (!pending || !pending.first_name) {
                     showPanel('auth-register');
                     document.getElementById('first_name').focus();
                     return;
@@ -585,12 +560,13 @@ onReady(() => {
                 await completeRegistration(pending);
                 return;
             }
-            showPanel('auth-reset');
-            document.getElementById('reset-password').focus();
+            const profile = await apiJson('/api/auth/login', {
+                phone, verification_token: verificationToken('login')
+            });
+            if (flowVersion === otpFlowVersion) finishSignedIn(profile);
         } catch (err) {
             if (flowVersion !== otpFlowVersion) return;
             if (err.code === 'otp') clearOtpVerification();
-            if (err.code === 'captcha') { showPanel('auth-register'); try { await refreshCaptcha('register', currentPhone); } catch (refreshError) {} }
             setError('otp-code', err.message || 'کد نامعتبر است.');
         } finally {
             submit.disabled = false;
@@ -600,60 +576,13 @@ onReady(() => {
     document.getElementById('otp-resend').addEventListener('click', async () => {
         const btn = document.getElementById('otp-resend');
         if (btn.disabled) return;
-        if (otpPurpose === 'reset' || otpPurpose === 'register') {
-            const captchaName = otpPurpose;
-            showPanel(captchaName === 'reset' ? 'auth-reset-captcha' : 'auth-register');
-            try { await refreshCaptcha(captchaName, currentPhone); }
-            catch (err) { showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.'); }
-            return;
-        }
-        setError('otp-code', '');
-        setOtpSending(true);
+        const captchaName = otpPurpose;
+        clearOtpVerification();
+        showPanel(captchaName === 'login' ? 'auth-login' : 'auth-register');
         try {
-            const data = await sendOtp(otpPurpose);
-            setOtpSending(false);
-            startResendTimer((data && data.resend_seconds) || 60);
-            showAuthNotice('کد دوباره ارسال شد.', 'ok');
-        } catch (err) {
-            setOtpSending(false);
-            setError('otp-code', err.message || 'ارسال دوباره ممکن نشد.');
-        }
-    });
-
-    document.getElementById('reset-form').addEventListener('submit', async event => {
-        event.preventDefault();
-        setError('reset-password', '');
-        setError('reset-password-confirm', '');
-        const password = document.getElementById('reset-password').value;
-        const confirm = document.getElementById('reset-password-confirm').value;
-        if (password.length < 8) {
-            setError('reset-password', 'رمز عبور حداقل ۸ نویسه باشد.');
-            document.getElementById('reset-password').focus();
-            return;
-        }
-        if (confirm !== password) {
-            setError('reset-password-confirm', 'تکرار رمز با رمز عبور یکی نیست.');
-            document.getElementById('reset-password-confirm').focus();
-            return;
-        }
-        const submit = document.getElementById('reset-submit');
-        submit.disabled = true;
-        try {
-            const profile = await apiJson('/api/auth/password/reset', {
-                phone: currentPhone,
-                password: password,
-                verification_token: verificationToken('reset')
-            });
-            finishSignedIn(profile);
-        } catch (err) {
-            if (err.code === 'otp') {
-                clearOtpVerification();
-                showPanel('auth-otp');
-            }
-            showAuthNotice(err.message || 'تغییر رمز ممکن نشد.');
-        } finally {
-            submit.disabled = false;
-        }
+            await refreshCaptcha(captchaName, currentPhone);
+            document.getElementById(captchaSlot(captchaName).answer).focus();
+        } catch (err) { showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.'); }
     });
 
     document.getElementById('register-form').addEventListener('submit', async event => {
@@ -684,7 +613,11 @@ onReady(() => {
         } catch (err) {
             setPendingRegister(null);
             if (err.code === 'otp') clearOtpVerification();
-            if (err.code === 'captcha') { showPanel('auth-register'); try { await refreshCaptcha('register', currentPhone); } catch (refreshError) {} }
+            if (authStage === 'auth-otp') {
+                showPanel('auth-register');
+                try { await refreshCaptcha('register', currentPhone); }
+                catch (refreshError) { showAuthNotice(refreshError.message); }
+            }
             const mapped = errorFromRegister({ detail: { code: err.code, message: err.message } });
             if (mapped.field) setError(mapped.field, mapped.text);
             else showAuthNotice(mapped.text);
@@ -706,7 +639,6 @@ function showAuthNotice(message) {
         box.hidden = false;
         box.querySelector('[data-auth-message]').textContent = message;
         box.querySelector('[data-auth-reference]').textContent = authError.reference ? 'کد پیگیری خطا: ' + authError.reference : '';
-        box.querySelector('[data-auth-recover]').hidden = authError.code !== 'credentials' || authStage !== 'auth-login';
     });
     updateAuthSupport();
 }
@@ -715,7 +647,6 @@ function initAuthSupport() {
     document.querySelectorAll('[data-auth-dismiss]').forEach(button => button.addEventListener('click', () => {
         document.querySelectorAll('[data-auth-feedback]').forEach(box => { box.hidden = true; });
     }));
-    document.querySelectorAll('[data-auth-recover]').forEach(button => button.addEventListener('click', () => document.getElementById('forgot-password').click()));
     PANELS.forEach(id => {
         const panel = document.getElementById(id);
         const form = panel && panel.querySelector('form');

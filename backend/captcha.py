@@ -17,7 +17,7 @@ from backend.membership import is_mobile_phone, lookup_auth_gate, normalize_phon
 from backend.models import CaptchaChallenge
 from backend.settings import get_settings
 
-CAPTCHA_PURPOSES = frozenset({"login", "register", "reset", "support"})
+CAPTCHA_PURPOSES = frozenset({"login", "register", "support"})
 CAPTCHA_LENGTH = 5
 CAPTCHA_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CAPTCHA_ID_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
@@ -121,8 +121,7 @@ def issue_challenge(phone_raw: str, purpose: str, client_ip: str) -> dict[str, o
     valid_phone = is_mobile_phone(phone) or (purpose == "support" and not phone)
     if not valid_phone or purpose not in CAPTCHA_PURPOSES:
         raise CaptchaError("Invalid CAPTCHA request")
-    # Reset and password challenges only exist for an established login account.
-    if purpose in {"login", "reset"} and lookup_auth_gate(phone) != "login":
+    if purpose == "login" and lookup_auth_gate(phone) != "login":
         raise CaptchaError("Invalid CAPTCHA request")
 
     settings = get_settings()

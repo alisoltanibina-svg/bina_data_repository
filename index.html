@@ -385,22 +385,16 @@
                                 </label>
                                 <button type="submit" class="register-submit" id="gate-submit">ادامه</button>
                             </form>
-                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
+                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
                         <section class="register-card" id="auth-login" hidden>
                             <button type="button" class="auth-back-fab" data-auth-back aria-label="بازگشت">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
                             </button>
                             <p class="register-kicker">حساب کاربری</p>
                             <h1>ورود به حساب</h1>
-                            <b id="login-phone-label" class="visually-hidden" dir="ltr"></b>
+                            <p class="register-lead">دریافت کد ورود برای <b id="login-phone-label" dir="ltr"></b></p>
                             <form id="login-form" novalidate autocomplete="off">
                                 <input type="hidden" id="login-phone" name="phone">
-                                <label class="register-field password-field">
-                                    <span class="visually-hidden">رمز عبور</span>
-                                    <input type="password" id="login-password" name="password" autocomplete="off" required placeholder="رمز عبور را وارد کنید">
-                                    <button type="button" class="password-toggle" data-password-toggle="login-password" aria-label="نمایش رمز عبور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.75"></circle></svg></button>
-                                    <em class="register-error" id="err-login-password" hidden></em>
-                                </label>
                                 <div class="auth-captcha" id="login-captcha" hidden>
                                     <div class="captcha-field">
                                         <input class="captcha-answer" type="text" id="login-captcha-answer" aria-label="کد امنیتی" aria-describedby="err-login-captcha-answer" inputmode="text" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="کد امنیتی">
@@ -409,31 +403,9 @@
                                     </div>
                                     <em class="register-error" id="err-login-captcha-answer" hidden></em>
                                 </div>
-                                <button type="submit" class="register-submit" id="login-submit">ورود</button>
+                                <button type="submit" class="register-submit" id="login-submit">ارسال کد ورود</button>
                             </form>
-                            <p class="register-hint">
-                                <button type="button" class="auth-back" id="forgot-password">فراموشی رمز عبور</button>
-                            </p>
-                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
-                        <section class="register-card" id="auth-reset-captcha" hidden>
-                            <button type="button" class="auth-back-fab" data-auth-back aria-label="بازگشت">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
-                            </button>
-                            <p class="register-kicker">بازیابی رمز</p>
-                            <h1>تأیید امنیتی</h1>
-                            <p class="register-lead">برای ارسال کد بازیابی، کد امنیتی را وارد کنید.</p>
-                            <form id="reset-captcha-form" novalidate autocomplete="off">
-                                <div class="auth-captcha" id="reset-captcha" hidden>
-                                    <div class="captcha-field">
-                                        <input class="captcha-answer" type="text" id="reset-captcha-answer" aria-label="کد امنیتی" aria-describedby="err-reset-captcha-answer" inputmode="text" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="کد امنیتی">
-                                        <img class="captcha-image" id="reset-captcha-image" alt="تصویر کد امنیتی" width="116" height="40">
-                                        <button type="button" class="captcha-refresh" data-captcha-refresh="reset" aria-label="تغییر کد امنیتی" title="تغییر کد امنیتی"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11a9 9 0 0 1 15.4-6.4L21 7"></path><path d="M21 3v4h-4"></path><path d="M21 13a9 9 0 0 1-15.4 6.4L3 17"></path><path d="M7 17H3v4"></path></svg></button>
-                                    </div>
-                                    <em class="register-error" id="err-reset-captcha-answer" hidden></em>
-                                </div>
-                                <button type="submit" class="register-submit" id="reset-captcha-submit">ارسال کد بازیابی</button>
-                            </form>
-                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
+                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
                         <section class="register-card" id="auth-otp" hidden>
                             <button type="button" class="auth-back-fab" data-auth-back aria-label="بازگشت">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
@@ -460,30 +432,7 @@
                                 <button type="button" class="auth-back" id="otp-resend">ارسال دوباره</button>
                             </p>
                             <p class="register-hint">درصورت دریافت نکردن پیامک، از صحت شماره تلفن اطمینان حاصل کنید و پس از پایان شمارش، «ارسال دوباره» را بزنید.</p>
-                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
-                        <section class="register-card" id="auth-reset" hidden>
-                            <button type="button" class="auth-back-fab" data-auth-back aria-label="بازگشت">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
-                            </button>
-                            <p class="register-kicker">بازیابی رمز</p>
-                            <h1>رمز عبور جدید</h1>
-                            <p class="register-lead">برای شماره <b id="reset-phone-label" dir="ltr"></b></p>
-                            <form id="reset-form" novalidate>
-                                <label class="register-field password-field">
-                                    <span class="visually-hidden">رمز عبور جدید</span>
-                                    <input type="password" id="reset-password" name="reset_password" autocomplete="new-password" required minlength="8" placeholder="رمز عبور جدید">
-                                    <button type="button" class="password-toggle" data-password-toggle="reset-password" aria-label="نمایش رمز عبور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.75"></circle></svg></button>
-                                    <em class="register-error" id="err-reset-password" hidden></em>
-                                </label>
-                                <label class="register-field password-field">
-                                    <span class="visually-hidden">تکرار رمز عبور</span>
-                                    <input type="password" id="reset-password-confirm" name="reset_password_confirm" autocomplete="new-password" required minlength="8" placeholder="تکرار رمز عبور">
-                                    <button type="button" class="password-toggle" data-password-toggle="reset-password-confirm" aria-label="نمایش رمز عبور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.75"></circle></svg></button>
-                                    <em class="register-error" id="err-reset-password-confirm" hidden></em>
-                                </label>
-                                <button type="submit" class="register-submit" id="reset-submit">ذخیره و ورود</button>
-                            </form>
-                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
+                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
                         <section class="register-card register-card-wide" id="auth-register" hidden>
                             <button type="button" class="auth-back-fab" data-auth-back aria-label="بازگشت">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
@@ -519,20 +468,6 @@
                                         <em class="register-error" id="err-organization" hidden></em>
                                     </label>
                                 </div>
-                                <div class="register-pair">
-                                    <label class="register-field password-field">
-                                        <input type="password" id="password" name="password" autocomplete="new-password" required minlength="8" placeholder=" ">
-                                    <button type="button" class="password-toggle" data-password-toggle="password" aria-label="نمایش رمز عبور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.75"></circle></svg></button>
-                                        <span>رمز عبور</span>
-                                        <em class="register-error" id="err-password" hidden></em>
-                                    </label>
-                                    <label class="register-field password-field">
-                                        <input type="password" id="password_confirm" name="password_confirm" autocomplete="new-password" required minlength="8" placeholder=" ">
-                                    <button type="button" class="password-toggle" data-password-toggle="password_confirm" aria-label="نمایش رمز عبور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.75"></circle></svg></button>
-                                        <span>تکرار رمز عبور</span>
-                                        <em class="register-error" id="err-password_confirm" hidden></em>
-                                    </label>
-                                </div>
                                 <div class="auth-captcha" id="register-captcha" hidden>
                                     <div class="captcha-field">
                                         <input class="captcha-answer" type="text" id="register-captcha-answer" aria-label="کد امنیتی" aria-describedby="err-register-captcha-answer" inputmode="text" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="کد امنیتی">
@@ -543,7 +478,7 @@
                                 </div>
                                 <button type="submit" class="register-submit" id="register-submit">ادامه و تأیید شماره موبایل</button>
                             </form>
-                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
+                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
                         <section class="register-card" id="auth-status" hidden>
                             <button type="button" class="auth-back-fab" data-auth-back aria-label="بازگشت">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
@@ -551,12 +486,12 @@
                             <p class="register-kicker">حساب کاربری</p>
                             <h1 id="auth-status-title"></h1>
                             <p class="register-lead" id="auth-status-text"></p>
-                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
+                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
                         <section class="register-card register-done" id="auth-done" hidden>
                             <p class="register-kicker">درخواست ثبت شد</p>
                             <h1>در انتظار بررسی</h1>
                             <p class="register-lead" id="auth-done-text"></p>
-                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-recover hidden>بازیابی رمز با پیامک</button><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
+                        <div class="auth-feedback" data-auth-feedback role="alert" hidden><p data-auth-message></p><small data-auth-reference></small><p data-auth-wait aria-live="polite"></p><button type="button" data-auth-dismiss>بستن پیام</button></div><p class="auth-support-help">در ورود یا عضویت مشکلی دارید؟ <a data-auth-support href="html/support.html">ثبت و پیگیری تیکت پشتیبانی</a></p></section>
                     </div>
                 </div>
                 </div>

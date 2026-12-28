@@ -1,4 +1,4 @@
-"""SMS OTP for registration and password reset. Not used as a login method."""
+"""SMS OTP for registration and login."""
 
 from __future__ import annotations
 
@@ -15,13 +15,13 @@ from urllib.request import Request, urlopen
 from sqlalchemy import delete, func, or_, select, update
 
 from backend.database import db_session
-from backend.membership import MembershipError, _mask_phone, assert_login_unlocked, is_mobile_phone, normalize_phone, registration_is_open
+from backend.membership import MembershipError, _mask_phone, assert_login_unlocked, is_mobile_phone, normalize_phone, record_login_failure, registration_is_open
 from backend.models import OtpChallenge, RegistrationRequest, User
 from backend.settings import get_settings
 
 log = logging.getLogger("backend.otp")
 
-PURPOSES = frozenset({"register", "reset"})
+PURPOSES = frozenset({"register", "login"})
 _LOOKUP_TEMPLATE_DEFAULT = "binaappotp"
 
 
@@ -73,7 +73,7 @@ def _assert_send_allowed(session, phone: str, purpose: str) -> None:
         if rejected is not None:
             raise MembershipError("rejected", "درخواست عضویت این شماره پذیرفته نشده است.")
         return
-    if purpose == "reset":
+    if purpose == "login":
         if user is None:
             raise MembershipError("not-found", "حسابی با این شماره پیدا نشد.")
         return
@@ -325,7 +325,7 @@ def verify_otp(phone: str, purpose: str, code: str) -> dict:
     verification_token = None
 
     with db_session() as session:
-        # Match the User -> OTP lock order used by sending and password reset.
+        # Match the User -> OTP lock order used by sending and login.
         user = session.execute(
             select(User).where(or_(User.phone == phone, func.trim(User.phone) == phone)).with_for_update()
         ).scalar_one_or_none()
@@ -365,6 +365,8 @@ def verify_otp(phone: str, purpose: str, code: str) -> dict:
     # Reject only after db_session commits the attempt. Raising inside the
     # transaction would roll back the counter and allow unlimited wrong guesses.
     if verification_token is None:
+        if purpose == "login":
+            record_login_failure(phone, "otp")
         raise MembershipError("otp", "کد نامعتبر است.")
     return {"ok": True, "purpose": purpose, "verification_token": verification_token}
 

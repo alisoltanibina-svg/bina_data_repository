@@ -56,7 +56,7 @@ from backend.membership import (
     SESSION_DAYS,
     MembershipError,
     approve_registration,
-    authenticate,
+    login_after_otp,
     avatar_download,
     avatars_archive,
     clear_user_avatar,
@@ -74,8 +74,6 @@ from backend.membership import (
     profile_from_session_token,
     register_after_otp,
     reject_registration,
-    repair_approved_user_hashes,
-    reset_password_after_otp,
     seed_admin,
     set_user_avatar,
     update_own_profile,
@@ -352,7 +350,6 @@ def _warm_cache() -> None:
 
 def bootstrap() -> None:
     check_connection()
-    repair_approved_user_hashes()
     seed_admin()
     _warm_cache()
 
@@ -972,12 +969,9 @@ def get_curtain_race():
 
 class LoginBody(InputBody):
     phone: str = Field(min_length=1, max_length=16)
-    password: str = Field(min_length=1, max_length=200)
-    captcha_id: str = Field(min_length=1, max_length=64)
-    captcha_answer: str = Field(min_length=1, max_length=16)
+    verification_token: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]{43}$")
 
 _AUTH_NO_STORE = {"Cache-Control": "no-store", "Vary": "Accept-Encoding"}
-_LOGIN_FAIL = "شماره یا رمز نادرست است."
 
 
 class CaptchaIssueBody(InputBody):
@@ -1038,14 +1032,10 @@ def auth_gate(body: GateBody):
 
 @app.post("/api/auth/login")
 def auth_login(body: LoginBody, request: Request):
-    if not verify_challenge(body.captcha_id, body.captcha_answer, body.phone, "login"):
-        raise HTTPException(status_code=400, detail={"code": "captcha", "message": "کد امنیتی نادرست یا منقضی است. کد تازه را وارد کنید."})
     try:
-        result = authenticate(body.phone, body.password)
+        result = login_after_otp(body.phone, body.verification_token)
     except MembershipError as error:
         _raise_membership(error)
-    if result is None:
-        raise HTTPException(status_code=401, detail={"code": "credentials", "message": "شماره یا رمز عبور درست نیست. شماره را بررسی کنید یا رمزتان را بازیابی کنید."})
     response = JSONResponse(content=result["profile"], headers=_AUTH_NO_STORE)
     _set_session_cookie(response, result["token"], request)
     return response
@@ -1085,7 +1075,6 @@ class RegisterBody(InputBody):
     phone: str = Field(min_length=1, max_length=16)
     role_title: str = Field(min_length=1, max_length=80)
     organization: str = Field(default="", max_length=120)
-    password: str = Field(min_length=8, max_length=200)
     verification_token: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]{43}$")
 
 
@@ -1117,7 +1106,6 @@ _MEMBERSHIP_HTTP = {
     "last_name": 400,
     "phone": 400,
     "role": 400,
-    "password": 400,
     "avatar": 400,
     "email": 400,
     "address": 400,
@@ -1177,15 +1165,9 @@ class OtpVerifyBody(InputBody):
     code: str = Field(min_length=4, max_length=8)
 
 
-class PasswordResetBody(InputBody):
-    phone: str = Field(min_length=1, max_length=16)
-    password: str = Field(min_length=8, max_length=200)
-    verification_token: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]{43}$")
-
-
 @app.post("/api/auth/otp/send")
 def auth_otp_send(body: OtpSendBody):
-    if body.purpose in {"register", "reset"} and not verify_challenge(
+    if not verify_challenge(
         body.captcha_id, body.captcha_answer, body.phone, body.purpose
     ):
         raise HTTPException(status_code=400, detail={"code": "captcha", "message": "کد امنیتی نادرست یا منقضی است. کد تازه را وارد کنید."})
@@ -1213,23 +1195,11 @@ def auth_register(body: RegisterBody):
             body.phone,
             body.role_title,
             body.organization,
-            body.password,
             body.verification_token,
         )
     except MembershipError as err:
         _raise_membership(err)
     return JSONResponse(content=row, status_code=201, headers=_AUTH_NO_STORE)
-
-
-@app.post("/api/auth/password/reset")
-def auth_password_reset(body: PasswordResetBody, request: Request):
-    try:
-        result = reset_password_after_otp(body.phone, body.password, body.verification_token)
-    except MembershipError as err:
-        _raise_membership(err)
-    response = JSONResponse(content=result["profile"], headers=_AUTH_NO_STORE)
-    _set_session_cookie(response, result["token"], request)
-    return response
 
 
 @app.get("/api/admin/requests")

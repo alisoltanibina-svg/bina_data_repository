@@ -56,7 +56,6 @@ _EXPENSIVE_PATHS = frozenset(
         "/api/auth/gate",
         "/api/auth/otp/send",
         "/api/auth/otp/verify",
-        "/api/auth/password/reset",
         "/api/auth/profile/avatar",
     }
 )

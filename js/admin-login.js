@@ -26,11 +26,22 @@
         image.hidden = true;
         form.elements.captcha_answer.value = '';
     }
-    form.elements.phone.addEventListener('input', clearCaptcha);
-    refresh.addEventListener('click', async () => {
+    function showOtp(active) {
+        form.elements.code.value = '';
+        form.elements.code.disabled = !active;
+        form.elements.captcha_answer.disabled = active;
+        document.getElementById('otp-field').hidden = !active;
+        document.getElementById('captcha-field').hidden = active;
+        refresh.textContent = active ? 'دریافت دوباره کد امنیتی' : 'دریافت کد امنیتی';
+        submit.textContent = active ? 'ورود به پنل مدیریت' : 'ارسال کد ورود';
         clearCaptcha();
+        submit.disabled = !active;
+    }
+    form.elements.phone.addEventListener('input', () => showOtp(false));
+    refresh.addEventListener('click', async () => {
+        showOtp(false);
         error.textContent = '';
-        refresh.disabled = true;
+        form.elements.phone.readOnly = refresh.disabled = true;
         try {
             const data = await post('/api/auth/captcha', { phone: phone(), purpose: 'login' });
             captchaId = data.captcha_id;
@@ -38,24 +49,40 @@
             image.hidden = false;
             submit.disabled = false;
         } catch (err) { error.textContent = err.message; }
-        finally { refresh.disabled = false; }
+        finally { form.elements.phone.readOnly = refresh.disabled = false; }
     });
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (!captchaId || submit.disabled) return;
+        if (submit.disabled) return;
         submit.disabled = true;
-        refresh.disabled = true;
+        form.elements.phone.readOnly = refresh.disabled = true;
         error.textContent = '';
         try {
+            const number = phone();
+            if (form.elements.code.disabled) {
+                await post('/api/auth/otp/send', {
+                    phone: number, purpose: 'login', captcha_id: captchaId,
+                    captcha_answer: form.elements.captcha_answer.value.trim()
+                });
+                showOtp(true);
+                form.elements.code.focus();
+                return;
+            }
+            const verified = await post('/api/auth/otp/verify', {
+                phone: number, purpose: 'login', code: form.elements.code.value.trim()
+            });
             const profile = await post('/api/auth/login', {
-                phone: phone(), password: form.elements.password.value,
-                captcha_id: captchaId, captcha_answer: form.elements.captcha_answer.value.trim()
+                phone: number, verification_token: verified.verification_token
             });
             if (!profile.is_admin) throw new Error('این بخش فقط برای مدیر است.');
             location.replace('/html/admin.html');
         } catch (err) {
             error.textContent = err.message;
-            clearCaptcha();
-        } finally { refresh.disabled = false; }
+            if (form.elements.code.disabled) clearCaptcha();
+            else {
+                submit.disabled = false;
+                form.elements.code.select();
+            }
+        } finally { form.elements.phone.readOnly = refresh.disabled = false; }
     });
 })();

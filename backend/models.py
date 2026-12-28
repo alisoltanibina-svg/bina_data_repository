@@ -249,7 +249,7 @@ class RegistrationRequest(Base):
     last_name: Mapped[str] = mapped_column(String(80), nullable=False)
     role_title: Mapped[str] = mapped_column(String(80), nullable=False)
     organization: Mapped[str | None] = mapped_column(String(120))
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, server_default="pending"
     )
@@ -291,7 +291,7 @@ class OtpChallenge(Base):
     __tablename__ = "otp_challenges"
     __table_args__ = (
         CheckConstraint(
-            "purpose IN ('register', 'reset')",
+            "purpose IN ('register', 'reset', 'login')",
             name="ck_otp_challenges_purpose",
         ),
         Index("idx_otp_challenges_phone_purpose_created", "phone", "purpose", "created_at"),

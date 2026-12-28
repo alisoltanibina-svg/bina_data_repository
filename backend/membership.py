@@ -1,4 +1,4 @@
-"""Membership helpers: phone normalize, password hash, sessions, first-admin seed."""
+"""Membership helpers for phone verification, sessions and initial admin setup."""
 
 from __future__ import annotations
 
@@ -13,8 +13,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
-from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHash, VerificationError, VerifyMismatchError
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError, ProgrammingError, OperationalError
 
@@ -56,11 +54,7 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SESSION_COOKIE = "bina_session"
 _SESSION_TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{43}")
 SESSION_DAYS = 1
-LOGIN_FAILURE_LIMIT = 5
-LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 _ADMIN_STATE_LOCK = 0x526173616442696E
-
-_hasher = PasswordHasher()
 
 _FA_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _URL_OR_CODE = re.compile(
@@ -92,65 +86,11 @@ def assert_plain_text(value: str, code: str, label: str) -> str:
     return value
 
 
-def normalize_secret(raw: str) -> str:
-    s = (raw or "").translate(_FA_DIGITS).strip()
-    for ch in ("\u200c", "\u200d", "\u200b", "\ufeff"):
-        s = s.replace(ch, "")
-    return s
-
-
-def hash_password(plain: str) -> str:
-    return _hasher.hash(normalize_secret(plain))
-
-
-def verify_password(password_hash: str, plain: str) -> bool:
-    try:
-        return bool(_hasher.verify((password_hash or "").strip(), normalize_secret(plain)))
-    except (VerifyMismatchError, InvalidHash, VerificationError, ValueError, TypeError):
-        return False
-
-
-def argon2_hash_is_well_formed(value: str) -> bool:
-    value = (value or "").strip()
-    if not value.startswith("$argon2"):
-        return False
-    try:
-        _hasher.verify(value, "__probe__")
-    except VerifyMismatchError:
-        return True
-    except (InvalidHash, VerificationError, ValueError, TypeError):
-        return False
-    return True
-
-
-def repair_approved_user_hashes() -> None:
-    """Copy a usable hash from the approved request when the user hash is missing or truncated."""
-    with db_session() as session:
-        users = session.execute(select(User)).scalars().all()
-        for user in users:
-            if argon2_hash_is_well_formed(user.password_hash or ""):
-                continue
-            req = session.execute(
-                select(RegistrationRequest)
-                .where(
-                    RegistrationRequest.phone == user.phone,
-                    RegistrationRequest.status == "approved",
-                )
-                .order_by(RegistrationRequest.reviewed_at.desc())
-            ).scalars().first()
-            if req is None or not argon2_hash_is_well_formed(req.password_hash or ""):
-                continue
-            user.password_hash = req.password_hash.strip()
-            if user.is_active is None:
-                user.is_active = True
-
-
 def seed_admin() -> None:
     """Create the initial env admin without changing an existing account."""
     settings = get_settings()
     phone = normalize_phone(settings.admin_phone)
-    password = settings.admin_password.get_secret_value()
-    if not phone and not password:
+    if not phone:
         return
     if not is_mobile_phone(phone):
         raise RuntimeError("ADMIN_PHONE must be an 11-digit Iranian mobile like 09121234567.")
@@ -161,15 +101,12 @@ def seed_admin() -> None:
             if not user.is_admin:
                 raise RuntimeError("ADMIN_PHONE belongs to a non-admin account; choose another phone.")
             return
-        if len(password) < 8:
-            raise RuntimeError("ADMIN_PASSWORD must be at least 8 characters to create the admin.")
         session.add(
             User(
                 phone=phone,
                 first_name="مدیر",
                 last_name="سامانه",
                 role_title="مدیر",
-                password_hash=hash_password(password),
                 is_admin=True,
                 is_active=True,
             )
@@ -231,7 +168,7 @@ def _token_hash(raw: str) -> str:
 
 
 def _create_session_in_transaction(session, user_id: int) -> tuple[str, datetime]:
-    # Both callers hold the user row lock until session creation commits.
+    # The caller holds the user row lock until session creation commits.
     user = session.get(User, user_id)
     if user is None:
         raise MembershipError("not-found", "حساب پیدا نشد.")
@@ -285,66 +222,15 @@ def _aware(value: datetime | None) -> datetime | None:
 
 
 def assert_login_unlocked(user: User, now: datetime | None = None) -> None:
-    """Enforce the original lock deadline across password and SMS recovery."""
+    """Respect any existing lock until its original deadline."""
     now = now or datetime.now(timezone.utc)
     until = _aware(user.login_locked_until)
     if until is not None and until > now:
         raise MembershipError(
             "login-locked",
-            "به دلیل چند رمز نادرست، ورود موقتاً محدود شده است. پس از پایان زمان انتظار دوباره تلاش کنید.",
+            "ورود موقتاً محدود شده است. پس از پایان زمان انتظار دوباره تلاش کنید.",
             max(1, int((until - now).total_seconds()) + 1),
         )
-
-
-def _record_wrong_password(session, user: User, now: datetime) -> None:
-    started = _aware(user.login_failure_window_started_at)
-    if started is None or now >= started + LOGIN_FAILURE_WINDOW:
-        user.login_failure_window_started_at = now
-        user.login_failed_attempts = 0
-    user.login_failed_attempts = min(LOGIN_FAILURE_LIMIT, int(user.login_failed_attempts or 0) + 1)
-    if user.login_failed_attempts >= LOGIN_FAILURE_LIMIT:
-        user.login_locked_until = now + LOGIN_FAILURE_WINDOW
-        session.add(AccountStatusEvent(user_id=user.id, kind="login_locked", reason="password_failures", created_at=now))
-
-
-def authenticate(phone: str, password: str) -> dict | None:
-    phone = normalize_phone(phone)
-    password = normalize_secret(password)
-    if not is_mobile_phone(phone) or not password:
-        return None
-    result = None
-    failure = None
-    reason = "unknown"
-    now = datetime.now(timezone.utc)
-    with db_session() as session:
-        user = session.execute(select(User).where(or_(User.phone == phone, func.trim(User.phone) == phone)).with_for_update()).scalars().first()
-        if user is not None:
-            if user.is_active is False:
-                reason = "inactive"
-                failure = MembershipError("inactive", "این حساب غیرفعال است. برای بررسی و فعال‌سازی، تیکت پشتیبانی ثبت کنید.")
-            else:
-                locked_until = _aware(user.login_locked_until)
-                if locked_until is not None and locked_until <= now:
-                    _clear_login_failures(user)
-                if locked_until is not None and locked_until > now:
-                    reason = "locked"
-                    failure = MembershipError("login-locked", "ورود موقتاً محدود شده است. پس از پایان زمان انتظار دوباره تلاش کنید.", max(1, int((locked_until - now).total_seconds()) + 1))
-                elif not (user.password_hash or "").strip() or not verify_password(user.password_hash.strip(), password):
-                    reason = "password"
-                    _record_wrong_password(session, user, now)
-                    if user.login_locked_until is not None:
-                        reason = "locked"
-                        failure = MembershipError("login-locked", "به دلیل چند رمز نادرست، ورود موقتاً محدود شد. پس از پایان زمان انتظار دوباره تلاش کنید.", int(LOGIN_FAILURE_WINDOW.total_seconds()))
-                else:
-                    reason = "ok"
-                    _clear_login_failures(user)
-                    token, expires_at = _create_session_in_transaction(session, user.id)
-                    result = {"profile": public_profile(user), "token": token, "expires_at": expires_at}
-    # Raise after the transaction commits so wrong-password counters are retained.
-    record_login_failure(phone, reason)
-    if failure is not None:
-        raise failure
-    return result
 
 
 def lookup_auth_gate(phone: str) -> str:
@@ -421,7 +307,6 @@ def register_after_otp(
     phone: str,
     role_title: str,
     organization: str,
-    password: str,
     verification_token: str,
 ) -> dict:
     from backend.otp import consume_verified_otp_in_session
@@ -439,9 +324,6 @@ def register_after_otp(
         raise MembershipError("phone", "شماره موبایل نامعتبر است.")
     if not role_title:
         raise MembershipError("role", "سمت را وارد کنید.")
-    password = normalize_secret(password)
-    if len(password) < 8:
-        raise MembershipError("password", "رمز عبور حداقل ۸ نویسه باشد.")
     if not registration_is_open():
         raise MembershipError("closed", "ثبت‌نام موقتاً بسته است.")
 
@@ -464,7 +346,6 @@ def register_after_otp(
             last_name=last_name,
             role_title=role_title,
             organization=organization or None,
-            password_hash=hash_password(password),
             status="pending",
         )
         session.add(row)
@@ -480,16 +361,12 @@ def register_after_otp(
     return payload
 
 
-def reset_password_after_otp(phone: str, password: str, verification_token: str) -> dict:
+def login_after_otp(phone: str, verification_token: str) -> dict:
     from backend.otp import consume_verified_otp_in_session
 
     phone = normalize_phone(phone)
-    password = normalize_secret(password)
     if not is_mobile_phone(phone):
         raise MembershipError("phone", "شماره موبایل نامعتبر است.")
-    if len(password) < 8:
-        raise MembershipError("password", "رمز عبور حداقل ۸ نویسه باشد.")
-    now = datetime.now(timezone.utc)
     with db_session() as session:
         user = session.execute(
             select(User).where(or_(User.phone == phone, func.trim(User.phone) == phone)).with_for_update()
@@ -499,15 +376,11 @@ def reset_password_after_otp(phone: str, password: str, verification_token: str)
         if user is None:
             raise MembershipError("not-found", "حسابی با این شماره پیدا نشد.")
         assert_login_unlocked(user)
-        consume_verified_otp_in_session(session, phone, "reset", verification_token)
-        user.password_hash = hash_password(password)
-        user.updated_at = now
-        if user.login_locked_until is not None:
-            session.add(AccountStatusEvent(user_id=user.id, kind="login_unlocked", reason="password_reset", created_at=now))
+        consume_verified_otp_in_session(session, phone, "login", verification_token)
         _clear_login_failures(user)
-        session.execute(delete(UserSession).where(UserSession.user_id == user.id))
         profile = public_profile(user)
         token, expires_at = _create_session_in_transaction(session, user.id)
+    record_login_failure(phone, "ok")
     return {"profile": profile, "token": token, "expires_at": expires_at}
 
 
@@ -530,16 +403,13 @@ def approve_registration(request_id: int, admin_id: int) -> dict:
         existing = session.execute(select(User).where(User.phone == req.phone)).scalar_one_or_none()
         if existing is not None:
             raise MembershipError("exists", "برای این شماره قبلاً حساب ساخته شده است.")
-        password_hash = (req.password_hash or "").strip()
-        if not password_hash:
-            raise MembershipError("not-pending", "این درخواست رمز معتبری ندارد.")
         user = User(
             phone=normalize_phone(req.phone),
             first_name=req.first_name,
             last_name=req.last_name,
             role_title=req.role_title,
             organization=req.organization,
-            password_hash=password_hash,
+            password_hash=req.password_hash,
             is_admin=False,
             is_active=True,
             approved_at=now,
@@ -833,6 +703,7 @@ def _fail_reason_label(reason: str) -> str:
     return {
         "unknown": "شماره ناشناخته",
         "password": "رمز نادرست",
+        "otp": "کد پیامک نادرست یا منقضی",
         "inactive": "حساب غیرفعال",
         "locked": "محدودیت موقت ورود",
         "ok": "موفق",

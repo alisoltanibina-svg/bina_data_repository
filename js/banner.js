@@ -52,7 +52,7 @@
                         '</svg>' +
                     '</button>' +
                     '<div class="user-menu-dropdown" id="user-menu-dropdown" hidden>' +
-                        '<a href="' + SITE.page('profile.html') + '" class="user-menu-link' + (page === 'profile' && window.location.hash !== '#password' ? ' is-current' : '') + '" id="btn-profile">حساب من</a>' +
+                        '<a href="' + SITE.page('profile.html') + '" class="user-menu-link' + (page === 'profile' ? ' is-current' : '') + '" id="btn-profile">حساب من</a>' +
                         '<button type="button" class="user-exit-btn" id="btn-logout">' +
                             '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
                                 '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>' +
@@ -82,7 +82,6 @@
         accountNav.setAttribute('aria-label','بخش‌های حساب کاربری');
         accountNav.innerHTML = `
             <a href="${SITE.page('profile.html')}">حساب من</a>
-            <a href="${SITE.page('profile.html')}#password" id="btn-password">تغییر رمز عبور</a>
             <a href="${SITE.page('tickets.html')}" id="btn-my-tickets">تیکت‌های من</a>
             <a href="${SITE.page('contributions.html')}" id="btn-my-contributions">مشارکت‌های من</a>
             <a href="${SITE.page('admin.html')}" id="btn-admin-panel" hidden>پنل مدیریت</a>`;
@@ -104,8 +103,7 @@
             else link.removeAttribute('aria-current');
         }
         for (const link of accountLinks) {
-            const current = link.pathname === location.pathname &&
-                (page !== 'profile' || (link.hash === '#password') === (location.hash === '#password'));
+            const current = link.pathname === location.pathname;
             if (current) link.setAttribute('aria-current','page');
             else link.removeAttribute('aria-current');
         }
