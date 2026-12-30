@@ -217,7 +217,7 @@
         const link = document.createElement('a'); link.href = url; link.download = receipt.reference + '.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
     };
     $('copy-receipt').onclick = async () => {
-        try { await navigator.clipboard.writeText(receiptText()); $('copy-receipt').textContent = 'کپی شد'; }
+        try { await navigator.clipboard.writeText(receipt.reference); $('copy-receipt').textContent = 'کپی شد'; }
         catch (_) { error(new Error('کپی خودکار ممکن نشد؛ فایل رسید را دریافت کنید.')); }
     };
     for (const id of ['create-form', 'track-form', 'reply-form']) $(id).noValidate = true;

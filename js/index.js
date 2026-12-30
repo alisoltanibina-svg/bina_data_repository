@@ -216,6 +216,7 @@ const MAP_HOME_CENTER = [31.4279, 55.6880];
 // Neshan dreamy tiles are available from zoom 4 (SDK sourceOptions.minZoom).
 const MAP_MIN_ZOOM = 4;
 const MAP_HOME_ZOOM = 4.8;
+const MAP_MOBILE_HOME_ZOOM = 4.3;
 const MAP_MAX_ZOOM = 5.2;
 const MAP_WORLD_BOUNDS = [[-85, -180], [85, 180]];
 
@@ -258,7 +259,7 @@ function scheduleMapSync({ animate = false } = {}) {
 }
 
 function showIranView({ animate = false } = {}) {
-    if (map) fitMapTo(iranLayerBounds(), { animate, maxZoom: MAP_HOME_ZOOM, duration: 1.2 });
+    if (map) fitMapTo(iranLayerBounds(), { animate, maxZoom: isCompactMap() ? MAP_MOBILE_HOME_ZOOM : MAP_HOME_ZOOM, duration: 1.2 });
 }
 
 function fitMapTo(bounds, { animate = false, maxZoom = MAP_MAX_ZOOM, duration = 1.6 } = {}) {
@@ -901,7 +902,7 @@ async function initMap() {
     map = new L.Map('map', {
         key: config.key,
         maptype: config.maptype,
-        zoomSnap: 0.5,
+        zoomSnap: isCompactMap() ? 0.1 : 0.5,
         minZoom: worldMinZoom(),
         maxZoom: MAP_MAX_ZOOM,
         zoomControl: false,
@@ -910,7 +911,7 @@ async function initMap() {
         worldCopyJump: false,
         maxBounds: MAP_WORLD_BOUNDS,
         maxBoundsViscosity: 1.0
-    }).setView(MAP_HOME_CENTER, MAP_HOME_ZOOM);
+    }).setView(MAP_HOME_CENTER, isCompactMap() ? MAP_MOBILE_HOME_ZOOM : MAP_HOME_ZOOM);
     // Hide Leaflet's default branding/flag; retain Neshan's layer attribution.
     map.attributionControl.setPrefix(false).setPosition('topright');
     map.on('click', clearSelection);
