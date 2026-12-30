@@ -8,8 +8,8 @@
     <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/assets/fonts/peyda.css">
     <link rel="stylesheet" href="/css/admin-login.css">
-    <script src="/js/otp-autofill.js?v=5" defer></script>
-    <script src="/js/admin-login.js?v=5" defer></script>
+    <script src="/js/otp-autofill.js?v=6" defer></script>
+    <script src="/js/admin-login.js?v=6" defer></script>
 </head>
 <body>
     <main>
@@ -19,10 +19,7 @@
             <button id="captcha-refresh" type="button">دریافت کد امنیتی</button>
             <img id="captcha-image" alt="کد امنیتی" hidden>
             <label id="captcha-field">کد امنیتی<input name="captcha_answer" dir="ltr" autocomplete="off" maxlength="5" required></label>
-            <div id="otp-field" hidden>
-                <label>کد پیامک<input name="code" type="text" dir="ltr" autocomplete="one-time-code" inputmode="numeric" enterkeyhint="done" autocorrect="off" spellcheck="false" required disabled></label>
-                <button type="button" id="otp-paste" hidden>جای‌گذاری کد</button>
-            </div>
+            <label id="otp-field" hidden>کد پیامک<input name="code" type="text" dir="ltr" autocomplete="one-time-code" inputmode="numeric" enterkeyhint="done" autocorrect="off" spellcheck="false" required disabled></label>
             <button id="login-submit" type="submit" disabled>ارسال کد ورود</button>
             <p id="login-error" role="alert"></p>
         </form>

@@ -47,7 +47,8 @@ function readCaptcha(name) {
     return { id: slot.id, answer: answer, valid: !!slot.id && /^[A-Z2-9]{5}$/.test(answer) };
 }
 function clearOtpVerification() {
-    window.smsOtp?.cancelPaste();
+    const field = document.getElementById('otp-code');
+    if (field) field.value = '';
     otpVerification = null;
     otpFlowVersion += 1;
 }
@@ -387,7 +388,6 @@ async function startOtp(purpose, captcha) {
     const flowVersion = otpFlowVersion;
     otpPurpose = purpose;
     const field = document.getElementById('otp-code');
-    field.value = '';
     setError('otp-code', '');
     showPanel('auth-otp');
     setOtpSending(true);
@@ -402,7 +402,6 @@ async function startOtp(purpose, captcha) {
         startResendTimer((data && data.resend_seconds) || 60);
     } catch (err) {
         if (flowVersion !== otpFlowVersion) return;
-        window.smsOtp?.cancelPaste();
         setOtpSending(false);
         throw err;
     }
@@ -487,7 +486,7 @@ onReady(() => {
         const current = Math.min(otpInput.selectionStart, cells.length - 1);
         cells.forEach((cell, index) => cell.classList.toggle('is-current', index === current));
     }
-    window.smsOtp?.bind(otpInput, document.getElementById('otp-paste'), message => setError('otp-code', message));
+    window.smsOtp?.bind(otpInput, message => setError('otp-code', message));
     for (const event of ['focus', 'selectionchange', 'click', 'keyup', 'input', 'change', 'compositionend']) {
         otpInput.addEventListener(event, highlightDigit);
     }
@@ -570,7 +569,6 @@ onReady(() => {
             return;
         }
         const submit = document.getElementById('otp-submit');
-        window.smsOtp?.cancelPaste();
         submit.disabled = true;
         const flowVersion = otpFlowVersion;
         const phone = currentPhone;

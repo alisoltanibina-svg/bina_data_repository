@@ -6,7 +6,7 @@
     const error = document.getElementById('login-error');
     const image = document.getElementById('captcha-image');
     const otp = form.elements.code;
-    window.smsOtp?.bind(otp, document.getElementById('otp-paste'), message => { error.textContent = message; });
+    window.smsOtp?.bind(otp, message => { error.textContent = message; });
     let captchaId = '';
     const phone = () => form.elements.phone.value.trim().replace(/[۰-۹٠-٩]/g, digit => {
         const code = digit.charCodeAt(0);
@@ -29,10 +29,7 @@
         form.elements.captcha_answer.value = '';
     }
     function showOtp(active) {
-        if (!active) {
-            window.smsOtp?.cancelPaste();
-            otp.value = '';
-        }
+        otp.value = '';
         otp.disabled = !active;
         form.elements.captcha_answer.disabled = active;
         document.getElementById('otp-field').hidden = !active;
@@ -79,7 +76,6 @@
             }
             const code = window.smsOtp?.extract(otp.value) ?? otp.value.trim();
             if (code.length !== 6) throw new Error('کد باید ۶ رقم باشد.');
-            window.smsOtp?.cancelPaste();
             const verified = await post('/api/auth/otp/verify', {
                 phone: number, purpose: 'login', code
             });
