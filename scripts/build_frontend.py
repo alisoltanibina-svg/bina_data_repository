@@ -21,7 +21,8 @@ else:
     import statistics_layers
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TOP_LEVEL_FILES = ("index.html", "maintenance.html", "webmanifest.json")
+# The root maintenance.html is generated from html/maintenance.html below.
+TOP_LEVEL_FILES = ("index.html", "webmanifest.json")
 PUBLIC_DIRS = ("html", "css", "js", "assets")
 PUBLIC_DATA_FILES = ("data/iran.geojson", "data/iran-context.geojson")
 DEVELOPMENT_DIRS = {"tests", "__tests__", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -43,7 +44,7 @@ CSS_URL_RE = re.compile(
 VERSION_PLACEHOLDER = "__ASSET_VERSION__"
 # Bump this when the generated public artifact format changes without a source
 # asset changing, so immutable release URLs remain content-accurate.
-BUILD_FORMAT_VERSION = b"asset-minify-v5-nested-templates"
+BUILD_FORMAT_VERSION = b"asset-minify-v6-maintenance"
 
 
 def minify_css(text: str) -> str:
@@ -508,7 +509,10 @@ def main() -> None:
     parser.add_argument("--remove-deployed-tests", action="store_true",
                         help="After a successful build, delete this deployment's tests directory; do not use on a development checkout")
     args = parser.parse_args()
-    version = build(PROJECT_ROOT, args.output, args.version)
+    try:
+        version = build(PROJECT_ROOT, args.output, args.version)
+    except FileNotFoundError as exc:
+        parser.exit(1, f"Frontend build failed: {exc}\n")
     print(f"Built {args.output.resolve()} with asset version {version}")
     if args.remove_deployed_tests and remove_deployed_tests(PROJECT_ROOT):
         print(f"Removed deployed tests from {PROJECT_ROOT / 'tests'}")

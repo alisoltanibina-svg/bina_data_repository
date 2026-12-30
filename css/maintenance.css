@@ -14,7 +14,7 @@ body {
     color: var(--ui-primary);
     font-family: 'MaintenancePeyda', Tahoma, sans-serif;
     font-weight: 800;
-    background: url('/assets/images/maintenance-background.webp') center bottom / cover no-repeat;
+    background: linear-gradient(var(--ui-page-bg) 55%, var(--ui-surface-muted));
     display: grid;
     place-items: center;
 }
