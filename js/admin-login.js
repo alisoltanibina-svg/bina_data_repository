@@ -5,6 +5,8 @@
     const submit = document.getElementById('login-submit');
     const error = document.getElementById('login-error');
     const image = document.getElementById('captcha-image');
+    const otp = form.elements.code;
+    window.smsOtp?.bind(otp, document.getElementById('otp-paste'), message => { error.textContent = message; });
     let captchaId = '';
     const phone = () => form.elements.phone.value.trim().replace(/[۰-۹٠-٩]/g, digit => {
         const code = digit.charCodeAt(0);
@@ -28,10 +30,10 @@
     }
     function showOtp(active) {
         if (!active) {
-            window.smsOtp?.stop();
-            form.elements.code.value = '';
+            window.smsOtp?.cancelPaste();
+            otp.value = '';
         }
-        form.elements.code.disabled = !active;
+        otp.disabled = !active;
         form.elements.captcha_answer.disabled = active;
         document.getElementById('otp-field').hidden = !active;
         document.getElementById('captcha-field').hidden = active;
@@ -60,21 +62,26 @@
         submit.disabled = true;
         form.elements.phone.readOnly = refresh.disabled = true;
         error.textContent = '';
+        const sending = otp.disabled;
         try {
             const number = phone();
-            if (form.elements.code.disabled) {
-                window.smsOtp?.listen(form.elements.code, code => { form.elements.code.value = code; });
-                await post('/api/auth/otp/send', {
+            if (sending) {
+                const request = {
                     phone: number, purpose: 'login', captcha_id: captchaId,
                     captcha_answer: form.elements.captcha_answer.value.trim()
-                });
+                };
                 showOtp(true);
-                form.elements.code.focus();
+                submit.disabled = true;
+                otp.focus();
+                await post('/api/auth/otp/send', request);
+                submit.disabled = false;
                 return;
             }
-            window.smsOtp?.stop();
+            const code = window.smsOtp?.extract(otp.value) ?? otp.value.trim();
+            if (code.length !== 6) throw new Error('کد باید ۶ رقم باشد.');
+            window.smsOtp?.cancelPaste();
             const verified = await post('/api/auth/otp/verify', {
-                phone: number, purpose: 'login', code: form.elements.code.value.trim()
+                phone: number, purpose: 'login', code
             });
             const profile = await post('/api/auth/login', {
                 phone: number, verification_token: verified.verification_token
@@ -83,13 +90,10 @@
             location.replace('/html/admin.html');
         } catch (err) {
             error.textContent = err.message;
-            if (form.elements.code.disabled) {
-                window.smsOtp?.stop();
-                clearCaptcha();
-            }
+            if (sending) showOtp(false);
             else {
                 submit.disabled = false;
-                form.elements.code.select();
+                otp.select();
             }
         } finally { form.elements.phone.readOnly = refresh.disabled = false; }
     });

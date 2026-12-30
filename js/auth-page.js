@@ -47,7 +47,7 @@ function readCaptcha(name) {
     return { id: slot.id, answer: answer, valid: !!slot.id && /^[A-Z2-9]{5}$/.test(answer) };
 }
 function clearOtpVerification() {
-    window.smsOtp?.stop();
+    window.smsOtp?.cancelPaste();
     otpVerification = null;
     otpFlowVersion += 1;
 }
@@ -119,7 +119,7 @@ function showPanel(id) {
         apply();
         return;
     }
-    if (window.matchMedia('(max-width: 767px)').matches) {
+    if (id === 'auth-otp' || window.matchMedia('(max-width: 767px)').matches) {
         apply();
         stage.classList.remove('is-swap');
         if (typeof stage.animate === 'function') mobileAuthAnimation = stage.animate([
@@ -393,10 +393,6 @@ async function startOtp(purpose, captcha) {
     setOtpSending(true);
     // Focus during the user gesture, before a fast SMS can reach the keyboard.
     field.focus({preventScroll: true});
-    window.smsOtp?.listen(field, code => {
-        field.value = code;
-        field.dispatchEvent(new Event('input', {bubbles:true}));
-    });
     try {
         const data = await apiJson('/api/auth/otp/send', {
             phone: currentPhone, purpose, captcha_id: captcha.id, captcha_answer: captcha.answer
@@ -406,7 +402,7 @@ async function startOtp(purpose, captcha) {
         startResendTimer((data && data.resend_seconds) || 60);
     } catch (err) {
         if (flowVersion !== otpFlowVersion) return;
-        window.smsOtp?.stop();
+        window.smsOtp?.cancelPaste();
         setOtpSending(false);
         throw err;
     }
@@ -491,28 +487,10 @@ onReady(() => {
         const current = Math.min(otpInput.selectionStart, cells.length - 1);
         cells.forEach((cell, index) => cell.classList.toggle('is-current', index === current));
     }
-    for (const event of ['focus', 'selectionchange', 'click', 'keyup']) {
+    window.smsOtp?.bind(otpInput, document.getElementById('otp-paste'), message => setError('otp-code', message));
+    for (const event of ['focus', 'selectionchange', 'click', 'keyup', 'input', 'change', 'compositionend']) {
         otpInput.addEventListener(event, highlightDigit);
     }
-    function syncOtp(event) {
-        // Some keyboards insert the entire suggestion after a partial entry.
-        const inserted = normalizeOtpCode(event.data);
-        const code = inserted.length === 6 ? inserted : normalizeOtpCode(otpInput.value);
-        if (otpInput.value !== code) otpInput.value = code;
-        highlightDigit();
-        setError('otp-code', '');
-    }
-    otpInput.addEventListener('input', syncOtp);
-    otpInput.addEventListener('change', syncOtp);
-    otpInput.addEventListener('paste', event => {
-        const text = event.clipboardData?.getData('text');
-        if (!text) return;
-        const code = normalizeOtpCode(text);
-        if (code.length !== 6) return;
-        event.preventDefault();
-        otpInput.value = code;
-        otpInput.dispatchEvent(new Event('input', {bubbles:true}));
-    });
     REGISTER_FIELDS.forEach(id => {
         quietMobileField(document.getElementById(id));
     });
@@ -585,14 +563,14 @@ onReady(() => {
         event.preventDefault();
         if (document.getElementById('otp-submit').disabled) return;
         setError('otp-code', '');
-        const code = normalizeOtpCode(otpInput.value);
-        if (code.length !== 6) {
+        const code = window.smsOtp?.extract(otpInput.value) ?? toEnDigits(otpInput.value.trim());
+        if (!/^[0-9]{6}$/.test(code)) {
             setError('otp-code', 'کد باید ۶ رقم باشد.');
             otpInput.focus({preventScroll:true});
             return;
         }
         const submit = document.getElementById('otp-submit');
-        window.smsOtp?.stop();
+        window.smsOtp?.cancelPaste();
         submit.disabled = true;
         const flowVersion = otpFlowVersion;
         const phone = currentPhone;

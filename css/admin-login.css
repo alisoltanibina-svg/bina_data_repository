@@ -13,3 +13,4 @@ button:hover:not(:disabled) { background: var(--ui-primary-hover); }
 input:focus-visible, button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
 #captcha-image { max-width: 100%; height: 64px; object-fit: contain; }
 #login-error { margin: 0; color: var(--ui-danger); }
+#otp-paste { background: transparent; color: var(--ui-primary); text-decoration: underline; }

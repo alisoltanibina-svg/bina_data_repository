@@ -164,13 +164,6 @@ function digitsOnlyPhone(raw) {
     return toEnDigits(raw).replace(/[^0-9]/g, '').slice(0, 11);
 }
 
-function normalizeOtpCode(raw) {
-    return toEnDigits(String(raw || ''))
-        .replace(/[\u200c\u200d\u200e\u200f\u202a-\u202e\ufeff]/g, '')
-        .replace(/[^0-9]/g, '')
-        .slice(0, 6);
-}
-
 function quietMobileField(input) {
     if (!input) return;
     input.setAttribute('autocorrect', 'off');

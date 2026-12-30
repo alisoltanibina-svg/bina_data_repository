@@ -1306,6 +1306,17 @@ html.atlas-view body.map-sheet-charts .atlas-chart-switch:not([hidden]) {
 }
 .entry-auth-stage .password-toggle[aria-pressed="true"] { color: var(--ui-primary); }
 
+#otp-resend-wrap {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:1.5rem;
+    flex-wrap:wrap;
+    row-gap:0;
+    margin-top:4px;
+}
+#otp-resend-wrap button { min-height:44px; }
+#otp-paste { color:var(--ui-primary); font-weight:600; }
 /* The actual input draws the digits, including autofill without an input event. */
 .otp-strip {
     display:block;
