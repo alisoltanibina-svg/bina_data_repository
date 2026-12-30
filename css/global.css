@@ -187,7 +187,7 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
 #top-banner * { box-sizing:border-box }
 #top-banner [hidden] { display:none !important }
 #top-banner .institution { display:block; flex:none }
-#logo-img { display:block; width:clamp(152px,14vw,194px); height:auto }
+#logo-img { display:block; height:52px; width:auto }
 #home-nav { display:flex; gap:clamp(16px,2.4vw,36px); align-items:center }
 #home-nav a, #special-products summary {
     display:flex; align-items:center; min-height:44px; padding:0 2px; color:inherit;
@@ -247,7 +247,7 @@ body:not(.explorer-body) select:not([multiple],[size]):focus-visible {
     #special-products summary { justify-content:space-between }
     #special-products .product-list { position:static; width:100%; padding:4px; box-shadow:none }
     #home-nav a[aria-current], #home-nav a:hover { background:var(--ui-hover) }
-    #logo-img { width:132px }
+    #logo-img { height:44px }
     #top-banner .banner-auth-btn { padding-inline:14px }
 }
 .user-box { display: flex; align-items: center; gap: 10px; padding-right: 6px; flex-direction: row-reverse; }
