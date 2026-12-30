@@ -30,7 +30,7 @@
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
         </button>
         <a class="institution" href="${home}" aria-label="دیده‌بان فرهنگ، صفحه اصلی">
-            <img id="logo-img" width="319" height="241" src="${SITE.asset('images/culture-watch.png')}" alt="دیده‌بان فرهنگ">
+            <img id="logo-img" width="449" height="320" src="${SITE.asset('images/culture-watch.png')}" alt="دیده‌بان فرهنگ">
         </a>
         <nav id="home-nav" aria-label="ناوبری اصلی">
             <a href="${home}" data-nav="home">صفحه اصلی</a>
