@@ -11,22 +11,21 @@ window.smsOtp = (() => {
         const controller = new AbortController();
         active = controller;
         const timeout = setTimeout(() => controller.abort(), 90000);
-        const edited = () => controller.abort();
-        field.form.addEventListener('input', edited);
-        field.form.addEventListener('paste', edited);
+        const edited = () => { if (field.value) controller.abort(); };
+        field.addEventListener('input', edited);
         try {
             const result = await navigator.credentials.get({
                 otp: { transport: ['sms'] }, signal: controller.signal
             });
-            if (!controller.signal.aborted && !field.value && /^[0-9]{6}$/.test(result?.code)) {
-                fill(result.code);
+            const code = String(result?.code || '').trim().replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15));
+            if (!controller.signal.aborted && !field.value && /^[0-9]{6}$/.test(code)) {
+                fill(code);
             }
         } catch {
             // Permission denial and timeouts leave native suggestions and typing available.
         } finally {
             clearTimeout(timeout);
-            field.form.removeEventListener('input', edited);
-            field.form.removeEventListener('paste', edited);
+            field.removeEventListener('input', edited);
             if (active === controller) active = null;
         }
     }

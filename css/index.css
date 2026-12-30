@@ -1310,61 +1310,51 @@ html.atlas-view body.map-sheet-charts .atlas-chart-switch:not([hidden]) {
 }
 .entry-auth-stage .password-toggle[aria-pressed="true"] { color: var(--ui-primary); }
 
-/* Compact six-cell OTP control for the authentication curtain. */
-.entry-auth-stage .otp-code {
-    display: flex;
-    justify-content: center;
-    width: 100%;
+/* The actual input draws the digits, including autofill without an input event. */
+.otp-strip {
+    display:block;
+    position:relative;
+    width:min(100%,288px);
+    margin-inline:auto;
+    container-type:inline-size;
+    overflow:clip;
 }
-
-.entry-auth-stage .otp-code input[type="hidden"] { display: none; }
-
-.entry-auth-stage .otp-digits {
-    display: grid;
-    grid-template-columns: repeat(6, 40px);
-    gap: 8px;
-    width: max-content;
-    direction: ltr;
-}
-
-.entry-auth-stage .register-field .otp-digits .otp-digit {
-    width: 40px;
-    height: 40px;
-    min-width: 0;
-    padding: 0;
-    border: 1px solid color-mix(in srgb, var(--ui-primary) 48%, transparent);
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--ui-surface) 92%, transparent);
-    color: var(--ui-primary);
-    font: 600 1.1rem/1 Arial, sans-serif;
-    text-align: center;
-    caret-color: var(--ui-primary);
-    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
-}
-
-.entry-auth-stage .register-field .otp-digits .otp-digit:hover {
-    border-color: color-mix(in srgb, var(--ui-primary) 72%, transparent);
-}
-
-.entry-auth-stage .register-field .otp-digits .otp-digit:focus-visible {
-    outline: 0;
-    border-color: var(--ui-primary);
-    background: var(--ui-surface);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-primary) 16%, transparent);
-}
-
-.entry-auth-stage .otp-code.is-invalid .otp-digit {
-    border-color: color-mix(in srgb, var(--rg-danger) 65%, var(--rg-line));
-}
-
-@media (max-width: 359px) {
-    .entry-auth-stage .otp-digits {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 6px;
-        width: 100%;
+.otp-cells { display:none; }
+@supports (width:1cqw) {
+    #entry-auth-stage #otp-code {
+        --step:calc(100cqw / 6);
+        --inset:calc((var(--step) - 1ch) / 2);
+        display:block;
+        width:calc(100% + var(--inset) + 2px);
+        max-width:none;
+        height:48px;
+        box-sizing:border-box;
+        padding:0 0 0 var(--inset);
+        font:600 19px/1 monospace;
+        font-family:monospace !important;
+        letter-spacing:calc(var(--step) - 1ch);
+        text-align:left;
+        background:transparent;
+        border:0;
+        outline:none;
     }
-
-    .entry-auth-stage .register-field .otp-digits .otp-digit { width: 100%; }
+    .otp-cells {
+        position:absolute;
+        inset:4px 0;
+        display:grid;
+        grid-template-columns:repeat(6,1fr);
+        pointer-events:none;
+    }
+    .otp-cells > span {
+        margin-inline:3px;
+        border:1px solid var(--ui-border-strong);
+        border-radius:7px;
+    }
+    #otp-code:focus + .otp-cells > span.is-current {
+        border-color:var(--ui-primary);
+        box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-primary) 14%,transparent);
+    }
+    #otp-code[aria-invalid="true"] + .otp-cells > span { border-color:var(--ui-danger); }
 }
 /* Keep the desktop curtain untouched. Mobile slides avoid live backdrop repainting. */
 @media (max-width:767px) {

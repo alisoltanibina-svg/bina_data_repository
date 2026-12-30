@@ -128,11 +128,6 @@ body.account-page-body .account-page-desk { padding:28px; --account-cream:var(--
         scroll-padding-block:16px max(20px,env(safe-area-inset-bottom,0px));
     }
     html.curtain-auth #entry-view-curtain .entry-scroll::-webkit-scrollbar { display:none }
-    #entry-auth-stage .otp-digits {
-        width:min(280px,100%);
-        grid-template-columns:repeat(6,minmax(0,1fr));
-    }
-    #entry-auth-stage .otp-digits .otp-digit { width:100% }
     body.guest-support-body .account-page-shell { margin-top:calc(var(--site-header-height) + 20px) }
 }
 @media(max-width:540px) {

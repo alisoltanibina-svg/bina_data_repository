@@ -384,12 +384,15 @@ async function startOtp(purpose, captcha) {
     clearOtpVerification();
     const flowVersion = otpFlowVersion;
     otpPurpose = purpose;
-    setOtpValue(document.getElementById('otp-code'), '');
+    const field = document.getElementById('otp-code');
+    field.value = '';
     setError('otp-code', '');
     showPanel('auth-otp');
     setOtpSending(true);
-    const field = document.getElementById('otp-code');
-    window.smsOtp?.listen(field, code => setOtpValue(field, code));
+    window.smsOtp?.listen(field, code => {
+        field.value = code;
+        field.dispatchEvent(new Event('input', {bubbles:true}));
+    });
     try {
         const data = await apiJson('/api/auth/otp/send', {
             phone: currentPhone, purpose, captcha_id: captcha.id, captcha_answer: captcha.answer
@@ -397,7 +400,7 @@ async function startOtp(purpose, captcha) {
         if (flowVersion !== otpFlowVersion) return;
         setOtpSending(false);
         startResendTimer((data && data.resend_seconds) || 60);
-        focusOtpInput(document.getElementById('otp-code'));
+        field.focus({preventScroll: true});
     } catch (err) {
         if (flowVersion !== otpFlowVersion) return;
         window.smsOtp?.stop();
@@ -479,7 +482,30 @@ onReady(() => {
         catch (err) { showAuthNotice(err.message || 'دریافت کد امنیتی ممکن نشد.'); }
     });
     bindPhoneInput(gatePhone);
-    bindOtpInput(document.getElementById('otp-code'));
+    const otpInput = document.getElementById('otp-code');
+    const cells = document.querySelectorAll('#otp-form .otp-cells > span');
+    function highlightDigit() {
+        const current = Math.min(otpInput.selectionStart, cells.length - 1);
+        cells.forEach((cell, index) => cell.classList.toggle('is-current', index === current));
+    }
+    for (const event of ['focus', 'selectionchange', 'click', 'keyup']) {
+        otpInput.addEventListener(event, highlightDigit);
+    }
+    otpInput.addEventListener('input', () => {
+        const code = normalizeOtpCode(otpInput.value);
+        if (otpInput.value !== code) otpInput.value = code;
+        highlightDigit();
+        setError('otp-code', '');
+    });
+    otpInput.addEventListener('paste', event => {
+        const text = event.clipboardData?.getData('text');
+        if (!text) return;
+        const code = normalizeOtpCode(text);
+        if (code.length !== 6) return;
+        event.preventDefault();
+        otpInput.value = code;
+        otpInput.dispatchEvent(new Event('input', {bubbles:true}));
+    });
     REGISTER_FIELDS.forEach(id => {
         quietMobileField(document.getElementById(id));
     });
@@ -551,10 +577,10 @@ onReady(() => {
     document.getElementById('otp-form').addEventListener('submit', async event => {
         event.preventDefault();
         setError('otp-code', '');
-        const code = normalizeOtpCode(document.getElementById('otp-code').value);
+        const code = normalizeOtpCode(otpInput.value);
         if (code.length !== 6) {
             setError('otp-code', 'کد باید ۶ رقم باشد.');
-            focusOtpInput(document.getElementById('otp-code'));
+            otpInput.focus({preventScroll:true});
             return;
         }
         const submit = document.getElementById('otp-submit');

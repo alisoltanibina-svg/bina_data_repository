@@ -140,62 +140,6 @@ body.register-body {
 
 .register-error[hidden] { display: none; }
 
-.otp-code {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-}
-
-.otp-code input[type="hidden"] { display: none; }
-
-.otp-digits {
-    display: grid;
-    grid-template-columns: repeat(6, 40px);
-    gap: 8px;
-    width: max-content;
-    direction: ltr;
-}
-
-.register-field .otp-digits .otp-digit {
-    width: 40px;
-    height: 40px;
-    min-width: 0;
-    padding: 0;
-    border: 1px solid color-mix(in srgb, var(--ui-primary) 48%, transparent);
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--ui-surface) 92%, transparent);
-    color: var(--ui-primary);
-    font: 600 1.1rem/1 Arial, sans-serif;
-    text-align: center;
-    caret-color: var(--ui-primary);
-    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
-}
-
-.register-field .otp-digits .otp-digit:hover {
-    border-color: color-mix(in srgb, var(--ui-primary) 72%, transparent);
-}
-
-.register-field .otp-digits .otp-digit:focus-visible {
-    outline: 0;
-    border-color: var(--ui-primary);
-    background: var(--ui-surface);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-primary) 16%, transparent);
-}
-
-.otp-code.is-invalid .otp-digit {
-    border-color: color-mix(in srgb, var(--rg-danger) 65%, var(--rg-line));
-}
-
-@media (max-width: 359px) {
-    .otp-digits {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 6px;
-        width: 100%;
-    }
-
-    .register-field .otp-digits .otp-digit { width: 100%; }
-}
-
 .register-hint {
     margin: 0;
     font-size: 0.8rem;
