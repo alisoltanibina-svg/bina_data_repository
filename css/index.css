@@ -424,22 +424,18 @@ html.curtain-to-profile-instant .entry-launch-home {
 
 .otp-sending {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
-    min-height: 8.5rem;
-    color: var(--ui-primary);
+    gap: 8px;
     font-size: 0.95rem;
     font-weight: 600;
 }
 .otp-sending[hidden] { display: none; }
-.otp-sending p { margin: 0; }
 .otp-spinner {
-    width: 38px;
-    height: 38px;
-    border: 3px solid color-mix(in srgb, var(--ui-primary) 18%, transparent);
-    border-top-color: var(--ui-primary);
+    width: 18px;
+    height: 18px;
+    border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-top-color: currentColor;
     border-radius: 50%;
     animation: otp-spin 0.75s linear infinite;
 }
@@ -1346,13 +1342,14 @@ html.atlas-view body.map-sheet-charts .atlas-chart-switch:not([hidden]) {
         pointer-events:none;
     }
     .otp-cells > span {
-        margin-inline:3px;
-        border:1px solid var(--ui-border-strong);
-        border-radius:7px;
+        margin-inline:4px;
+        border:1px solid color-mix(in srgb,var(--ui-primary) 55%,transparent);
+        border-radius:14px;
     }
     #otp-code:focus + .otp-cells > span.is-current {
         border-color:var(--ui-primary);
-        box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-primary) 14%,transparent);
+        outline:2px solid var(--ui-accent, #a47b5d);
+        outline-offset:1px;
     }
     #otp-code[aria-invalid="true"] + .otp-cells > span { border-color:var(--ui-danger); }
 }

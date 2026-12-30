@@ -49,8 +49,8 @@
     <script src="js/banner.js" defer></script>
     <script src="js/curtain-motion.js" defer></script>
     <script src="js/index.js?v=contact-panel-5" defer></script>
-    <script src="js/otp-autofill.js?v=2" defer></script>
-    <script src="js/auth-page.js?v=otp-autofill-2" defer></script>
+    <script src="js/otp-autofill.js?v=3" defer></script>
+    <script src="js/auth-page.js?v=otp-autofill-3" defer></script>
     <script src="js/auth.js" defer></script>
     <script src="js/landing.js" defer></script>
     <script src="js/petal-atlas.js" defer></script>
@@ -414,22 +414,24 @@
                             <p class="register-kicker">تأیید شماره</p>
                             <h1>کد پیامک</h1>
                             <p class="register-lead">کد ارسال‌شده به <b id="otp-phone-label" dir="ltr"></b></p>
-                            <div class="otp-sending" id="otp-sending" hidden>
-                                <span class="otp-spinner" aria-hidden="true"></span>
-                                <p>در حال ارسال پیامک…</p>
-                            </div>
                             <form id="otp-form" novalidate>
                                 <label class="register-field">
                                     <span class="visually-hidden">کد ۶ رقمی</span>
                                     <span class="otp-strip" dir="ltr">
-                                        <input type="text" id="otp-code" name="otp_code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required aria-describedby="err-otp-code">
+                                        <input type="text" id="otp-code" name="otp_code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required aria-describedby="err-otp-code">
                                         <span class="otp-cells" aria-hidden="true">
                                             <span></span><span></span><span></span><span></span><span></span><span></span>
                                         </span>
                                     </span>
                                     <em class="register-error" id="err-otp-code" hidden></em>
                                 </label>
-                                <button type="submit" class="register-submit" id="otp-submit">تأیید کد</button>
+                                <button type="submit" class="register-submit" id="otp-submit">
+                                    <span id="otp-confirm">تأیید کد</span>
+                                    <span class="otp-sending" id="otp-sending" hidden>
+                                        <span class="otp-spinner" aria-hidden="true"></span>
+                                        در حال ارسال پیامک…
+                                    </span>
+                                </button>
                             </form>
                             <p class="register-hint" id="otp-resend-wrap">
                                 <button type="button" class="auth-back" id="otp-resend">ارسال دوباره</button>

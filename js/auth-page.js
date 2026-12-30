@@ -307,11 +307,13 @@ function startResendTimer(seconds) {
 
 function setOtpSending(on) {
     const box = document.getElementById('otp-sending');
-    const form = document.getElementById('otp-form');
+    const submit = document.getElementById('otp-submit');
+    const confirm = document.getElementById('otp-confirm');
     const hint = document.getElementById('otp-resend-wrap');
     if (box) box.hidden = !on;
-    if (form) form.hidden = on;
-    if (hint) hint.hidden = on;
+    if (submit) submit.disabled = on;
+    if (confirm) confirm.hidden = on;
+    if (hint) hint.style.visibility = on ? 'hidden' : '';
 }
 
 function backToGate() {
@@ -389,6 +391,8 @@ async function startOtp(purpose, captcha) {
     setError('otp-code', '');
     showPanel('auth-otp');
     setOtpSending(true);
+    // Focus during the user gesture, before a fast SMS can reach the keyboard.
+    field.focus({preventScroll: true});
     window.smsOtp?.listen(field, code => {
         field.value = code;
         field.dispatchEvent(new Event('input', {bubbles:true}));
@@ -400,7 +404,6 @@ async function startOtp(purpose, captcha) {
         if (flowVersion !== otpFlowVersion) return;
         setOtpSending(false);
         startResendTimer((data && data.resend_seconds) || 60);
-        field.focus({preventScroll: true});
     } catch (err) {
         if (flowVersion !== otpFlowVersion) return;
         window.smsOtp?.stop();
@@ -491,12 +494,16 @@ onReady(() => {
     for (const event of ['focus', 'selectionchange', 'click', 'keyup']) {
         otpInput.addEventListener(event, highlightDigit);
     }
-    otpInput.addEventListener('input', () => {
-        const code = normalizeOtpCode(otpInput.value);
+    function syncOtp(event) {
+        // Some keyboards insert the entire suggestion after a partial entry.
+        const inserted = normalizeOtpCode(event.data);
+        const code = inserted.length === 6 ? inserted : normalizeOtpCode(otpInput.value);
         if (otpInput.value !== code) otpInput.value = code;
         highlightDigit();
         setError('otp-code', '');
-    });
+    }
+    otpInput.addEventListener('input', syncOtp);
+    otpInput.addEventListener('change', syncOtp);
     otpInput.addEventListener('paste', event => {
         const text = event.clipboardData?.getData('text');
         if (!text) return;
@@ -576,6 +583,7 @@ onReady(() => {
     });
     document.getElementById('otp-form').addEventListener('submit', async event => {
         event.preventDefault();
+        if (document.getElementById('otp-submit').disabled) return;
         setError('otp-code', '');
         const code = normalizeOtpCode(otpInput.value);
         if (code.length !== 6) {

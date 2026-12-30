@@ -11,14 +11,17 @@ window.smsOtp = (() => {
         const controller = new AbortController();
         active = controller;
         const timeout = setTimeout(() => controller.abort(), 90000);
-        const edited = () => { if (field.value) controller.abort(); };
+        const complete = () => /^[0-9۰-۹٠-٩]{6}$/.test(field.value);
+        const edited = () => { if (complete()) controller.abort(); };
         field.addEventListener('input', edited);
         try {
             const result = await navigator.credentials.get({
                 otp: { transport: ['sms'] }, signal: controller.signal
             });
-            const code = String(result?.code || '').trim().replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15));
-            if (!controller.signal.aborted && !field.value && /^[0-9]{6}$/.test(code)) {
+            const code = String(result?.code || '')
+                .replace(/[\s\u200c-\u200f\u202a-\u202e]/g, '')
+                .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15));
+            if (!controller.signal.aborted && !complete() && /^[0-9]{6}$/.test(code)) {
                 fill(code);
             }
         } catch {
