@@ -1310,14 +1310,6 @@ html.atlas-view body.map-sheet-charts .atlas-chart-switch:not([hidden]) {
 }
 .entry-auth-stage .password-toggle[aria-pressed="true"] { color: var(--ui-primary); }
 
-@media (max-width: 767px) {
-    html.curtain-auth.auth-keyboard-open .entry-scroll {
-        scroll-padding-block: 20px max(28px, env(safe-area-inset-bottom, 0px));
-    }
-    html.curtain-auth.auth-keyboard-open .entry-hero {
-        padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
-    }
-}
 /* Compact six-cell OTP control for the authentication curtain. */
 .entry-auth-stage .otp-code {
     display: flex;

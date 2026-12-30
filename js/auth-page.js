@@ -47,6 +47,7 @@ function readCaptcha(name) {
     return { id: slot.id, answer: answer, valid: !!slot.id && /^[A-Z2-9]{5}$/.test(answer) };
 }
 function clearOtpVerification() {
+    window.smsOtp?.stop();
     otpVerification = null;
     otpFlowVersion += 1;
 }
@@ -387,6 +388,8 @@ async function startOtp(purpose, captcha) {
     setError('otp-code', '');
     showPanel('auth-otp');
     setOtpSending(true);
+    const field = document.getElementById('otp-code');
+    window.smsOtp?.listen(field, code => setOtpValue(field, code));
     try {
         const data = await apiJson('/api/auth/otp/send', {
             phone: currentPhone, purpose, captcha_id: captcha.id, captcha_answer: captcha.answer
@@ -397,21 +400,31 @@ async function startOtp(purpose, captcha) {
         focusOtpInput(document.getElementById('otp-code'));
     } catch (err) {
         if (flowVersion !== otpFlowVersion) return;
+        window.smsOtp?.stop();
         setOtpSending(false);
         throw err;
     }
 }
-function revealFocusedAuthField(input) {
-    if (!window.matchMedia('(max-width: 767px)').matches) return;
+function initAuthMobileFieldVisibility() {
     const stage = document.getElementById('entry-auth-stage');
-    if (!stage || !stage.contains(input) || !document.documentElement.classList.contains('curtain-auth')) return;
-    document.documentElement.classList.add('auth-keyboard-open');
-    [0, 180, 380].forEach(delay => window.setTimeout(() => {
-        if (document.activeElement !== input || stage.hidden || !document.documentElement.classList.contains('curtain-auth')) return;
-        const scroller = document.querySelector('#entry-view-curtain .entry-scroll');
-        if (!scroller) return;
-        const viewport = window.visualViewport;
-        if (viewport && viewport.scale > 1.05) return;
+    const curtain = document.getElementById('entry-view-curtain');
+    const scroller = curtain?.querySelector('.entry-scroll');
+    if (!stage || !scroller) return;
+    const mobile = window.matchMedia('(max-width: 767px)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const viewport = window.visualViewport;
+    let frame = 0, lastTime = 0, width = 0, height = 0;
+    function adjust(time) {
+        frame = 0;
+        if (!mobile.matches || stage.hidden || (viewport && viewport.scale > 1.05)) return;
+        // Keep the landscape at its full size while the keyboard shortens the curtain.
+        if (width !== window.innerWidth || window.innerHeight > height) {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            curtain.style.setProperty('--auth-backdrop-height', height + 'px');
+        }
+        const input = document.activeElement;
+        if (!stage.contains(input) || !input.matches('input, textarea, select')) return;
         const viewportTop = viewport ? viewport.offsetTop : 0;
         const viewportBottom = viewportTop + (viewport ? viewport.height : window.innerHeight);
         const area = scroller.getBoundingClientRect();
@@ -420,19 +433,25 @@ function revealFocusedAuthField(input) {
         const bottom = Math.min(viewportBottom, area.bottom) - 16;
         if (bottom <= top || bounds.bottom <= bounds.top) return;
         const delta = bounds.top < top ? bounds.top - top : bounds.bottom > bottom ? bounds.bottom - bottom : 0;
-        if (Math.abs(delta) > 1) scroller.scrollBy({top:delta,behavior:'auto'});
-    }, delay));
-}
-
-function initAuthMobileFieldVisibility() {
-    const stage = document.getElementById('entry-auth-stage');
-    if (!stage) return;
-    stage.querySelectorAll('input, textarea, select').forEach(input => {
-        input.addEventListener('focus', () => revealFocusedAuthField(input));
-        input.addEventListener('blur', () => window.setTimeout(() => {
-            if (!stage.contains(document.activeElement)) document.documentElement.classList.remove('auth-keyboard-open');
-        }, 120));
-    });
+        if (Math.abs(delta) <= 1) return;
+        const elapsed = Math.min(time - lastTime, 32);
+        lastTime = time;
+        const step = reduced.matches ? Math.abs(delta) : Math.max(1, Math.abs(delta) * (1 - Math.exp(-elapsed / 60)));
+        const previous = scroller.scrollTop;
+        scroller.scrollTop = previous + Math.sign(delta) * step;
+        if (!reduced.matches && scroller.scrollTop !== previous) frame = requestAnimationFrame(adjust);
+    }
+    function schedule() {
+        if (frame || stage.hidden || !mobile.matches) return;
+        lastTime = performance.now() - 16;
+        frame = requestAnimationFrame(adjust);
+    }
+    stage.addEventListener('focusin', schedule);
+    window.addEventListener('bina-navigation', schedule);
+    window.addEventListener('resize', schedule);
+    viewport?.addEventListener('resize', schedule);
+    viewport?.addEventListener('scroll', schedule);
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(scroller);
 }
 
 function preferPortraitOnMobile() {
@@ -539,6 +558,7 @@ onReady(() => {
             return;
         }
         const submit = document.getElementById('otp-submit');
+        window.smsOtp?.stop();
         submit.disabled = true;
         const flowVersion = otpFlowVersion;
         const phone = currentPhone;

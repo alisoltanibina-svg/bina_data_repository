@@ -27,7 +27,10 @@
         form.elements.captcha_answer.value = '';
     }
     function showOtp(active) {
-        form.elements.code.value = '';
+        if (!active) {
+            window.smsOtp?.stop();
+            form.elements.code.value = '';
+        }
         form.elements.code.disabled = !active;
         form.elements.captcha_answer.disabled = active;
         document.getElementById('otp-field').hidden = !active;
@@ -60,6 +63,7 @@
         try {
             const number = phone();
             if (form.elements.code.disabled) {
+                window.smsOtp?.listen(form.elements.code, code => { form.elements.code.value = code; });
                 await post('/api/auth/otp/send', {
                     phone: number, purpose: 'login', captcha_id: captchaId,
                     captcha_answer: form.elements.captcha_answer.value.trim()
@@ -68,6 +72,7 @@
                 form.elements.code.focus();
                 return;
             }
+            window.smsOtp?.stop();
             const verified = await post('/api/auth/otp/verify', {
                 phone: number, purpose: 'login', code: form.elements.code.value.trim()
             });
@@ -78,7 +83,10 @@
             location.replace('/html/admin.html');
         } catch (err) {
             error.textContent = err.message;
-            if (form.elements.code.disabled) clearCaptcha();
+            if (form.elements.code.disabled) {
+                window.smsOtp?.stop();
+                clearCaptcha();
+            }
             else {
                 submit.disabled = false;
                 form.elements.code.select();

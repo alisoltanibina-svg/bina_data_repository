@@ -201,8 +201,8 @@ function bindOtpInput(input) {
         box.type = 'text';
         box.className = 'otp-digit';
         box.inputMode = 'numeric';
-        box.autocomplete = index === 0 ? 'one-time-code' : 'off';
-        box.maxLength = index === 0 ? 6 : 1;
+        box.autocomplete = 'one-time-code';
+        box.maxLength = 6;
         box.pattern = '[0-9]*';
         box.lang = 'en';
         box.dir = 'ltr';
@@ -219,7 +219,9 @@ function bindOtpInput(input) {
         input.value = values.join('');
         boxes.forEach((box, index) => { box.value = values[index] || ''; });
     };
-    const focusAt = index => boxes[Math.max(0, Math.min(5, index))].focus();
+    const focusAt = index => boxes[Math.max(0, Math.min(5, index))].focus({
+        preventScroll: window.matchMedia('(max-width: 767px)').matches
+    });
     const replaceFrom = (index, raw) => {
         const value = normalizeOtpCode(raw);
         const current = boxes.map(box => box.value);
@@ -233,7 +235,13 @@ function bindOtpInput(input) {
 
     boxes.forEach((box, index) => {
         box.addEventListener('focus', () => box.select());
-        box.addEventListener('input', () => replaceFrom(index, box.value));
+        box.addEventListener('input', () => {
+            const value = normalizeOtpCode(box.value);
+            if (value.length === boxes.length) {
+                write(value);
+                focusAt(boxes.length - 1);
+            } else replaceFrom(index, value);
+        });
         box.addEventListener('paste', event => {
             event.preventDefault();
             const pasted = normalizeOtpCode((event.clipboardData || window.clipboardData).getData('text'));
